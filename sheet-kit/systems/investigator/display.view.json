@@ -1,0 +1,54 @@
+[
+  {
+    "type": "section",
+    "title": "プロフィール",
+    "children": [
+      {
+        "type": "field",
+        "key": "name",
+        "label": "名前",
+        "input": "text"
+      },
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "field",
+            "key": "stress",
+            "label": "ストレス",
+            "input": "number"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "section",
+    "title": "記録",
+    "children": [
+      {
+        "type": "table",
+        "key": "clues",
+        "label": "手がかり",
+        "columns": [
+          {
+            "key": "name",
+            "label": "場所",
+            "input": "text"
+          },
+          {
+            "key": "detail",
+            "label": "内容",
+            "input": "text"
+          }
+        ]
+      },
+      {
+        "type": "field",
+        "key": "notes",
+        "label": "調査メモ",
+        "input": "textarea"
+      }
+    ]
+  }
+]

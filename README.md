@@ -1,0 +1,39 @@
+# GeneralTRPGSheets
+
+TRPG ごとに JSON Schema・編集ビュー・表示ビューを定義できる、汎用キャラクターシートの開発環境です。
+
+## ローカルで試す
+
+Node.js 22 LTS と npm を用意し、リポジトリのルートから実行します。
+
+```sh
+npm ci
+npm run dev
+```
+
+ターミナルに表示される URL を開きます。サンプルを選び、編集した値が「表示」に反映されることを確認できます。入力はプレビュー用で、ページを閉じると消えます。
+
+```sh
+npm test
+npm run build
+```
+
+## 新しいシステムを書く
+
+`sheet-kit/systems/adventurer/` を別名のフォルダにコピーして、次のファイルを編集します。フォルダは自動検出されます。
+
+| ファイル | 内容 |
+| --- | --- |
+| `system.json` | 一意の ID、名前、版番号、初期データ |
+| `schema.json` | シートデータの JSON Schema |
+| `edit.view.json` | 編集ビュー |
+| `display.view.json` | 表示ビュー |
+
+ビューは `section`、`row`、`col`、`field`、`table` の組み合わせです。入力の型は `text`、`number`、`textarea`。表の列は `text` または `number`。今のフィールド参照はデータ直下のキーに対応します。任意の HTML・JavaScript は実行しません。
+
+## ディレクトリ構成
+
+- `sheet-kit/`: Web 版にもそのまま持ち込める共通パッケージ。ホストは公開入口から `SheetView` などを利用し、Vue・Vite と Tailwind の設定でキットのソースを読み込みます。保存や画像は `SheetRepository`・`AssetRepository` の型のみ。
+- `apps/local/`: ローカル開発プレビュー。システム切り替えと入力途中の状態を持ちます。
+
+ファイル保存、画像の保存・表示、認証、Web API はこの初期構成に含みません。

@@ -1,0 +1,11 @@
+{
+  "id": "investigator",
+  "name": "調査員サンプル",
+  "version": 1,
+  "initialData": {
+    "name": "サンプル調査員",
+    "notes": "",
+    "stress": 0,
+    "clues": []
+  }
+}

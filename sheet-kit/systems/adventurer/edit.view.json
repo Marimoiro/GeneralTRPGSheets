@@ -1,0 +1,60 @@
+[
+  {
+    "type": "section",
+    "title": "キャラクター",
+    "children": [
+      {
+        "type": "field",
+        "key": "name",
+        "label": "名前",
+        "input": "text"
+      },
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "field",
+            "key": "hp",
+            "label": "HP",
+            "input": "number"
+          },
+          {
+            "type": "field",
+            "key": "mp",
+            "label": "MP",
+            "input": "number"
+          }
+        ]
+      },
+      {
+        "type": "field",
+        "key": "notes",
+        "label": "冒険メモ",
+        "input": "textarea"
+      }
+    ]
+  },
+  {
+    "type": "section",
+    "title": "データ",
+    "children": [
+      {
+        "type": "table",
+        "key": "skills",
+        "label": "スキル",
+        "columns": [
+          {
+            "key": "name",
+            "label": "スキル名",
+            "input": "text"
+          },
+          {
+            "key": "level",
+            "label": "レベル",
+            "input": "number"
+          }
+        ]
+      }
+    ]
+  }
+]

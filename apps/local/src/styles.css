@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@source "../../../sheet-kit/src";
+
+:root { font-family: system-ui,sans-serif; background:#f1f5f9; color:#0f172a; }
+button:not(:disabled) { cursor:pointer; }

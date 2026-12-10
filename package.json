@@ -1,0 +1,13 @@
+{
+  "name": "general-trpg-sheets",
+  "private": true,
+  "workspaces": [
+    "sheet-kit",
+    "apps/local"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @general-trpg-sheets/local",
+    "build": "npm run build --workspace @general-trpg-sheets/local",
+    "test": "npm run test --workspace @general-trpg-sheets/local"
+  }
+}

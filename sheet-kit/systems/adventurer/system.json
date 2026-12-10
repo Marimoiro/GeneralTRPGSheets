@@ -1,0 +1,12 @@
+{
+  "id": "adventurer",
+  "name": "冒険者サンプル",
+  "version": 1,
+  "initialData": {
+    "name": "サンプル冒険者",
+    "notes": "",
+    "hp": 20,
+    "mp": 10,
+    "skills": []
+  }
+}
