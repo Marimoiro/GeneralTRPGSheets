@@ -1,0 +1,6 @@
+adventurer:
+  - id: sample-adventurer
+    name: サンプル冒険者
+investigator:
+  - id: sample-investigator
+    name: サンプル調査員

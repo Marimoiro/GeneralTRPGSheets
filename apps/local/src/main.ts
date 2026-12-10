@@ -1,5 +1,16 @@
-import { createApp } from 'vue'
+import { createApp, h } from 'vue'
+import { createRouter, createWebHistory, RouterView } from 'vue-router'
 import App from './App.vue'
 import './styles.css'
 
-createApp(App).mount('#app')
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    { path: '/', name: 'index', component: App },
+    { path: '/systems/:systemId', name: 'system', component: App },
+    { path: '/systems/:systemId/sheets/:sheetId', name: 'sheet', component: App },
+    { path: '/:pathMatch(.*)*', name: 'missing', component: App },
+  ],
+})
+
+createApp({ render: () => h(RouterView) }).use(router).mount('#app')

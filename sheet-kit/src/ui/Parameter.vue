@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+const props = withDefaults(defineProps<{ title?: string; colSpan?: number }>(), { colSpan: 1 })
+const span = computed(() => Math.min(12, Math.max(1, Math.trunc(props.colSpan) || 1)))
+</script>
+
+<template>
+  <div class="parameter" :style="{ gridColumn: `span ${span}` }">
+    <dt class="parameter__title">{{ title }}</dt>
+    <dd class="parameter__value"><slot /></dd>
+  </div>
+</template>
+
+<style scoped>
+.parameter {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-shadow: 1px 0 var(--sheet-divider, #ded5ce), 0 1px var(--sheet-divider, #ded5ce);
+}
+
+.parameter__title {
+  box-sizing: border-box;
+  width: 100%;
+  flex: 1;
+  border-bottom: 1px solid var(--sheet-divider, #ded5ce);
+  background: var(--sheet-label, #f6f0eb);
+  padding: 0.125rem 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  color: var(--sheet-muted, #635651);
+}
+
+.parameter__value {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  min-height: 1.875rem;
+  display: grid;
+  align-items: center;
+  padding: 0.125rem 0.25rem;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+</style>

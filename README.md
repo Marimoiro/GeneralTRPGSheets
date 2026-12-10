@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-ターミナルに表示される URL を開きます。サンプルを選び、編集した値が「表示」に反映されることを確認できます。入力はプレビュー用で、ページを閉じると消えます。
+ターミナルに表示される URL を開き、システム一覧からシステムを選びます。そのシステムのシート一覧からキャラクターシートを開けます。編集した値は「表示」に反映されます。入力はプレビュー用で、ページを閉じると消えます。
 
 ```sh
 npm test
@@ -25,11 +25,21 @@ npm run build
 | ファイル | 内容 |
 | --- | --- |
 | `system.json` | 一意の ID、名前、版番号、初期データ |
-| `schema.json` | シートデータの JSON Schema |
+| `schema.yml` | YAML で記述するシートデータの JSON Schema |
 | `edit.view.json` | 編集ビュー |
 | `display.view.json` | 表示ビュー |
 
 ビューは `section`、`row`、`col`、`field`、`table` の組み合わせです。入力の型は `text`、`number`、`textarea`。表の列は `text` または `number`。今のフィールド参照はデータ直下のキーに対応します。任意の HTML・JavaScript は実行しません。
+
+## ローカルのシート一覧に追加する
+
+`apps/local/src/index.yml` で、`system.json` のシステムIDの下にシートのIDと表示名を並べます。IDはシステム内で一意にします。各シートはシステムの初期データから始まり、編集中の値はシートごとに保持されます。
+
+```yaml
+adventurer:
+  - id: sample-adventurer
+    name: サンプル冒険者
+```
 
 ## ディレクトリ構成
 

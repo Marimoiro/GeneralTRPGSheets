@@ -1,0 +1,20 @@
+.sheet-theme {
+  --rule: color-mix(in srgb, var(--ink) 42%, var(--paper));
+  --rule-light: color-mix(in srgb, var(--ink) 28%, var(--paper));
+  --muted: color-mix(in srgb, var(--ink) 82%, var(--paper));
+  --surface: color-mix(in srgb, var(--paper) 52%, white);
+  --subheading: color-mix(in srgb, var(--heading) 52%, var(--surface));
+  --sheet-surface: var(--surface);
+  --sheet-foreground: var(--ink);
+  --sheet-border: var(--rule);
+  --sheet-divider: var(--rule-light);
+  --sheet-heading: var(--heading);
+  --sheet-label: var(--subheading);
+  --sheet-muted: var(--muted);
+  color-scheme: light;
+}
+
+.sheet-theme[data-mode="dark"] {
+  color-scheme: dark;
+  --surface: color-mix(in srgb, var(--paper) 72%, var(--heading));
+}
