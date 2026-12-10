@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import Parameter from '../../../sheet-kit/src/ui/Parameter.vue'
 import ParameterBox from '../../../sheet-kit/src/ui/ParameterBox.vue'
 import ParameterLayout from '../../../sheet-kit/src/ui/ParameterLayout.vue'
+import { StatusLabel } from '@general-trpg-sheets/sheet-kit'
 
 import { paletteProperties, palettes, type ColorMode, type PaletteName } from './sheet-palettes'
 import './sheet-theme.css'
@@ -10,6 +11,12 @@ import './sheet-theme.css'
 const palette = ref<PaletteName>('残響')
 const mode = ref<ColorMode>('light')
 const theme = computed(() => paletteProperties(palette.value, mode.value))
+const profileDialog = ref<HTMLDialogElement | null>(null)
+
+const profileDetails = [
+  ['年齢', '17歳'], ['性別', '女性'], ['星座', '双子座'],
+  ['身長', '163cm'], ['体重', '51kg'], ['血液型', 'B型'],
+]
 
 const secondaryStats = [
   ['HP最大値', '34'], ['常備化', '4'], ['財産', '3'],
@@ -49,7 +56,11 @@ const lois = [
               <h1>雨宮 凪</h1>
               <span class="heading-tab">コードネーム「残響」</span>
             </div>
-            <p class="heading-meta">ハヌマーン / ブラックドッグ</p>
+            <div class="heading-details">
+              <p class="heading-meta">ハヌマーン / ブラックドッグ</p>
+              <button type="button" class="profile-link" aria-haspopup="dialog"
+                @click="profileDialog?.showModal()">プロフィールを開く</button>
+            </div>
           </div>
           <ParameterBox class="featured-stat" aria-label="現在の侵蝕率">
             <Parameter title="侵蝕率" :col-span="12"><strong>78<small>%</small></strong></Parameter>
@@ -93,7 +104,7 @@ const lois = [
               <tbody>
                 <tr v-for="entry in lois" :key="entry.name">
                   <th scope="row">{{ entry.name }}</th><td>{{ entry.positive }}</td><td>{{ entry.negative }}</td>
-                  <td><span class="status" :class="{ 'status--accent': entry.state === 'タイタス' }">{{ entry.state }}</span></td>
+                  <td><StatusLabel :accent="entry.state === 'タイタス'">{{ entry.state }}</StatusLabel></td>
                 </tr>
               </tbody>
             </table>
@@ -101,6 +112,27 @@ const lois = [
         </ParameterLayout>
       </main>
     </div>
+    <dialog ref="profileDialog" class="profile-sheet" aria-label="雨宮 凪のプロフィール">
+      <header class="profile-heading">
+        <h2>雨宮 凪のプロフィール</h2>
+        <form method="dialog">
+          <button type="submit" autofocus>閉じる</button>
+        </form>
+      </header>
+      <ParameterBox class="profile-details" title="基本情報">
+        <Parameter v-for="[label, value] in profileDetails" :key="label" :title="label" :col-span="4">
+          {{ value }}
+        </Parameter>
+      </ParameterBox>
+      <section>
+        <h3>人物像</h3>
+        <p>旧市街で暮らす高校生。人前では口数が少ないが、気を許した相手には、街で拾った音の話をよくする。</p>
+      </section>
+      <section>
+        <h3>ストーリー</h3>
+        <p>取り壊しが決まった旧駅舎で、止まっていたはずの構内放送を聞いた。その声が行方不明の兄に似ていたことから、夜になると旧市街へ足を運んでいる。</p>
+      </section>
+    </dialog>
   </div>
 </template>
 
@@ -149,11 +181,16 @@ const lois = [
 .theme-controls select {
   margin-inline-start: 0.375rem;
   padding: 0.125rem 0.25rem;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-strong);
   border-radius: 0.25rem;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
+}
+
+.theme-controls select:focus-visible {
+  outline: 2px solid var(--sheet-focus);
+  outline-offset: 2px;
 }
 
 .character-note {
@@ -197,6 +234,75 @@ const lois = [
   font-size: 0.8125rem;
 }
 
+.heading-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 0.75rem;
+}
+
+.profile-link {
+  padding: 0.125rem 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.profile-sheet {
+  box-sizing: border-box;
+  width: min(36rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  margin: clamp(0.75rem, 7vh, 4rem) auto auto;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  overflow: auto;
+  border: 0;
+  border-radius: 0.125rem 0.25rem 0.25rem 0.25rem;
+  background: var(--overlay-surface);
+  color: var(--ink);
+  box-shadow: 0 0.625rem 2rem #11101f38;
+  font-family: system-ui, 'Yu Gothic UI', sans-serif;
+}
+
+.profile-sheet::backdrop { background: #11101f48; }
+
+.profile-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.profile-heading h2 { margin: 0; font-size: 1.125rem; }
+.profile-heading button {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 0.25rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.profile-sheet section { margin-top: 0.875rem; }
+.profile-details :deep(.parameter__value) { font-size: 0.875rem; }
+.profile-sheet h3 { margin: 0 0 0.25rem; font-size: 0.875rem; }
+.profile-sheet p { margin: 0; font-size: 0.875rem; line-height: 1.7; }
+
+.profile-link:focus-visible,
+.profile-heading button:focus-visible {
+  outline: 2px solid var(--sheet-focus);
+  outline-offset: 2px;
+}
+
 .featured-stat { min-width: 5.5rem; }
 .featured-stat strong { color: var(--status-accent); font-size: 1.625rem; }
 .featured-stat small { margin-inline-start: 0.125rem; font-size: 0.875rem; }
@@ -205,7 +311,7 @@ const lois = [
   min-width: 0;
   overflow-x: auto;
   border: 1px solid var(--rule);
-  border-radius: 0.375rem;
+  border-radius: 0.125rem 0.25rem 0.25rem 0.25rem;
   background: var(--surface);
 }
 
@@ -219,15 +325,15 @@ caption {
   font-weight: 650;
   line-height: 1.25;
 }
-th, td { border: 1px solid var(--rule-light); padding: 0.25rem; text-align: center; }
+th, td {
+  border: 1px solid var(--rule-light);
+  border-inline-color: var(--rule-strong);
+  padding: 0.25rem;
+  text-align: center;
+}
 thead { background: var(--subheading); color: var(--muted); font-size: 0.75rem; }
 tbody th { text-align: left; }
 tr > :first-child { border-inline-start: 0; }
 tr > :last-child { border-inline-end: 0; }
 tbody tr:last-child > * { border-bottom: 0; }
-.status { display: inline-block; padding: 0.0625rem 0.375rem; border-radius: 0.25rem; background: var(--heading); }
-.status--accent {
-  color: var(--status-accent);
-  background: color-mix(in srgb, var(--status-accent) 14%, var(--surface));
-}
 </style>

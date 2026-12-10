@@ -1,5 +1,6 @@
 <script setup lang="ts">
 defineProps<{ title?: string }>()
+defineSlots<{ default(): unknown }>()
 </script>
 
 <template>
@@ -16,7 +17,7 @@ defineProps<{ title?: string }>()
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--sheet-border, #c8beb5);
-  border-radius: 0.375rem;
+  border-radius: 0.125rem 0.25rem 0.25rem 0.25rem;
   background: var(--sheet-surface, #fffdf9);
   color: var(--sheet-foreground, #342d2b);
 }

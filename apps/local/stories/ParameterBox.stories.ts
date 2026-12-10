@@ -6,12 +6,34 @@ import Parameter from '../../../sheet-kit/src/ui/Parameter.vue'
 import ParameterBox from '../../../sheet-kit/src/ui/ParameterBox.vue'
 import ParameterLayout from '../../../sheet-kit/src/ui/ParameterLayout.vue'
 
-const meta = { title: 'シートパーツ/パラメーター', component: ParameterBox } satisfies Meta<typeof ParameterBox>
+const meta = {
+  title: 'シートパーツ/パラメーター',
+  component: ParameterBox,
+  subcomponents: { Parameter, ParameterLayout },
+  tags: ['autodocs'],
+  parameters: { docs: { description: { component: '見出しと値を12分割の枠にまとめます。ParameterLayoutで枠をレスポンシブに並べます。' } } },
+} satisfies Meta<typeof ParameterBox>
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const CharacterStats: Story = {
   name: '副能力値と能力値',
+  parameters: { docs: { source: { language: 'html', code: `<script setup lang="ts">
+import { Parameter, ParameterBox, ParameterLayout } from '@general-trpg-sheets/sheet-kit'
+</script>
+
+<template>
+  <ParameterLayout>
+    <ParameterBox title="副能力値">
+      <Parameter title="HP最大値" :col-span="6">34</Parameter>
+      <Parameter title="行動値" :col-span="6">6</Parameter>
+    </ParameterBox>
+    <ParameterBox title="能力値">
+      <Parameter title="肉体" :col-span="6">6</Parameter>
+      <Parameter title="感覚" :col-span="6">2</Parameter>
+    </ParameterBox>
+  </ParameterLayout>
+</template>` } } },
   render: () => ({
     components: { ParameterBox, Parameter, ParameterLayout },
     template: `

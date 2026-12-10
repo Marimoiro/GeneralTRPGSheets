@@ -22,7 +22,7 @@ const classes = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 fo
 </script>
 
 <template>
-  <textarea v-if="kind === 'textarea'" :aria-label="label" :class="classes" rows="3" :value="value ?? ''" @input="onInput" />
+  <textarea v-if="kind === 'textarea'" :aria-label="label" class="text-area" rows="3" :value="value ?? ''" @input="onInput" />
   <div v-else-if="kind === 'text' && suggestions?.length" class="suggested-input">
     <input :aria-label="label" :class="compact ? 'compact-input' : classes" type="text"
       :value="value ?? ''" @input="onInput" />
@@ -36,6 +36,23 @@ const classes = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 fo
 </template>
 
 <style scoped>
+.text-area {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 4rem;
+  overflow-y: auto;
+  resize: vertical;
+  border: 1px solid var(--sheet-column-divider, #95857c);
+  border-radius: 0.25rem;
+  background: var(--sheet-surface, white);
+  color: var(--sheet-foreground, #342d2b);
+  padding: 0.375rem 0.5rem;
+  font: inherit;
+  line-height: 1.5;
+}
+
 .compact-input {
   box-sizing: border-box;
   width: 100%;
@@ -74,9 +91,10 @@ const classes = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 fo
   cursor: pointer;
 }
 
+.text-area:focus-visible,
 .compact-input:focus-visible,
 .suggestion-picker:focus-visible {
-  outline: 2px solid #86566a;
+  outline: 2px solid var(--sheet-focus, #86566a);
   outline-offset: 1px;
 }
 </style>

@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-const props = withDefaults(defineProps<{ title?: string; colSpan?: number }>(), { colSpan: 1 })
+const props = withDefaults(defineProps<{
+  title?: string
+  /** 12分割のグリッドで使用する幅。 */
+  colSpan?: number
+}>(), { colSpan: 1 })
+defineSlots<{ default(): unknown }>()
 const span = computed(() => Math.min(12, Math.max(1, Math.trunc(props.colSpan) || 1)))
 </script>
 
@@ -20,7 +25,16 @@ const span = computed(() => Math.min(12, Math.max(1, Math.trunc(props.colSpan) |
   align-items: center;
   text-align: center;
   overflow-wrap: anywhere;
-  box-shadow: 1px 0 var(--sheet-divider, #ded5ce), 0 1px var(--sheet-divider, #ded5ce);
+  box-shadow: 0 1px var(--sheet-divider, #ded5ce);
+}
+
+.parameter__title,
+.parameter__value {
+  border-inline-end: 1px solid var(--sheet-column-divider, #95857c);
+}
+
+.parameter:last-child > * {
+  border-inline-end: 0;
 }
 
 .parameter__title {

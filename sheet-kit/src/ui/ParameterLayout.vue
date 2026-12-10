@@ -1,3 +1,7 @@
+<script setup lang="ts">
+defineSlots<{ default(): unknown }>()
+</script>
+
 <template>
   <div class="parameter-layout">
     <div class="parameter-layout__grid">

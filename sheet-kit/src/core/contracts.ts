@@ -1,5 +1,24 @@
 export type Cell = string | number | null
 export type TableRow = Record<string, Cell>
+export interface SheetTableColumn {
+  key: string
+  label: string
+  align?: 'start' | 'center' | 'end'
+}
+export interface SheetTableRow {
+  id: string
+  cells: TableRow
+  detail?: string
+  /** detail スロットで詳細を描画する行に指定します。 */
+  hasDetail?: boolean
+  emphasized?: boolean
+  emphasizedCells?: readonly string[]
+}
+export interface SheetTableGroup {
+  id: string
+  label?: string
+  rows: readonly SheetTableRow[]
+}
 export type SheetData = Record<string, Cell | TableRow[]>
 export interface Sheet {
   systemId: string
