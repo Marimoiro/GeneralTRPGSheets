@@ -1,0 +1,44 @@
+import type { Sheet, SheetRepository } from '@general-trpg-sheets/sheet-kit'
+import { serializeSheetFile } from './sheetFile'
+
+const database = 'GeneralTRPGSheets.local'
+const store = 'sheets'
+
+function openDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(database, 1)
+    request.onupgradeneeded = () => request.result.createObjectStore(store)
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+}
+
+export function browserSheetRepository(systemId: string, version: number): SheetRepository {
+  const key: IDBValidKey = [systemId, version]
+  async function transact<T>(mode: IDBTransactionMode, run: (data: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+    const db = await openDB()
+    try {
+      return await new Promise<T>((resolve, reject) => {
+        const tx = db.transaction(store, mode)
+        const request = run(tx.objectStore(store))
+        tx.oncomplete = () => resolve(request.result)
+        tx.onabort = () => reject(tx.error ?? request.error ?? new Error('ブラウザ保存が中断されました。'))
+        tx.onerror = () => reject(tx.error ?? request.error)
+      })
+    } finally {
+      db.close()
+    }
+  }
+  return {
+    async load() {
+      return (await transact<Sheet | undefined>('readonly', data => data.get(key))) ?? null
+    },
+    async save(sheet) {
+      if (sheet.systemId !== systemId || sheet.blueprintVersion !== version) {
+        throw new Error('保存先とシートのシステムまたは版が一致しません。')
+      }
+      const plain = JSON.parse(serializeSheetFile(sheet))
+      await transact('readwrite', data => data.put(plain, key))
+    },
+  }
+}
