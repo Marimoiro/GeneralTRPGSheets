@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import Parameter from '../../../sheet-kit/src/ui/Parameter.vue'
 import ParameterBox from '../../../sheet-kit/src/ui/ParameterBox.vue'
-import { paletteProperties, palettes, type PaletteName } from './sheet-palettes'
-import './sheet-theme.css'
+import { paletteProperties, palettes, type PaletteName } from '../src/sheet-palettes'
+import '../src/sheet-theme.css'
 
 const names = Object.keys(palettes) as PaletteName[]
 const modes = { light: 'ライト', dark: 'ダーク' } as const

@@ -3,8 +3,8 @@ import { computed, ref } from 'vue'
 import { SheetTable, StatusLabel, type SheetTableColumn, type SheetTableGroup } from '@general-trpg-sheets/sheet-kit'
 import CellInput from '../../../sheet-kit/src/ui/CellInput.vue'
 import ParameterLayout from '../../../sheet-kit/src/ui/ParameterLayout.vue'
-import { paletteProperties } from './sheet-palettes'
-import './sheet-theme.css'
+import { paletteProperties } from '../src/sheet-palettes'
+import '../src/sheet-theme.css'
 
 const meta = {
   title: 'シートパーツ/表',

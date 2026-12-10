@@ -4,8 +4,8 @@ import type { Cell } from '@general-trpg-sheets/sheet-kit'
 import CellInput from '../../../sheet-kit/src/ui/CellInput.vue'
 import Parameter from '../../../sheet-kit/src/ui/Parameter.vue'
 import ParameterBox from '../../../sheet-kit/src/ui/ParameterBox.vue'
-import { paletteProperties } from './sheet-palettes'
-import './sheet-theme.css'
+import { paletteProperties } from '../src/sheet-palettes'
+import '../src/sheet-theme.css'
 
 const meta = {
   title: 'シートパーツ/自由記入欄',

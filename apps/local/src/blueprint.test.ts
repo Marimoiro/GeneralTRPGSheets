@@ -3,14 +3,19 @@ import { createValidator, type ViewNode } from '@general-trpg-sheets/sheet-kit'
 import { systems } from '@general-trpg-sheets/sheet-kit/systems'
 
 function boundKeys(nodes: readonly ViewNode[]): string[] {
-  return nodes.flatMap(node => 'children' in node ? boundKeys(node.children) : [node.key])
+  return nodes.flatMap(node => {
+    if ('children' in node) return boundKeys(node.children)
+    if (node.type === 'parameters') return node.fields.map(field => field.key)
+    return [node.key]
+  })
 }
 
 describe('付属の Blueprint', () => {
   it('別々のデータ構造を同じ入口から読み込む', () => {
-    expect(systems.map(system => system.id)).toEqual(['adventurer', 'investigator'])
-    expect(systems[0].initialData).toHaveProperty('skills')
-    expect(systems[1].initialData).toHaveProperty('clues')
+    expect(systems.map(system => system.id)).toEqual(['adventurer', 'dx3rd', 'investigator'])
+    expect(systems.find(system => system.id === 'adventurer')?.initialData).toHaveProperty('skills')
+    expect(systems.find(system => system.id === 'dx3rd')?.initialData).toHaveProperty('effects')
+    expect(systems.find(system => system.id === 'investigator')?.initialData).toHaveProperty('clues')
   })
 
   for (const system of systems) {

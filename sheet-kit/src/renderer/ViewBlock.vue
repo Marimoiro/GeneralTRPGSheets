@@ -2,12 +2,25 @@
 import { computed } from 'vue'
 import type { Cell, Column, SheetData, TableRow, ViewNode } from '../core/contracts'
 import CellInput from '../ui/CellInput.vue'
+import Parameter from '../ui/Parameter.vue'
+import ParameterBox from '../ui/ParameterBox.vue'
+import ParameterLayout from '../ui/ParameterLayout.vue'
+import ViewProfile from './ViewProfile.vue'
+import ViewTable from './ViewTable.vue'
 
 const props = defineProps<{ node: ViewNode; data: SheetData; readonly: boolean }>()
 const emit = defineEmits<{ change: [key: string, value: SheetData[string]] }>()
 const field = computed(() => 'key' in props.node && Object.hasOwn(props.data, props.node.key) ? props.data[props.node.key] : null)
 const rows = computed<TableRow[]>(() => Array.isArray(field.value) ? field.value : [])
 const value = computed<Cell>(() => Array.isArray(field.value) ? null : field.value)
+function parameterValue(key: string): Cell {
+  const entry = Object.hasOwn(props.data, key) ? props.data[key] : null
+  return Array.isArray(entry) ? null : entry
+}
+function displayParameter(key: string, unit = '') {
+  const entry = parameterValue(key)
+  return entry === null || entry === '' ? '—' : `${entry}${unit}`
+}
 function editField(input: Cell) {
   if (props.node.type === 'field') emit('change', props.node.key, input)
 }
@@ -27,7 +40,22 @@ function remove(index: number) {
 </script>
 
 <template>
-  <section v-if="'children' in node" :class="node.type === 'section' ? 'grid gap-3 rounded-xl border border-slate-200 bg-white p-4' : node.type === 'row' ? 'flex flex-wrap gap-3 [&>*]:min-w-36 [&>*]:flex-1' : 'grid gap-3'">
+  <ParameterLayout v-if="node.type === 'layout'">
+    <ViewBlock v-for="(child, index) in node.children" :key="index" :node="child" :data="data"
+      :readonly="readonly" @change="(key, next) => emit('change', key, next)" />
+  </ParameterLayout>
+  <ViewProfile v-else-if="node.type === 'profile'" :title="node.title">
+    <ViewBlock v-for="(child, index) in node.children" :key="index" :node="child" :data="data"
+      :readonly="readonly" @change="(key, next) => emit('change', key, next)" />
+  </ViewProfile>
+  <ParameterBox v-else-if="node.type === 'parameters'" :title="node.title">
+    <Parameter v-for="item in node.fields" :key="item.key" :title="item.label" :col-span="item.colSpan">
+      <CellInput v-if="!readonly" compact :kind="item.input" :label="item.label"
+        :value="parameterValue(item.key)" @change="emit('change', item.key, $event)" />
+      <template v-else>{{ displayParameter(item.key, item.unit) }}</template>
+    </Parameter>
+  </ParameterBox>
+  <section v-else-if="'children' in node" :class="node.type === 'section' ? 'grid gap-3 rounded-xl border border-slate-200 bg-white p-4' : node.type === 'row' ? 'flex flex-wrap gap-3 [&>*]:min-w-36 [&>*]:flex-1' : 'grid gap-3'">
     <h2 v-if="node.type === 'section'" class="text-lg font-semibold">{{ node.title }}</h2>
     <ViewBlock v-for="(child, index) in node.children" :key="index" :node="child" :data="data"
       :readonly="readonly" @change="(key, next) => emit('change', key, next)" />
@@ -42,6 +70,8 @@ function remove(index: number) {
       <dd class="whitespace-pre-wrap wrap-break-word font-medium">{{ value === '' || value === null ? '未入力' : value }}</dd>
     </dl>
   </div>
+  <ViewTable v-else-if="node.type === 'table' && node.presentation === 'sheet'" :key="node.key"
+    :node="node" :rows="rows" :readonly="readonly" @change="emit('change', node.key, $event)" />
   <div v-else-if="node.type === 'table'" class="grid min-w-0 gap-2">
     <div class="flex items-center justify-between gap-2">
       <h3 class="font-semibold">{{ node.label }}</h3>

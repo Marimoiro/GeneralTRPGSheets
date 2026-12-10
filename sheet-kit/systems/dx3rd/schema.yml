@@ -1,0 +1,62 @@
+type: object
+additionalProperties: false
+required: [name, codeName, syndromes, age, gender, zodiac, height, weight, bloodType, personality, story, maxHp, stock, savings, initiative, combatMove, fullMove, baseErosion, body, sense, mind, social, skills, effects, combos, lois, equipment, notes]
+properties:
+  name: { type: string, minLength: 1 }
+  codeName: &text { type: string }
+  syndromes: *text
+  age: &count { type: [integer, 'null'], minimum: 0 }
+  gender: *text
+  zodiac: *text
+  height: &measure { type: [number, 'null'], minimum: 0 }
+  weight: *measure
+  bloodType: *text
+  personality: *text
+  story: *text
+  maxHp: *count
+  stock: *count
+  savings: *count
+  initiative: &signed { type: [integer, 'null'] }
+  combatMove: *count
+  fullMove: *count
+  baseErosion: *count
+  body: *count
+  sense: *count
+  mind: *count
+  social: *count
+  skills:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [ability, name, level]
+      properties: { ability: *text, name: *text, level: *count }
+  effects:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, level, timing, skill, target, range, cost, restriction, detail]
+      properties: { name: *text, level: *count, timing: *text, skill: *text, target: *text, range: *text, cost: *text, restriction: *text, detail: *text }
+  combos:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, condition, dice, critical, modifier, attack, cost]
+      properties: { name: *text, condition: *text, dice: *count, critical: *count, modifier: *signed, attack: *signed, cost: *text }
+  lois:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, positive, negative, state, detail]
+      properties: { name: *text, positive: *text, negative: *text, state: *text, detail: *text }
+  equipment:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, kind, stock, detail]
+      properties: { name: *text, kind: *text, stock: *count, detail: *text }
+  notes: *text

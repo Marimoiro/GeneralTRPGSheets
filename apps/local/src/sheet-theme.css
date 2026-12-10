@@ -22,3 +22,20 @@
   color-scheme: dark;
   --surface: color-mix(in srgb, var(--paper) 72%, var(--heading));
 }
+
+.sheet-paper-edge {
+  --corner-fold: 0.625rem;
+  position: relative;
+  clip-path: polygon(0 0, calc(100% - var(--corner-fold)) 0, 100% var(--corner-fold), 100% 100%, 0 100%);
+}
+
+.sheet-paper-edge::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: var(--corner-fold);
+  height: var(--corner-fold);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  background: color-mix(in srgb, var(--accent) 24%, var(--paper));
+  pointer-events: none;
+}

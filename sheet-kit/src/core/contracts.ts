@@ -34,12 +34,34 @@ export interface AssetRepository {
   resolve(assetId: string): Promise<string | null>
 }
 export type Input = 'text' | 'number' | 'textarea'
-export interface Column { key: string; label: string; input: Exclude<Input, 'textarea'> }
+export interface Column extends SheetTableColumn {
+  input: Exclude<Input, 'textarea'>
+  suggestions?: readonly string[]
+  statusAccentValues?: readonly string[]
+}
+export interface ParameterField {
+  key: string
+  label: string
+  input: Input
+  colSpan: number
+  unit?: string
+}
+export interface TableView {
+  type: 'table'
+  key: string
+  label: string
+  columns: readonly Column[]
+  presentation?: 'sheet'
+  groupKey?: string
+  detailKey?: string
+}
 export type ViewNode =
   | { type: 'section'; title: string; children: readonly ViewNode[] }
-  | { type: 'row' | 'col'; children: readonly ViewNode[] }
+  | { type: 'row' | 'col' | 'layout'; children: readonly ViewNode[] }
+  | { type: 'profile'; title: string; children: readonly ViewNode[] }
   | { type: 'field'; key: string; label: string; input: Input }
-  | { type: 'table'; key: string; label: string; columns: readonly Column[] }
+  | { type: 'parameters'; title?: string; fields: readonly ParameterField[] }
+  | TableView
 export interface Blueprint {
   id: string
   name: string

@@ -28,8 +28,9 @@ npm run build
 | `schema.yml` | YAML で記述するシートデータの JSON Schema |
 | `edit.view.json` | 編集ビュー |
 | `display.view.json` | 表示ビュー |
+| `view.yml` | 編集・表示で共用するビュー。DX3rdのサンプルで使用 |
 
-ビューは `section`、`row`、`col`、`field`、`table` の組み合わせです。入力の型は `text`、`number`、`textarea`。表の列は `text` または `number`。今のフィールド参照はデータ直下のキーに対応します。任意の HTML・JavaScript は実行しません。
+ビューは `section`、`row`、`col`、`field`、`table` のほかに、`parameters`、`layout`、`profile` を使えます。入力の型は `text`、`number`、`textarea`。表の列は `text` または `number`。フィールド参照はデータ直下のキーに対応します。任意の HTML・JavaScript は実行しません。
 
 ## ローカルのシート一覧に追加する
 

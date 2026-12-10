@@ -5,8 +5,8 @@ import ParameterBox from '../../../sheet-kit/src/ui/ParameterBox.vue'
 import ParameterLayout from '../../../sheet-kit/src/ui/ParameterLayout.vue'
 import { StatusLabel } from '@general-trpg-sheets/sheet-kit'
 
-import { paletteProperties, palettes, type ColorMode, type PaletteName } from './sheet-palettes'
-import './sheet-theme.css'
+import { paletteProperties, palettes, type ColorMode, type PaletteName } from '../src/sheet-palettes'
+import '../src/sheet-theme.css'
 
 const palette = ref<PaletteName>('残響')
 const mode = ref<ColorMode>('light')
@@ -35,7 +35,7 @@ const lois = [
 
 <template>
   <div class="sheet-theme preview-canvas" :data-mode="mode" :style="theme">
-    <div class="theme-preview">
+    <div class="theme-preview sheet-paper-edge">
       <div class="theme-controls">
         <label>配色
           <select v-model="palette">
@@ -145,28 +145,13 @@ const lois = [
 }
 
 .theme-preview {
-  --corner-fold: 0.625rem;
-  position: relative;
   box-sizing: border-box;
   max-width: 66rem;
   margin: auto;
   padding: clamp(0.625rem, 3vw, 1.5rem);
   background: var(--paper);
   color: var(--ink);
-  clip-path: polygon(0 0, calc(100% - var(--corner-fold)) 0, 100% var(--corner-fold), 100% 100%, 0 100%);
   font-family: system-ui, 'Yu Gothic UI', sans-serif;
-}
-
-.theme-preview::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: var(--corner-fold);
-  height: var(--corner-fold);
-  clip-path: polygon(0 0, 100% 100%, 0 100%);
-  background: color-mix(in srgb, var(--accent) 24%, var(--paper));
-  pointer-events: none;
 }
 
 .theme-controls {
