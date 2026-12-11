@@ -7,3 +7,6 @@ dx3rd:
 investigator:
   - id: sample-investigator
     name: サンプル調査員
+profile:
+  - id: sample-profile
+    name: プロフィールサンプル

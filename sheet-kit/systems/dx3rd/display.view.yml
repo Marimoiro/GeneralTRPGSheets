@@ -1,0 +1,238 @@
+- type: section
+  title: タイトル
+  density: compact
+  children:
+    - type: parameters
+      fields:
+        - { key: nameReading, label: キャラクター名のフリガナ, input: text, colSpan: 6 }
+        - { key: codeNameReading, label: コードネームのフリガナ, input: text, colSpan: 6 }
+        - { key: name, label: キャラクター名, input: text, colSpan: 6 }
+        - { key: codeName, label: コードネーム, input: text, colSpan: 6 }
+- type: section
+  title: 作成ルール
+  collapsible: true
+  density: compact
+  children:
+    - type: parameters
+      fields:
+        - { key: creationRegulation, label: 作成レギュレーション, input: text, colSpan: 6 }
+        - { key: spentExperience, label: 使用経験点 (初期作成を除く), input: number, colSpan: 6, defaultValue: 0 }
+        - { key: stage, label: ステージ, input: text, colSpan: 12 }
+    - { type: field, key: creationNotes, label: 備考, input: textarea }
+- type: section
+  title: プロフィール
+  collapsible: true
+  density: compact
+  children:
+    - type: parameters
+      title: 基本情報
+      fields:
+        - { key: age, label: 年齢, input: number, colSpan: 4, unit: 歳 }
+        - { key: gender, label: 性別, input: text, colSpan: 4 }
+        - { key: zodiac, label: 星座, input: text, colSpan: 4 }
+        - { key: height, label: 身長, input: number, colSpan: 4, unit: cm }
+        - { key: weight, label: 体重, input: number, colSpan: 4, unit: kg }
+        - { key: bloodType, label: 血液型, input: text, colSpan: 4 }
+    - type: parameters
+      title: 立場
+      fields:
+        - { key: works, label: ワークス, input: text, colSpan: 6 }
+        - { key: cover, label: カヴァー, input: text, colSpan: 6 }
+- type: section
+  title: 能力値
+  collapsible: true
+  density: compact
+  children:
+    - type: fieldRows
+      columns: 4
+      children:
+        - type: fieldRowHeader
+          columns:
+            - { label: 肉体, colSpan: 3 }
+            - { label: 感覚, colSpan: 3 }
+            - { label: 精神, colSpan: 3 }
+            - { label: 社会, colSpan: 3 }
+        - type: fieldRow
+          label: ブリード
+          selection: { key: breed, label: ブリード, input: text, readonly: true }
+          fields: []
+        - type: fieldRow
+          label: シンドローム1
+          selection: { key: syndromeOne, label: シンドローム1, input: text }
+          fields:
+            - { key: firstBody, label: シンドローム1の肉体, input: number, colSpan: 3, readonly: true }
+            - { key: firstSense, label: シンドローム1の感覚, input: number, colSpan: 3, readonly: true }
+            - { key: firstMind, label: シンドローム1の精神, input: number, colSpan: 3, readonly: true }
+            - { key: firstSocial, label: シンドローム1の社会, input: number, colSpan: 3, readonly: true }
+        - type: fieldRow
+          label: シンドローム2
+          selection: { key: syndromeTwo, label: シンドローム2, input: text }
+          fields:
+            - { key: secondBody, label: シンドローム2の肉体, input: number, colSpan: 3, readonly: true }
+            - { key: secondSense, label: シンドローム2の感覚, input: number, colSpan: 3, readonly: true }
+            - { key: secondMind, label: シンドローム2の精神, input: number, colSpan: 3, readonly: true }
+            - { key: secondSocial, label: シンドローム2の社会, input: number, colSpan: 3, readonly: true }
+        - type: fieldRow
+          label: オプショナル
+          selection: { key: optionalSyndrome, label: オプショナル, input: text }
+          fields: []
+        - type: fieldRow
+          label: ワークス
+          exclusive: true
+          fields:
+            - { key: worksBody, label: ワークスの肉体, input: number, colSpan: 3, defaultValue: 0 }
+            - { key: worksSense, label: ワークスの感覚, input: number, colSpan: 3, defaultValue: 0 }
+            - { key: worksMind, label: ワークスの精神, input: number, colSpan: 3, defaultValue: 0 }
+            - { key: worksSocial, label: ワークスの社会, input: number, colSpan: 3, defaultValue: 0 }
+        - type: fieldRow
+          label: 成長
+          fields:
+            - { key: growthBody, label: 成長の肉体, input: number, colSpan: 3, defaultValue: 0 }
+            - { key: growthSense, label: 成長の感覚, input: number, colSpan: 3, defaultValue: 0 }
+            - { key: growthMind, label: 成長の精神, input: number, colSpan: 3, defaultValue: 0 }
+            - { key: growthSocial, label: 成長の社会, input: number, colSpan: 3, defaultValue: 0 }
+        - type: fieldRow
+          label: その他の修正
+          fields:
+            - { key: adjustBody, label: その他の修正の肉体, input: number, colSpan: 3, defaultValue: 0 }
+            - { key: adjustSense, label: その他の修正の感覚, input: number, colSpan: 3, defaultValue: 0 }
+            - { key: adjustMind, label: その他の修正の精神, input: number, colSpan: 3, defaultValue: 0 }
+            - { key: adjustSocial, label: その他の修正の社会, input: number, colSpan: 3, defaultValue: 0 }
+        - type: fieldRow
+          label: 合計
+          summary: true
+          fields:
+            - { key: body, label: 合計の肉体, input: number, colSpan: 3, readonly: true }
+            - { key: sense, label: 合計の感覚, input: number, colSpan: 3, readonly: true }
+            - { key: mind, label: 合計の精神, input: number, colSpan: 3, readonly: true }
+            - { key: social, label: 合計の社会, input: number, colSpan: 3, readonly: true }
+- type: section
+  title: 副能力値
+  collapsible: true
+  density: compact
+  children:
+    - type: parameters
+      fields:
+        - { key: maxHp, label: HP最大値, input: number, colSpan: 4, readonly: true, adjustmentKey: maxHpAdjustment }
+        - { key: stock, label: 常備化ポイント, input: number, colSpan: 4, readonly: true, adjustmentKey: stockAdjustment }
+        - { key: savings, label: 財産ポイント, input: number, colSpan: 4, readonly: true, adjustmentKey: savingsAdjustment }
+        - { key: initiative, label: 行動値, input: number, colSpan: 4, readonly: true, adjustmentKey: initiativeAdjustment }
+        - { key: combatMove, label: 戦闘移動, input: number, colSpan: 4, readonly: true, adjustmentKey: combatMoveAdjustment, unit: m }
+        - { key: fullMove, label: 全力移動, input: number, colSpan: 4, readonly: true, unit: m }
+- type: section
+  title: ライフパス
+  collapsible: true
+  density: compact
+  children:
+    - type: fieldRows
+      children:
+        - type: fieldRowHeader
+          columns:
+            - { label: '', colSpan: 3 }
+            - { label: 侵蝕率, colSpan: 3 }
+            - { label: 備考, colSpan: 6 }
+        - type: fieldRow
+          label: 出自
+          fields:
+            - { key: lifePathOrigin, label: 出自, input: text, colSpan: 3 }
+            - { key: lifePathOriginNotes, label: 出自の備考, input: text, colSpan: 6, colStart: 7 }
+        - type: fieldRow
+          label: 経験
+          fields:
+            - { key: lifePathExperience, label: 経験, input: text, colSpan: 3 }
+            - { key: lifePathExperienceNotes, label: 経験の備考, input: text, colSpan: 6, colStart: 7 }
+        - type: fieldRow
+          label: 邂逅
+          fields:
+            - { key: lifePathEncounter, label: 邂逅, input: text, colSpan: 3 }
+            - { key: lifePathEncounterNotes, label: 邂逅の備考, input: text, colSpan: 6, colStart: 7 }
+        - type: fieldRow
+          label: 覚醒
+          fields:
+            - { key: awakening, label: 覚醒, input: text, colSpan: 3 }
+            - { key: awakeningErosion, label: 覚醒の侵蝕値, input: number, colSpan: 3, readonly: true }
+            - { key: awakeningNotes, label: 覚醒の備考, input: text, colSpan: 6 }
+        - type: fieldRow
+          label: 衝動
+          fields:
+            - { key: impulse, label: 衝動, input: text, colSpan: 3 }
+            - { key: impulseErosion, label: 衝動の侵蝕値, input: number, colSpan: 3, readonly: true }
+            - { key: impulseNotes, label: 衝動の備考, input: text, colSpan: 6 }
+        - type: fieldRow
+          label: その他の修正
+          fields:
+            - { key: erosionAdjustment, label: 侵蝕率基本値のその他の修正, input: number, colSpan: 3, colStart: 4, defaultValue: 0 }
+        - type: fieldRow
+          label: 侵蝕率基本値
+          summary: true
+          fields:
+            - { key: baseErosion, label: 侵蝕率基本値, input: number, colSpan: 3, colStart: 4, unit: '%', readonly: true }
+- type: profile
+  title: 人物像・ストーリー
+  children:
+    - { type: field, key: personality, label: 人物像, input: textarea }
+    - { type: field, key: story, label: ストーリー, input: textarea }
+- type: section
+  title: 技能
+  collapsible: true
+  density: compact
+  children:
+    - type: skillGrid
+      key: skills
+      groups:
+        - { ability: 肉体, abilityKey: body, fixed: [白兵, 回避], prefix: '運転:' }
+        - { ability: 感覚, abilityKey: sense, fixed: [射撃, 知覚], prefix: '芸術:' }
+        - { ability: 精神, abilityKey: mind, fixed: [ＲＣ, 意志], prefix: '知識:' }
+        - { ability: 社会, abilityKey: social, fixed: [交渉, 調達], prefix: '情報:' }
+- type: table
+  key: effects
+  label: エフェクト
+  presentation: sheet
+  detailKey: detail
+  columns:
+    - { key: name, label: 名称, input: text }
+    - { key: level, label: Lv, input: number, align: end }
+    - { key: timing, label: タイミング, input: text, suggestions: [メジャー, リアクション, オート, セットアップ] }
+    - { key: skill, label: 技能, input: text }
+    - { key: target, label: 対象, input: text, suggestions: [自身, 単体, 範囲, シーン] }
+    - { key: range, label: 射程, input: text, suggestions: [至近, 視界, 武器] }
+    - { key: cost, label: 侵蝕値, input: text }
+    - { key: restriction, label: 制限, input: text }
+- type: layout
+  children:
+    - type: table
+      key: combos
+      label: コンボ
+      presentation: sheet
+      groupKey: name
+      columns:
+        - { key: name, label: 名称, input: text }
+        - { key: condition, label: 条件, input: text }
+        - { key: dice, label: ダイス, input: number, align: end }
+        - { key: critical, label: C値, input: number, align: end }
+        - { key: modifier, label: 達成値修正, input: number, align: end }
+        - { key: attack, label: 攻撃力, input: number, align: end }
+        - { key: cost, label: 侵蝕値, input: text }
+    - type: table
+      key: lois
+      label: ロイス
+      presentation: sheet
+      detailKey: detail
+      columns:
+        - { key: name, label: 対象, input: text }
+        - { key: positive, label: ポジティブ, input: text }
+        - { key: negative, label: ネガティブ, input: text }
+        - { key: state, label: 状態, input: text, suggestions: [ロイス, Sロイス, Dロイス, タイタス], statusAccentValues: [Sロイス, Dロイス, タイタス] }
+- type: table
+  key: equipment
+  label: 装備
+  presentation: sheet
+  detailKey: detail
+  columns:
+    - { key: name, label: 名称, input: text }
+    - { key: kind, label: 種別, input: text, suggestions: [武器, 防具, 一般] }
+    - { key: stock, label: 常備化, input: number, align: end }
+- type: parameters
+  title: メモ
+  fields:
+    - { key: notes, label: 自由記入, input: textarea, colSpan: 12 }

@@ -1,8 +1,16 @@
 import { parse } from 'yaml'
 import type { Blueprint, ViewNode } from '../src/core/contracts'
+import { configureLifePathFields } from './dx3rd/life-path'
+import { configureSyndromeFields } from './dx3rd/abilities'
+export { updateLifePathErosion } from './dx3rd/life-path'
+export { updateSyndromeSelection, withSyndromeAbilities } from './dx3rd/abilities'
+export { updateDx3rdSheetData, withDx3rdSheetData } from './dx3rd/secondary-abilities'
 
 const modules = import.meta.glob('./*/*.json', { eager: true, import: 'default' })
-const definitions = import.meta.glob<string>(['./*/schema.yml', './*/view.yml'], { eager: true, query: '?raw', import: 'default' })
+const definitions = import.meta.glob<string>(
+  ['./*/schema.yml', './*/view.yml', './*/edit.view.yml', './*/display.view.yml'],
+  { eager: true, query: '?raw', import: 'default' },
+)
 export const systems: Blueprint[] = Object.keys(modules)
   .filter(path => path.endsWith('/system.json'))
   .sort()
@@ -13,10 +21,18 @@ export const systems: Blueprint[] = Object.keys(modules)
     const schema = yaml === undefined ? modules[dir + 'schema.json'] : parse(yaml)
     const viewYaml = definitions[dir + 'view.yml']
     const sharedView = viewYaml === undefined ? undefined : parse(viewYaml)
-    const editView = modules[dir + 'edit.view.json'] ?? sharedView
-    const displayView = modules[dir + 'display.view.json'] ?? sharedView
+    const editYaml = definitions[dir + 'edit.view.yml']
+    const displayYaml = definitions[dir + 'display.view.yml']
+    const editView = editYaml === undefined ? modules[dir + 'edit.view.json'] ?? sharedView : parse(editYaml)
+    const displayView = displayYaml === undefined ? modules[dir + 'display.view.json'] ?? sharedView : parse(displayYaml)
     if (!schema || typeof schema !== 'object' || Array.isArray(schema) || !Array.isArray(editView) || !Array.isArray(displayView)) {
       throw new Error(`Blueprint が揃っていません: ${dir}`)
     }
-    return { ...meta, schema, editView: editView as ViewNode[], displayView: displayView as ViewNode[] }
+    const editNodes = editView as ViewNode[]
+    return {
+      ...meta,
+      schema,
+      editView: meta.id === 'dx3rd' ? configureSyndromeFields(configureLifePathFields(editNodes)) : editNodes,
+      displayView: displayView as ViewNode[],
+    }
   })

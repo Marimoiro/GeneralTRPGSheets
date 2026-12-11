@@ -1,0 +1,17 @@
+type: object
+additionalProperties: false
+required: [name]
+properties:
+  name: { type: string, minLength: 1 }
+  concept: { type: string }
+  occupation: { type: string }
+  age: { type: [integer, 'null'], minimum: 0 }
+  pronouns: { type: string }
+  origin: { type: string }
+  affiliation: { type: string }
+  appearance: { type: string }
+  personality: { type: string }
+  story: { type: string }
+  goal: { type: string }
+  relationships: { type: string }
+  notes: { type: string }

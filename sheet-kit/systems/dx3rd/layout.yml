@@ -1,0 +1,6 @@
+theme:
+  palette: 残響
+  mode: light
+width: wide
+initialView: display
+heading: characterName

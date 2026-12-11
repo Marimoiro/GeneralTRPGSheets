@@ -223,7 +223,7 @@ function detailId(groupIndex: number, rowIndex: number) {
 .sheet-table__scroll:focus-visible { outline: 2px solid var(--sheet-focus, #86566a); outline-offset: -2px; }
 .sheet-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .sheet-table th, .sheet-table td {
-  padding: 0.25rem 0.5rem;
+  padding: var(--sheet-table-cell-padding, 0.25rem 0.5rem);
   border-top: 1px solid var(--sheet-divider, #ded5ce);
   border-inline-end: 1px solid var(--sheet-column-divider, #95857c);
 }

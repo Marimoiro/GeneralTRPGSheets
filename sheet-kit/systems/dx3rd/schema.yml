@@ -1,22 +1,52 @@
 type: object
 additionalProperties: false
+patternProperties:
+  '^(works|creation|growth)(Body|Sense|Mind|Social)$': { type: [integer, 'null'], minimum: 0 }
+  '^adjust(Body|Sense|Mind|Social)$': { type: [integer, 'null'] }
+  '^(maxHp|initiative|combatMove|fullMove|stock|savings)Adjustment$': { type: integer }
 required: [name, codeName, syndromes, age, gender, zodiac, height, weight, bloodType, personality, story, maxHp, stock, savings, initiative, combatMove, fullMove, baseErosion, body, sense, mind, social, skills, effects, combos, lois, equipment, notes]
 properties:
   name: { type: string, minLength: 1 }
   codeName: &text { type: string }
+  nameReading: *text
+  codeNameReading: *text
+  playerName: *text
+  spentExperience: { type: [integer, 'null'], minimum: 0 }
+  creationRegulation: *text
+  stage: *text
+  creationNotes: *text
+  works: *text
+  cover: *text
+  breed: *text
   syndromes: *text
+  syndromeOne: *text
+  syndromeTwo: *text
+  optionalSyndrome: *text
   age: &count { type: [integer, 'null'], minimum: 0 }
   gender: *text
   zodiac: *text
   height: &measure { type: [number, 'null'], minimum: 0 }
   weight: *measure
   bloodType: *text
+  lifePathOrigin: *text
+  lifePathOriginNotes: *text
+  lifePathExperience: *text
+  lifePathExperienceNotes: *text
+  lifePathEncounter: *text
+  lifePathEncounterNotes: *text
+  awakening: *text
+  awakeningErosion: *count
+  awakeningNotes: *text
+  impulse: *text
+  impulseErosion: *count
+  impulseNotes: *text
   personality: *text
   story: *text
   maxHp: *count
   stock: *count
-  savings: *count
   initiative: &signed { type: [integer, 'null'] }
+  savings: *signed
+  erosionAdjustment: *signed
   combatMove: *count
   fullMove: *count
   baseErosion: *count
@@ -30,7 +60,7 @@ properties:
       type: object
       additionalProperties: false
       required: [ability, name, level]
-      properties: { ability: *text, name: *text, level: *count }
+      properties: { ability: *text, name: *text, level: *count, modifier: *signed }
   effects:
     type: array
     items:

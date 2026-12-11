@@ -1,0 +1,30 @@
+- type: section
+  title: 基本情報
+  collapsible: true
+  density: compact
+  children:
+    - type: parameters
+      fields:
+        - { key: name, label: 名前, input: text, colSpan: 12 }
+        - { key: concept, label: ひとことで表すと, input: text, colSpan: 12 }
+        - { key: occupation, label: 職業・役割, input: text, colSpan: 6 }
+        - { key: age, label: 年齢, input: number, colSpan: 3, unit: 歳 }
+        - { key: pronouns, label: 代名詞, input: text, colSpan: 3 }
+        - { key: origin, label: 出身, input: text, colSpan: 6 }
+        - { key: affiliation, label: 所属, input: text, colSpan: 6 }
+- type: section
+  title: 人物像
+  collapsible: true
+  density: compact
+  children:
+    - { type: field, key: appearance, label: 外見, input: textarea }
+    - { type: field, key: personality, label: 性格, input: textarea }
+    - { type: field, key: goal, label: 目標, input: textarea }
+- type: section
+  title: 来歴・人間関係
+  collapsible: true
+  density: compact
+  children:
+    - { type: field, key: story, label: 来歴, input: textarea }
+    - { type: field, key: relationships, label: 人間関係, input: textarea }
+    - { type: field, key: notes, label: メモ, input: textarea }

@@ -43,7 +43,7 @@ const span = computed(() => Math.min(12, Math.max(1, Math.trunc(props.colSpan) |
   flex: 1;
   border-bottom: 1px solid var(--sheet-divider, #ded5ce);
   background: var(--sheet-label, #f6f0eb);
-  padding: 0.125rem 0.25rem;
+  padding: var(--sheet-parameter-padding, 0.125rem 0.25rem);
   font-size: 0.75rem;
   line-height: 1.25;
   color: var(--sheet-muted, #635651);
@@ -53,10 +53,10 @@ const span = computed(() => Math.min(12, Math.max(1, Math.trunc(props.colSpan) |
   box-sizing: border-box;
   width: 100%;
   margin: 0;
-  min-height: 1.875rem;
+  min-height: var(--sheet-parameter-value-height, 1.875rem);
   display: grid;
   align-items: center;
-  padding: 0.125rem 0.25rem;
+  padding: var(--sheet-parameter-padding, 0.125rem 0.25rem);
   font-size: 1rem;
   font-weight: 650;
   line-height: 1.25;

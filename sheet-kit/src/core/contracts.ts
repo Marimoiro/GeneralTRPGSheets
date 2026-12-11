@@ -44,7 +44,15 @@ export interface ParameterField {
   label: string
   input: Input
   colSpan: number
+  colStart?: number
   unit?: string
+  options?: readonly string[]
+  selectOptions?: readonly string[]
+  readonly?: boolean
+  defaultValue?: Cell
+  placeholder?: string
+  caption?: string
+  adjustmentKey?: string
 }
 export interface TableView {
   type: 'table'
@@ -55,12 +63,22 @@ export interface TableView {
   groupKey?: string
   detailKey?: string
 }
+export interface SkillGridView {
+  type: 'skillGrid'
+  key: string
+  groups: readonly { ability: string; abilityKey: string; fixed: readonly string[]; prefix: string }[]
+}
+export type SectionDensity = 'normal' | 'compact'
 export type ViewNode =
-  | { type: 'section'; title: string; children: readonly ViewNode[] }
+  | { type: 'section'; title: string; collapsible?: boolean; density?: SectionDensity; children: readonly ViewNode[] }
   | { type: 'row' | 'col' | 'layout'; children: readonly ViewNode[] }
   | { type: 'profile'; title: string; children: readonly ViewNode[] }
   | { type: 'field'; key: string; label: string; input: Input }
   | { type: 'parameters'; title?: string; fields: readonly ParameterField[] }
+  | { type: 'fieldRow'; label: string; selection?: Omit<ParameterField, 'colSpan'>; fields: readonly ParameterField[]; summary?: boolean; exclusive?: boolean }
+  | { type: 'fieldRowHeader'; columns: readonly { label: string; colSpan: number }[] }
+  | { type: 'fieldRows'; children: readonly ViewNode[]; columns?: 4 }
+  | SkillGridView
   | TableView
 export interface Blueprint {
   id: string
