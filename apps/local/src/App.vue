@@ -30,7 +30,7 @@ const heading = computed(() => {
 <template>
   <SheetLayout v-if="route.name === 'sheet' && system && sheet && draft" :key="system.system.id"
     :title="heading" :system-id="system.system.id" :layout="system.layout">
-    <SheetEditor :key="route.path" :blueprint="system.system" :sheet="draft" :sheet-id="sheet.id"
+    <SheetEditor :key="route.path" :blueprint="system.system" :sheet="draft" :sheet-id="sheet.id" :legacy-system-draft="system.sheets[0]?.id === sheet.id"
       :initial-mode="system.layout?.initialView ?? 'edit'" />
   </SheetLayout>
   <MainLayout v-else :navigation="route.name !== 'index'"
