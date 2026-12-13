@@ -41,33 +41,37 @@ function mainSyndromes(data: SheetData) {
   const first = data.syndromeOne ?? previous[0] ?? ''
   return [
     first,
-    data.syndromeTwo ?? previous[1] ?? (data.breed === 'ピュアブリード' ? first : ''),
+    data.syndromeTwo ?? previous[1] ?? '',
   ] as const
 }
 
 export function withSyndromeAbilities(data: SheetData): SheetData {
   const [syndromeOne, syndromeTwo] = mainSyndromes(data)
-  const breed = data.optionalSyndrome ? 'トライブリード'
-    : !syndromeOne || !syndromeTwo ? ''
+  const breed = !syndromeOne ? ''
+    : !syndromeTwo ? 'ピュアブリード'
+    : data.optionalSyndrome ? 'トライブリード'
     : syndromeOne === syndromeTwo ? 'ピュアブリード' : 'クロスブリード'
   const first = syndromeValues(syndromeOne)
-  const second = syndromeValues(syndromeTwo)
+  const second = syndromeTwo ? syndromeValues(syndromeTwo) : first
   const values = abilities.flatMap((ability, index) => {
     const firstValue = first?.[index] ?? null
     const secondValue = second?.[index] ?? null
+    const storedTotal = data[ability.toLowerCase()]
     const subtotal = (firstValue ?? 0) + (secondValue ?? 0)
       + numeric(data['works' + ability]) + numeric(data['growth' + ability])
     const savedAdjustment = data['adjust' + ability]
     const adjustment = typeof savedAdjustment === 'number'
       ? savedAdjustment + numeric(data['creation' + ability])
-      : numeric(data[ability.toLowerCase()]) - subtotal
+      : typeof storedTotal === 'number' ? storedTotal - subtotal : 0
+    const hasTotal = typeof storedTotal === 'number' || firstValue !== null || secondValue !== null
+      || subtotal !== 0 || adjustment !== 0
     return [
       ['first' + ability, firstValue],
       ['second' + ability, secondValue],
       ['works' + ability, data['works' + ability] ?? 0],
       ['growth' + ability, data['growth' + ability] ?? 0],
       ['adjust' + ability, adjustment],
-      [ability.toLowerCase(), subtotal + numeric(adjustment)],
+      [ability.toLowerCase(), hasTotal ? subtotal + numeric(adjustment) : null],
     ]
   })
   return {

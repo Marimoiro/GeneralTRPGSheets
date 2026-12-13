@@ -29,13 +29,20 @@ function lookup(values: Readonly<Record<string, number>>, choice: SheetData[stri
   return typeof choice === 'string' && Object.hasOwn(values, choice) ? values[choice] : null
 }
 
-export function updateLifePathErosion(data: SheetData, changedKey: string) {
-  if (changedKey !== 'awakening' && changedKey !== 'impulse' && changedKey !== 'erosionAdjustment') return
-
+export function lifePathErosion(data: SheetData) {
   const awakening = lookup(awakeningValues, data.awakening)
   const impulse = lookup(impulseValues, data.impulse)
-  data.awakeningErosion = awakening
-  data.impulseErosion = impulse
   const adjustment = typeof data.erosionAdjustment === 'number' ? data.erosionAdjustment : 0
-  data.baseErosion = Math.max(0, (awakening ?? 0) + (impulse ?? 0) + adjustment)
+  return {
+    awakeningErosion: awakening,
+    impulseErosion: impulse,
+    baseErosion: Math.max(0, (awakening ?? 0) + (impulse ?? 0) + adjustment),
+  }
+}
+
+export function updateLifePathErosion(data: SheetData, changedKey: string) {
+  if (changedKey === 'awakening' || changedKey === 'impulse' || changedKey === 'erosionAdjustment'
+    || changedKey === 'erosionAdjustmentNotes') {
+    Object.assign(data, lifePathErosion(data))
+  }
 }

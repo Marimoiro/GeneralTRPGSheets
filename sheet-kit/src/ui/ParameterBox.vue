@@ -1,10 +1,10 @@
 <script setup lang="ts">
-defineProps<{ title?: string }>()
+defineProps<{ title?: string; presentation?: 'form' }>()
 defineSlots<{ default(): unknown }>()
 </script>
 
 <template>
-  <section class="parameter-box" :aria-label="title">
+  <section class="parameter-box" :class="{ 'parameter-box--form': presentation === 'form' }" :aria-label="title">
     <h3 v-if="title" class="parameter-box__title">{{ title }}</h3>
     <dl class="parameter-box__grid">
       <slot />
@@ -36,5 +36,37 @@ defineSlots<{ default(): unknown }>()
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   margin: 0;
+}
+
+.parameter-box--form {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  padding: 0.5rem 0.75rem;
+}
+
+.parameter-box--form + .parameter-box--form {
+  border-top: 1px solid var(--sheet-divider, #ded5ce);
+}
+
+.parameter-box--form .parameter-box__title {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin-bottom: 0.5rem;
+}
+
+.parameter-box--form .parameter-box__grid { gap: 0.625rem 0.75rem; }
+.parameter-box--form :deep(.parameter) { text-align: start; box-shadow: none; }
+.parameter-box--form :deep(.parameter__title),
+.parameter-box--form :deep(.parameter__value) { border: 0; background: transparent; padding: 0; }
+.parameter-box--form :deep(.parameter__title) { flex: initial; margin-bottom: 0.25rem; }
+.parameter-box--form :deep(.parameter__value) { font-size: 0.875rem; font-weight: 500; }
+.parameter-box--form :deep(.compact-input) { min-height: 2rem; padding-inline: 0.5rem; text-align: start; }
+.parameter-box--form :deep(.radio-options) { justify-content: flex-start; padding-inline: 0; }
+
+@media (max-width: 420px) {
+  .parameter-box--form :deep(.parameter) { grid-column: span var(--parameter-narrow-span); }
 }
 </style>

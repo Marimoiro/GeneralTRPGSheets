@@ -3,6 +3,7 @@ import { computed } from 'vue'
 
 const props = withDefaults(defineProps<{
   title?: string
+  hideTitle?: boolean
   /** 12分割のグリッドで使用する幅。 */
   colSpan?: number
 }>(), { colSpan: 1 })
@@ -11,14 +12,15 @@ const span = computed(() => Math.min(12, Math.max(1, Math.trunc(props.colSpan) |
 </script>
 
 <template>
-  <div class="parameter" :style="{ gridColumn: `span ${span}` }">
-    <dt class="parameter__title">{{ title }}</dt>
+  <div class="parameter" :style="{ '--parameter-span': span, '--parameter-narrow-span': Math.max(6, span) }">
+    <dt class="parameter__title" :class="{ 'sr-only': hideTitle }">{{ title }}</dt>
     <dd class="parameter__value"><slot /></dd>
   </div>
 </template>
 
 <style scoped>
 .parameter {
+  grid-column: span var(--parameter-span);
   display: flex;
   min-width: 0;
   flex-direction: column;

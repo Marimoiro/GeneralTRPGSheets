@@ -7,7 +7,8 @@ function boundKeys(nodes: readonly ViewNode[]): string[] {
   return nodes.flatMap(node => {
     if ('children' in node) return boundKeys(node.children)
     if (node.type === 'fieldRow' && node.selection) return [node.selection.key, ...node.fields.map(field => field.key)]
-    if ('fields' in node) return node.fields.flatMap(field => field.adjustmentKey ? [field.key, field.adjustmentKey] : [field.key])
+    if ('fields' in node) return node.fields.flatMap(field => [field.key, field.adjustmentKey, field.baseKey]
+      .filter((key): key is string => key !== undefined))
     if (node.type === 'fieldRowHeader') return []
     return [node.key]
   })
@@ -35,7 +36,7 @@ describe('付属の Blueprint', () => {
       'works', 'cover', 'breed', 'optionalSyndrome',
       'lifePathOrigin', 'lifePathOriginNotes', 'lifePathExperience', 'lifePathExperienceNotes',
       'lifePathEncounter', 'lifePathEncounterNotes', 'awakening', 'awakeningErosion', 'awakeningNotes',
-      'impulse', 'impulseErosion', 'impulseNotes', 'erosionAdjustment',
+      'impulse', 'impulseErosion', 'impulseNotes', 'erosionAdjustment', 'erosionAdjustmentNotes',
     ]) {
       delete data[key]
     }
@@ -47,7 +48,8 @@ describe('付属の Blueprint', () => {
 
   it('DX3rd は覚醒・衝動とその他の修正を侵蝕率基本値に反映する', () => {
     const data = { ...systems.find(system => system.id === 'dx3rd')!.initialData }
-    expect(data.baseErosion).toBe(34)
+    expect(data.baseErosion).toBe(0)
+    expect(withDx3rdSheetData({ ...data, baseErosion: 34 }).baseErosion).toBe(0)
     data.awakening = '死'
     data.impulse = '飢餓'
     updateLifePathErosion(data, 'awakening')
@@ -77,6 +79,10 @@ describe('付属の Blueprint', () => {
     expect(data.body).toBe(10)
     updateSyndromeSelection(data, 'optionalSyndrome', '')
     expect(data.breed).toBe('クロスブリード')
+    updateSyndromeSelection(data, 'syndromeTwo', '')
+    expect(withSyndromeAbilities(data)).toMatchObject({
+      breed: 'ピュアブリード', syndromeTwo: '', firstBody: 3, secondBody: 3, body: 11,
+    })
   })
 
   it('DX3rd のワークス修正は一箇所だけに適用し、旧ボーナス分は引き継ぐ', () => {
@@ -98,6 +104,15 @@ describe('付属の Blueprint', () => {
     expect(data).toMatchObject({ stock: 8, savings: 7 })
     updateDx3rdSheetData(data, 'equipment', [{ name: '試験装備', kind: '一般', stock: 9, detail: '' }])
     expect(data.savings).toBe(0)
+  })
+
+  it('DX3rd の副能力値は自動計算値と補正を分け、前提が空欄なら計算を保留する', () => {
+    const data = { ...systems.find(system => system.id === 'dx3rd')!.initialData }
+    expect(withDx3rdSheetData(data)).toMatchObject({ stockBase: 2, stockAdjustment: 2, stock: 4 })
+    Object.assign(data, { syndromes: '', body: null, mind: null, sense: null, social: null })
+    expect(withDx3rdSheetData(data)).toMatchObject({
+      maxHpBase: null, maxHp: null, initiative: null, combatMove: null, fullMove: null, stock: null, savings: null,
+    })
   })
 
   for (const system of systems) {

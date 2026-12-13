@@ -47,6 +47,7 @@ properties:
   initiative: &signed { type: [integer, 'null'] }
   savings: *signed
   erosionAdjustment: *signed
+  erosionAdjustmentNotes: *text
   combatMove: *count
   fullMove: *count
   baseErosion: *count
@@ -67,14 +68,14 @@ properties:
       type: object
       additionalProperties: false
       required: [name, level, timing, skill, target, range, cost, restriction, detail]
-      properties: { name: *text, level: *count, timing: *text, skill: *text, target: *text, range: *text, cost: *text, restriction: *text, detail: *text }
+      properties: { name: *text, level: *count, timing: *text, skill: *text, target: *text, range: *text, cost: *text, difficulty: *text, restriction: *text, detail: *text, critical: { anyOf: [{ type: integer }, *text, { type: "null" }] }, attackEffect: *text, checkEffect: *text, usageLimit: *text, effectId: *text }
   combos:
     type: array
     items:
       type: object
       additionalProperties: false
       required: [name, condition, dice, critical, modifier, attack, cost]
-      properties: { name: *text, condition: *text, dice: *count, critical: *count, modifier: *signed, attack: *signed, cost: *text }
+      properties: { name: *text, condition: *text, dice: { anyOf: [*count, *text] }, critical: { anyOf: [*count, *text] }, modifier: { anyOf: [*signed, *text] }, attack: { anyOf: [*signed, *text] }, cost: *text, comboId: *text, check: *text, checkBonus: *text, levelAdjustment: { type: [integer, "null"] }, abilityOverride: { type: [integer, "null"] }, skillLevelOverride: { type: [integer, "null"] }, baseModifiers: { enum: [0, 1] }, combination: *text, timing: *text, skill: *text, difficulty: *text, target: *text, range: *text, description: *text, effectIds: *text, automatic: { const: 1 } }
   lois:
     type: array
     items:

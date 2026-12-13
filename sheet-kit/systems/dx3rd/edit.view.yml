@@ -1,31 +1,17 @@
 - type: section
-  title: タイトル
-  density: compact
-  children:
-    - type: parameters
-      fields:
-        - { key: nameReading, label: キャラクター名のフリガナ, input: text, colSpan: 6 }
-        - { key: codeNameReading, label: コードネームのフリガナ, input: text, colSpan: 6 }
-        - { key: name, label: キャラクター名, input: text, colSpan: 6 }
-        - { key: codeName, label: コードネーム, input: text, colSpan: 6 }
-- type: section
-  title: 作成ルール
-  collapsible: true
-  density: compact
-  children:
-    - type: parameters
-      fields:
-        - { key: creationRegulation, label: 作成レギュレーション, input: text, colSpan: 6, options: [コンストラクション, フルスクラッチ] }
-        - { key: spentExperience, label: 使用経験点 (初期作成を除く), input: number, colSpan: 6, defaultValue: 0 }
-        - { key: stage, label: ステージ, input: text, colSpan: 12 }
-    - { type: field, key: creationNotes, label: 備考, input: textarea }
-- type: section
   title: プロフィール
   collapsible: true
   density: compact
   children:
     - type: parameters
-      title: 基本情報
+      presentation: form
+      fields:
+        - { key: name, label: キャラクター名, input: text, colSpan: 6 }
+        - { key: nameReading, label: キャラクター名のフリガナ, caption: フリガナ, input: text, colSpan: 6 }
+        - { key: codeName, label: コードネーム, input: text, colSpan: 6 }
+        - { key: codeNameReading, label: コードネームのフリガナ, caption: フリガナ, input: text, colSpan: 6 }
+    - type: parameters
+      presentation: form
       fields:
         - { key: age, label: 年齢, input: number, colSpan: 4, unit: 歳 }
         - { key: gender, label: 性別, input: text, colSpan: 4 }
@@ -34,10 +20,22 @@
         - { key: weight, label: 体重, input: number, colSpan: 4, unit: kg }
         - { key: bloodType, label: 血液型, input: text, colSpan: 4 }
     - type: parameters
-      title: 立場
+      presentation: form
       fields:
         - { key: works, label: ワークス, input: text, colSpan: 6 }
         - { key: cover, label: カヴァー, input: text, colSpan: 6 }
+- type: section
+  title: 作成ルール
+  collapsible: true
+  density: compact
+  children:
+    - type: parameters
+      presentation: form
+      fields:
+        - { key: creationRegulation, label: 作成レギュレーション, input: text, colSpan: 6, options: [コンストラクション, フルスクラッチ], optionColors: [green, red] }
+        - { key: spentExperience, label: 使用経験点 (初期作成を除く), input: number, colSpan: 6, defaultValue: 0 }
+        - { key: stage, label: ステージ, input: text, colSpan: 12 }
+        - { key: creationNotes, label: 備考, input: textarea, colSpan: 12 }
 - type: section
   title: 能力値
   collapsible: true
@@ -78,6 +76,7 @@
           fields: []
         - type: fieldRow
           label: ワークス
+          labelValueKey: works
           exclusive: true
           fields:
             - { key: worksBody, label: ワークスの肉体, input: number, colSpan: 3, defaultValue: 0 }
@@ -113,12 +112,12 @@
   children:
     - type: parameters
       fields:
-        - { key: maxHp, label: HP最大値, input: number, colSpan: 4, readonly: true, adjustmentKey: maxHpAdjustment }
-        - { key: stock, label: 常備化ポイント, input: number, colSpan: 4, readonly: true, adjustmentKey: stockAdjustment }
-        - { key: savings, label: 財産ポイント, input: number, colSpan: 4, readonly: true, adjustmentKey: savingsAdjustment }
-        - { key: initiative, label: 行動値, input: number, colSpan: 4, readonly: true, adjustmentKey: initiativeAdjustment }
-        - { key: combatMove, label: 戦闘移動, input: number, colSpan: 4, readonly: true, adjustmentKey: combatMoveAdjustment, unit: m }
-        - { key: fullMove, label: 全力移動, input: number, colSpan: 4, readonly: true, unit: m }
+        - { key: maxHp, label: HP最大値, input: number, colSpan: 4, readonly: true, baseKey: maxHpBase, adjustmentKey: maxHpAdjustment }
+        - { key: stock, label: 常備化ポイント, input: number, colSpan: 4, readonly: true, baseKey: stockBase, adjustmentKey: stockAdjustment }
+        - { key: savings, label: 財産ポイント, input: number, colSpan: 4, readonly: true, baseKey: savingsBase, adjustmentKey: savingsAdjustment }
+        - { key: initiative, label: 行動値, input: number, colSpan: 4, readonly: true, baseKey: initiativeBase, adjustmentKey: initiativeAdjustment }
+        - { key: combatMove, label: 戦闘移動, input: number, colSpan: 4, readonly: true, baseKey: combatMoveBase, adjustmentKey: combatMoveAdjustment, unit: m }
+        - { key: fullMove, label: 全力移動, input: number, colSpan: 4, readonly: true, baseKey: fullMoveBase, adjustmentKey: fullMoveAdjustment, unit: m }
 - type: section
   title: ライフパス
   collapsible: true
@@ -128,7 +127,7 @@
       children:
         - type: fieldRowHeader
           columns:
-            - { label: '', colSpan: 3 }
+            - { label: 名称, colSpan: 3 }
             - { label: 侵蝕率, colSpan: 3 }
             - { label: 備考, colSpan: 6 }
         - type: fieldRow
@@ -149,19 +148,20 @@
         - type: fieldRow
           label: 覚醒
           fields:
-            - { key: awakening, label: 覚醒, input: text, colSpan: 3 }
+            - { key: awakening, label: 覚醒, input: text, colSpan: 3, floatingLabel: true, caption: 選択 }
             - { key: awakeningErosion, label: 覚醒の侵蝕値, input: number, colSpan: 3, readonly: true }
             - { key: awakeningNotes, label: 覚醒の備考, input: text, colSpan: 6 }
         - type: fieldRow
           label: 衝動
           fields:
-            - { key: impulse, label: 衝動, input: text, colSpan: 3 }
+            - { key: impulse, label: 衝動, input: text, colSpan: 3, floatingLabel: true, caption: 選択 }
             - { key: impulseErosion, label: 衝動の侵蝕値, input: number, colSpan: 3, readonly: true }
             - { key: impulseNotes, label: 衝動の備考, input: text, colSpan: 6 }
         - type: fieldRow
           label: その他の修正
           fields:
             - { key: erosionAdjustment, label: 侵蝕率基本値のその他の修正, input: number, colSpan: 3, colStart: 4, defaultValue: 0 }
+            - { key: erosionAdjustmentNotes, label: その他の修正の備考, input: text, colSpan: 6, colStart: 7 }
         - type: fieldRow
           label: 侵蝕率基本値
           summary: true
@@ -180,37 +180,63 @@
         - { ability: 精神, abilityKey: mind, fixed: [ＲＣ, 意志], prefix: '知識:' }
         - { ability: 社会, abilityKey: social, fixed: [交渉, 調達], prefix: '情報:' }
 - type: section
-  title: エフェクト・コンボ
+  title: エフェクト
   collapsible: true
   density: compact
   children:
     - type: table
       key: effects
+      addLabel: エフェクトを追加
       label: エフェクト
       presentation: sheet
+      rowActionMenu: true
       detailKey: detail
+      detailInput: autogrow
       columns:
         - { key: name, label: 名称, input: text }
         - { key: level, label: Lv, input: number, align: end }
-        - { key: timing, label: タイミング, input: text, suggestions: [メジャー, リアクション, オート, セットアップ] }
-        - { key: skill, label: 技能, input: text }
-        - { key: target, label: 対象, input: text, suggestions: [自身, 単体, 範囲, シーン] }
-        - { key: range, label: 射程, input: text, suggestions: [至近, 視界, 武器] }
+        - { key: timing, label: タイミング, input: text, suggestions: &timings [オート, マイナー, メジャー, メジャー／リア, リアクション, セットアップ, イニシアチブ, クリンナップ, 常時, 効果参照] }
+        - { key: skill, label: 技能, input: text, suggestions: [―, シンドローム, 〈白兵〉, 〈射撃〉, 〈RC〉, 〈交渉〉, 〈白兵〉〈射撃〉, 〈白兵〉〈RC〉, 〈回避〉, 〈知覚〉, 〈意志〉, 〈調達〉, 〖肉体〗, 〖感覚〗, 〖精神〗, 〖社会〗, 〈運転:〉, 〈芸術:〉, 〈知識:〉, 〈情報:〉, 効果参照] }
+        - { key: difficulty, label: 難易度, input: text, suggestions: &difficulties [―, 自動成功, 対決, 効果参照] }
+        - { key: target, label: 対象, input: text, suggestions: &targets [―, 自身, 単体, 3体, "[LV+1]体", 範囲, 範囲（選択）, シーン, シーン（選択）, 効果参照] }
+        - { key: range, label: 射程, input: text, suggestions: &ranges [―, 至近, 武器, 視界, 効果参照] }
         - { key: cost, label: 侵蝕値, input: text }
-        - { key: restriction, label: 制限, input: text }
+        - { key: restriction, label: 制限, input: text, width: &effectLimitWidth 8.5rem, suggestions: [―, ピュア, "80%", "100%", "120%", Dロイス, リミット, RB, 従者専用] }
+      detailColumns:
+        - { key: critical, label: クリティカル, input: text }
+        - { key: attackEffect, label: 攻撃力/効果値/回復, input: text }
+        - { key: checkEffect, label: 達成値修正, input: text }
+        - { key: usageLimit, label: 回数, input: text, width: *effectLimitWidth, suggestions: [―, シーン1回, シーン3回, シーンLv回, シーンLv+1回, シナリオ1回, シナリオ3回, シナリオLv回, シナリオLv+1回] }
+- type: section
+  title: コンボ
+  collapsible: true
+  density: compact
+  children:
     - type: table
       key: combos
       label: コンボ
+      embedded: true
+      effectSourceKey: effects
+      addLabel: コンボを作成
+      detailKey: description
+      detailLabel: 解説
+      detailInput: autogrow
       presentation: sheet
-      groupKey: name
       columns:
-        - { key: name, label: 名称, input: text }
-        - { key: condition, label: 条件, input: text }
-        - { key: dice, label: ダイス, input: number, align: end }
-        - { key: critical, label: C値, input: number, align: end }
-        - { key: modifier, label: 達成値修正, input: number, align: end }
-        - { key: attack, label: 攻撃力, input: number, align: end }
+        - { key: name, label: コンボ名, input: text }
+        - { key: combination, label: 組み合わせ, input: text }
+      detailColumns:
+        - { key: timing, label: タイミング, input: text, suggestions: *timings }
+        - { key: skill, label: 技能, input: text, suggestions: [―, 〈白兵〉, 〈射撃〉, 〈RC〉, 〈交渉〉, 〈白兵〉〈射撃〉, 〈白兵〉〈RC〉, 〈回避〉, 〈知覚〉, 〈意志〉, 〈調達〉, 〖肉体〗, 〖感覚〗, 〖精神〗, 〖社会〗, 〈運転:〉, 〈芸術:〉, 〈知識:〉, 〈情報:〉, 効果参照] }
+        - { key: difficulty, label: 難易度, input: text, suggestions: *difficulties }
+        - { key: target, label: 対象, input: text, suggestions: *targets }
+        - { key: range, label: 射程, input: text, suggestions: *ranges }
         - { key: cost, label: 侵蝕値, input: text }
+      conditionColumns:
+        - { key: condition, label: 条件, input: text }
+        - { key: check, label: 判定, input: text }
+        - { key: critical, label: C値, input: text, align: end }
+        - { key: attack, label: 攻撃力/効果値/回復, input: text, align: end }
 - type: section
   title: ロイス・装備
   collapsible: true
@@ -242,10 +268,12 @@
   children:
     - type: parameters
       title: 人物像・ストーリー
+      presentation: form
       fields:
         - { key: personality, label: 人物像, input: textarea, colSpan: 12 }
         - { key: story, label: ストーリー, input: textarea, colSpan: 12 }
     - type: parameters
       title: メモ
+      presentation: form
       fields:
         - { key: notes, label: 自由記入, input: textarea, colSpan: 12 }

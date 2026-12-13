@@ -35,11 +35,13 @@ export interface AssetRepository {
 }
 export type Input = 'text' | 'number' | 'textarea'
 export interface Column extends SheetTableColumn {
+  width?: string
   input: Exclude<Input, 'textarea'>
   suggestions?: readonly string[]
   statusAccentValues?: readonly string[]
 }
 export interface ParameterField {
+  optionColors?: readonly ('green' | 'red')[]
   key: string
   label: string
   input: Input
@@ -53,6 +55,8 @@ export interface ParameterField {
   placeholder?: string
   caption?: string
   adjustmentKey?: string
+  baseKey?: string
+  floatingLabel?: boolean
 }
 export interface TableView {
   type: 'table'
@@ -60,8 +64,16 @@ export interface TableView {
   label: string
   columns: readonly Column[]
   presentation?: 'sheet'
+  embedded?: boolean
+  rowActionMenu?: boolean
   groupKey?: string
   detailKey?: string
+  detailLabel?: string
+  detailInput?: 'autogrow'
+  effectSourceKey?: string
+  addLabel?: string
+  detailColumns?: readonly Column[]
+  conditionColumns?: readonly Column[]
 }
 export interface SkillGridView {
   type: 'skillGrid'
@@ -74,8 +86,8 @@ export type ViewNode =
   | { type: 'row' | 'col' | 'layout'; children: readonly ViewNode[] }
   | { type: 'profile'; title: string; children: readonly ViewNode[] }
   | { type: 'field'; key: string; label: string; input: Input }
-  | { type: 'parameters'; title?: string; fields: readonly ParameterField[] }
-  | { type: 'fieldRow'; label: string; selection?: Omit<ParameterField, 'colSpan'>; fields: readonly ParameterField[]; summary?: boolean; exclusive?: boolean }
+  | { type: 'parameters'; title?: string; presentation?: 'form'; fields: readonly ParameterField[] }
+  | { type: 'fieldRow'; label: string; labelValueKey?: string; selection?: Omit<ParameterField, 'colSpan'>; fields: readonly ParameterField[]; summary?: boolean; exclusive?: boolean }
   | { type: 'fieldRowHeader'; columns: readonly { label: string; colSpan: number }[] }
   | { type: 'fieldRows'; children: readonly ViewNode[]; columns?: 4 }
   | SkillGridView

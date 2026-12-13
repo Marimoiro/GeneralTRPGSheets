@@ -4,6 +4,7 @@ import type { Cell, SheetTableColumn, SheetTableGroup, SheetTableRow } from '../
 
 const props = withDefaults(defineProps<{
   title: string
+  embedded?: boolean
   /** 表示順に並べた列定義。key でセルの値を参照します。 */
   columns: readonly SheetTableColumn[]
   /** 行のまとまり。label を付けたグループには見出しが出ます。 */
@@ -16,6 +17,8 @@ const props = withDefaults(defineProps<{
   openDetails?: Readonly<Record<string, readonly string[]>>
   /** 行の追加・削除・並べ替えの操作を表示します。 */
   rowActions?: boolean
+  addLabel?: string
+  rowActionMenu?: boolean
 }>(), { collapsibleDetails: true })
 
 const emit = defineEmits<{
@@ -35,12 +38,18 @@ const slots = defineSlots<{
   /** 開閉用のセル内に表示する内容。既定はそのセルの値です。 */
   'detail-trigger'?(props: { row: SheetTableRow; column: SheetTableColumn; value: Cell; expanded: boolean }): unknown
   /** 詳細行の内容。省略時は行の detail を表示します。 */
+  'add-actions'?(): unknown
   detail?(props: { row: SheetTableRow; group: SheetTableGroup }): unknown
 }>()
 
 const tableId = useId()
 const visibleGroups = computed(() => props.groups.filter(group => props.rowActions || group.rows.length))
 const columnCount = computed(() => props.columns.length + Number(Boolean(props.rowActions)))
+const actionColumnKey = Symbol('row actions')
+const displayColumns = computed(() => {
+  if (!props.rowActions) return props.columns
+  return props.rowActionMenu ? [null, ...props.columns] : [...props.columns, null]
+})
 const toggleColumn = computed(() => props.detailColumn ?? props.columns[0]?.key)
 const expanded = reactive(new Map<string, Set<string>>())
 const dragged = ref<{ groupId: string; rowId: string }>()
@@ -65,24 +74,40 @@ function clearDrag() {
 
 function startDrag(event: DragEvent, groupId: string, row: SheetTableRow) {
   if (!event.dataTransfer) return
+  const trigger = event.currentTarget
+  if (trigger instanceof HTMLButtonElement) {
+    const panel = trigger.popoverTargetElement
+    if (panel instanceof HTMLElement && panel.matches(':popover-open')) panel.hidePopover()
+  }
   event.dataTransfer.effectAllowed = 'move'
-  event.dataTransfer.setData('text/plain', row.id)
+  event.dataTransfer.setData('application/x-sheet-table-row', row.id)
   dragged.value = { groupId, rowId: row.id }
 }
 
-function trackDrop(event: DragEvent, groupId: string, rowId: string) {
+function trackDrop(event: DragEvent, groupId: string, rowId: string, detail = false) {
   if (dragged.value?.groupId !== groupId || dragged.value.rowId === rowId) {
     dropTarget.value = undefined
     return
   }
   event.preventDefault()
   if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
-  const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  dropTarget.value = { rowId, position: event.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after' }
+  const target = event.currentTarget as HTMLTableRowElement
+  const mainRow = detail ? target.previousElementSibling : target
+  const detailRow = detail ? target : target.nextElementSibling
+  const bounds = mainRow?.getBoundingClientRect() ?? target.getBoundingClientRect()
+  const detailBounds = detailRow?.matches('.sheet-table__detail') ? detailRow.getBoundingClientRect() : undefined
+  const bottom = detailBounds?.height ? detailBounds.bottom : bounds.bottom
+  dropTarget.value = { rowId, position: event.clientY < (bounds.top + bottom) / 2 ? 'before' : 'after' }
 }
 
-function finishDrop(event: DragEvent, groupId: string, rowId: string) {
-  trackDrop(event, groupId, rowId)
+function clearDropOnLeave(event: DragEvent) {
+  const table = event.currentTarget
+  if (table instanceof Element && event.relatedTarget instanceof Node && table.contains(event.relatedTarget)) return
+  dropTarget.value = undefined
+}
+
+function finishDrop(event: DragEvent, groupId: string, rowId: string, detail = false) {
+  trackDrop(event, groupId, rowId, detail)
   if (dragged.value && dropTarget.value) {
     emit('moveRow', groupId, dragged.value.rowId, rowId, dropTarget.value.position)
   }
@@ -115,22 +140,31 @@ function onRowPointer(event: PointerEvent, groupId: string, rowId: string, hover
   if (event.pointerType === 'mouse') emit('rowHover', groupId, rowId, hovering)
 }
 
+function closeRowActions(event: MouseEvent) {
+  const panel = event.currentTarget
+  if (props.rowActionMenu && panel instanceof HTMLElement && event.target instanceof HTMLButtonElement) {
+    panel.hidePopover()
+  }
+}
+
 function detailId(groupIndex: number, rowIndex: number) {
   return `${tableId}-detail-${groupIndex}-${rowIndex}`
 }
 </script>
 
 <template>
-  <section class="sheet-table" :aria-labelledby="tableId">
-    <h3 :id="tableId">{{ title }}</h3>
+  <section class="sheet-table" :class="{ 'sheet-table--embedded': embedded }" :aria-labelledby="tableId">
+    <h3 :id="tableId" :class="{ 'sr-only': embedded }">{{ title }}</h3>
     <p v-if="!visibleGroups.length" class="sheet-table__empty">項目なし</p>
     <div v-else class="sheet-table__scroll" tabindex="0" role="region" :aria-labelledby="tableId">
-      <table :aria-labelledby="tableId">
+      <table :aria-labelledby="tableId" @dragleave="clearDropOnLeave">
         <thead>
           <tr>
-            <th v-for="column in columns" :id="`${tableId}-col-${column.key}`" :key="column.key" scope="col"
-              :style="{ textAlign: column.align ?? 'start' }">{{ column.label }}</th>
-            <th v-if="rowActions" scope="col">操作</th>
+            <template v-for="column in displayColumns" :key="column?.key ?? actionColumnKey">
+              <th v-if="column" :id="`${tableId}-col-${column.key}`" scope="col"
+                :style="{ textAlign: column.align ?? 'start' }">{{ column.label }}</th>
+              <th v-else scope="col" :class="{ 'sheet-table__menu-cell': rowActionMenu }">操作</th>
+            </template>
           </tr>
         </thead>
         <tbody v-for="(group, groupIndex) in visibleGroups" :key="group.id">
@@ -145,54 +179,69 @@ function detailId(groupIndex: number, rowIndex: number) {
                 'sheet-table__emphasized': row.emphasized,
                 'sheet-table__clickable': collapsibleDetails && !detailColumn && hasDetail(row),
                 'sheet-table__drop-before': dragged?.groupId === group.id && dropTarget?.rowId === row.id && dropTarget.position === 'before',
-                'sheet-table__drop-after': dragged?.groupId === group.id && dropTarget?.rowId === row.id && dropTarget.position === 'after',
+                'sheet-table__drop-after': dragged?.groupId === group.id && dropTarget?.rowId === row.id && dropTarget.position === 'after'
+                  && !(hasDetail(row) && (!collapsibleDetails || isExpanded(group.id, row.id))),
               }"
               @dragover="trackDrop($event, group.id, row.id)"
               @drop="finishDrop($event, group.id, row.id)"
               @click="onRowClick($event, group.id, row)"
               @pointerenter="onRowPointer($event, group.id, row.id, true)"
               @pointerleave="onRowPointer($event, group.id, row.id, false)">
-              <td v-for="column in columns" :key="column.key" :style="{ textAlign: column.align ?? 'start' }"
-                :class="{
-                  'sheet-table__emphasized': row.emphasizedCells?.includes(column.key),
-                  'sheet-table__trigger-cell': collapsibleDetails && hasDetail(row) && column.key === toggleColumn,
-                }"
-                :headers="group.label ? `${tableId}-group-${groupIndex} ${tableId}-col-${column.key}` : undefined">
-                <button v-if="collapsibleDetails && hasDetail(row) && column.key === toggleColumn" type="button"
-                  class="sheet-table__toggle"
-                  :aria-label="column.key === columns[0]?.key
-                    ? `${rowLabel(row, rowIndex)}の詳細`
-                    : `${rowLabel(row, rowIndex)}の詳細（${column.label} ${row.cells[column.key] ?? '—'}）`"
-                  :aria-expanded="isExpanded(group.id, row.id)"
-                  :aria-controls="detailId(groupIndex, rowIndex)" @click="toggleDetail(group.id, row.id)">
-                  <slot name="detail-trigger" :row="row" :column="column" :value="row.cells[column.key] ?? null"
-                    :expanded="isExpanded(group.id, row.id)">{{ row.cells[column.key] ?? '—' }}</slot>
-                </button>
-                <slot v-else name="cell" :row="row" :column="column" :value="row.cells[column.key] ?? null">
-                  {{ row.cells[column.key] ?? '—' }}
-                </slot>
-              </td>
-              <td v-if="rowActions">
-                <div class="sheet-table__actions">
-                  <span v-if="group.rows.length > 1" class="sheet-table__handle" draggable="true"
-                    title="ドラッグして並べ替え" aria-hidden="true"
-                    @dragstart="startDrag($event, group.id, row)" @dragend="clearDrag">⠿</span>
-                  <button type="button" :disabled="rowIndex === 0" :aria-label="`${rowLabel(row, rowIndex)}を上へ`"
-                    @click="emit('moveRow', group.id, row.id, group.rows[rowIndex - 1].id, 'before')">上へ</button>
-                  <button type="button" :disabled="rowIndex === group.rows.length - 1" :aria-label="`${rowLabel(row, rowIndex)}を下へ`"
-                    @click="emit('moveRow', group.id, row.id, group.rows[rowIndex + 1].id, 'after')">下へ</button>
-                  <button type="button" :aria-label="`${rowLabel(row, rowIndex)}を削除`"
-                    @click="emit('removeRow', group.id, row.id)">削除</button>
-                </div>
-              </td>
+              <template v-for="column in displayColumns" :key="column?.key ?? actionColumnKey">
+                <td v-if="column" :style="{ textAlign: column.align ?? 'start' }"
+                  :class="{
+                    'sheet-table__emphasized': row.emphasizedCells?.includes(column.key),
+                    'sheet-table__trigger-cell': collapsibleDetails && hasDetail(row) && column.key === toggleColumn,
+                  }"
+                  :headers="group.label ? `${tableId}-group-${groupIndex} ${tableId}-col-${column.key}` : undefined">
+                  <button v-if="collapsibleDetails && hasDetail(row) && column.key === toggleColumn" type="button"
+                    class="sheet-table__toggle"
+                    :aria-label="column.key === columns[0]?.key
+                      ? `${rowLabel(row, rowIndex)}の詳細`
+                      : `${rowLabel(row, rowIndex)}の詳細（${column.label} ${row.cells[column.key] ?? '—'}）`"
+                    :aria-expanded="isExpanded(group.id, row.id)"
+                    :aria-controls="detailId(groupIndex, rowIndex)" @click="toggleDetail(group.id, row.id)">
+                    <slot name="detail-trigger" :row="row" :column="column" :value="row.cells[column.key] ?? null"
+                      :expanded="isExpanded(group.id, row.id)">{{ row.cells[column.key] ?? '—' }}</slot>
+                  </button>
+                  <slot v-else name="cell" :row="row" :column="column" :value="row.cells[column.key] ?? null">
+                    {{ row.cells[column.key] ?? '—' }}
+                  </slot>
+                </td>
+                <td v-else :class="{ 'sheet-table__menu-cell': rowActionMenu }">
+                  <button v-if="rowActionMenu" type="button" class="sheet-table__menu-trigger"
+                    :aria-label="`${rowLabel(row, rowIndex)}の操作`"
+                    :popovertarget="`${detailId(groupIndex, rowIndex)}-actions`"
+                    :title="group.rows.length > 1 ? 'クリックで操作を開く・ドラッグで並べ替え' : '操作を開く'"
+                    :draggable="group.rows.length > 1" @dragstart="startDrag($event, group.id, row)"
+                    @dragend="clearDrag">⋯</button>
+                  <div class="sheet-table__actions" :class="{ 'sheet-table__menu': rowActionMenu }"
+                    :id="rowActionMenu ? `${detailId(groupIndex, rowIndex)}-actions` : undefined"
+                    :popover="rowActionMenu ? 'auto' : undefined" @click.capture="closeRowActions">
+                    <span v-if="!rowActionMenu && group.rows.length > 1" class="sheet-table__handle" draggable="true"
+                      title="ドラッグして並べ替え" aria-hidden="true"
+                      @dragstart="startDrag($event, group.id, row)" @dragend="clearDrag">⠿</span>
+                    <button type="button" :disabled="rowIndex === 0" :aria-label="`${rowLabel(row, rowIndex)}を上へ`"
+                      @click="emit('moveRow', group.id, row.id, group.rows[rowIndex - 1].id, 'before')">上へ</button>
+                    <button type="button" :disabled="rowIndex === group.rows.length - 1" :aria-label="`${rowLabel(row, rowIndex)}を下へ`"
+                      @click="emit('moveRow', group.id, row.id, group.rows[rowIndex + 1].id, 'after')">下へ</button>
+                    <button type="button" :aria-label="`${rowLabel(row, rowIndex)}を削除`"
+                      @click="emit('removeRow', group.id, row.id)">削除</button>
+                  </div>
+                </td>
+              </template>
             </tr>
             <tr v-if="hasDetail(row)" v-show="!collapsibleDetails || isExpanded(group.id, row.id)"
-              :id="detailId(groupIndex, rowIndex)" class="sheet-table__detail">
+              :id="detailId(groupIndex, rowIndex)" class="sheet-table__detail"
+              :class="{ 'sheet-table__drop-after': dragged?.groupId === group.id && dropTarget?.rowId === row.id && dropTarget.position === 'after' }"
+              @dragover="trackDrop($event, group.id, row.id, true)"
+              @drop="finishDrop($event, group.id, row.id, true)">
               <td :colspan="columnCount"><slot name="detail" :row="row" :group="group">{{ row.detail }}</slot></td>
             </tr>
           </template>
-          <tr v-if="rowActions"><td :colspan="columnCount">
-            <button type="button" class="sheet-table__add" @click="emit('addRow', group.id)">行を追加</button>
+          <tr v-if="rowActions" @dragover="dropTarget = undefined"><td :colspan="columnCount">
+            <button type="button" class="sheet-table__add" @click="emit('addRow', group.id)">{{ addLabel ?? '行を追加' }}</button>
+            <slot name="add-actions" />
           </td></tr>
         </tbody>
       </table>
@@ -210,7 +259,9 @@ function detailId(groupIndex: number, rowIndex: number) {
   font: 0.8125rem/1.4 system-ui, sans-serif;
 }
 
-.sheet-table h3 {
+.sheet-table--embedded { border-block: 0; border-radius: 0; background: transparent; }
+
+.sheet-table h3:not(.sr-only) {
   margin: 0;
   padding: 0.1875rem 0.5rem;
   border-radius: 0.0625rem 0.1875rem 0 0;
@@ -244,6 +295,35 @@ function detailId(groupIndex: number, rowIndex: number) {
   color: inherit;
   font: inherit;
 }
+.sheet-table__menu-cell { width: 1%; text-align: center; white-space: nowrap; }
+.sheet-table__menu-trigger {
+  min-width: 1.75rem;
+  min-height: 1.5rem;
+  border-radius: 0.25rem;
+  font-size: 1rem;
+  line-height: 1;
+}
+.sheet-table__menu-trigger[draggable="true"] { cursor: grab; user-select: none; }
+.sheet-table__menu-trigger[draggable="true"]:active { cursor: grabbing; }
+.sheet-table__menu-trigger:hover, .sheet-table__menu button:not(:disabled):hover {
+  background: var(--sheet-label, #f6f0eb);
+}
+.sheet-table__menu-trigger:focus-visible { outline: 2px solid var(--sheet-focus, #86566a); }
+.sheet-table__menu {
+  display: none;
+  inset: auto;
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-block, flip-inline;
+  margin: 0.25rem 0;
+  padding: 0.25rem;
+  border: 1px solid var(--sheet-border, #c8beb5);
+  border-radius: 0.375rem;
+  background: var(--sheet-surface, #fffdf9);
+  color: inherit;
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 16%);
+}
+.sheet-table__menu:popover-open { display: grid; gap: 0.125rem; }
+.sheet-table__menu button { border: 0; padding: 0.25rem 0.75rem; text-align: start; }
 .sheet-table__actions button:disabled { opacity: 0.5; }
 .sheet-table__actions button:focus-visible, .sheet-table__add:focus-visible {
   outline: 2px solid var(--sheet-focus, #86566a);

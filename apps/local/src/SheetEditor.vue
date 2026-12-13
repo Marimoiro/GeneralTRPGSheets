@@ -5,7 +5,7 @@ const restoredDrafts = new WeakSet()
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { SheetView, createValidator, type Blueprint, type Sheet, type SheetData } from '@general-trpg-sheets/sheet-kit'
-import { updateDx3rdSheetData, withDx3rdSheetData } from '@general-trpg-sheets/sheet-kit/systems'
+import { ensureEffectIds, updateDx3rdSheetData, withDx3rdSheetData } from '@general-trpg-sheets/sheet-kit/systems'
 
 const props = withDefaults(defineProps<{
   blueprint: Blueprint
@@ -46,6 +46,7 @@ function save() {
 }
 
 restore()
+if (props.blueprint.id === 'dx3rd') ensureEffectIds(props.sheet.data)
 
 function update(key: string, value: SheetData[string]) {
   status.value = ''

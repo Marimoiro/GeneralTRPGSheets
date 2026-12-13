@@ -1,5 +1,20 @@
+@layer theme, base, quasar, sheet-base, components, utilities;
+@import 'quasar/dist/quasar.css' layer(quasar);
+@import '../../../sheet-kit/src/ui/quasar-sheet.css';
 @import "tailwindcss";
 @source "../../../sheet-kit/src";
+
+/* Keep the sheet's base dimensions while letting its components set their own styles. */
+@layer sheet-base {
+  *, *::before, *::after, ::backdrop, ::file-selector-button { box-sizing: border-box; }
+  body { font-size: 1rem; }
+  h1, h2, h3, h4, h5, h6 {
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+  }
+}
 
 :root { font-family: system-ui,sans-serif; background:#f1f5f9; color:#0f172a; }
 button:not(:disabled) { cursor:pointer; }
