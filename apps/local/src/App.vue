@@ -1,63 +1,158 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { QBtn, QInput, QTable, type QTableColumn } from 'quasar'
+import { createValidator, type Blueprint, type Sheet } from '@general-trpg-sheets/sheet-kit'
+import { ensureEffectIds } from '@general-trpg-sheets/sheet-kit/systems'
 import { catalog } from './catalog'
+import { browserSheetRepository, listBrowserSheets } from './browserSheetRepository'
+import { checkSheet } from './sheetFile'
 import SheetEditor from './SheetEditor.vue'
 import MainLayout from './MainLayout.vue'
 import SheetLayout from './SheetLayout.vue'
 
 const route = useRoute()
+const router = useRouter()
+const validators = new Map(catalog.map(({ system }) => [system.id, createValidator(system)]))
 const system = computed(() => catalog.find(entry => entry.system.id === route.params.systemId))
-const sheet = computed(() => system.value?.sheets.find(entry => entry.id === route.params.sheetId))
+const editing = computed(() => route.name === 'sheet-edit')
+const sheetRoute = computed(() => route.name === 'sheet' || editing.value)
+const sheetId = computed(() => typeof route.params.sheetId === 'string' ? route.params.sheetId : '')
+const draft = ref<Sheet>()
+const saved = ref<Awaited<ReturnType<typeof listBrowserSheets>>>([])
+const search = ref('')
+const loading = ref(false)
+const creating = ref(false)
+const error = ref('')
+let loadId = 0
 
-const drafts = reactive(catalog.map(({ system, sheets }) => ({
-  systemId: system.id,
-  sheets: new Map(sheets.map(sheet => [sheet.id, {
-    systemId: system.id,
-    blueprintVersion: system.version,
-    data: structuredClone(system.initialData),
-  }])),
+function sheetName(sheet: Sheet, fallback: string) {
+  return typeof sheet.data.name === 'string' && sheet.data.name.trim() ? sheet.data.name : fallback
+}
+
+function sheetLinks(entry: typeof catalog[number]) {
+  const links = new Map(entry.sheets.map(item => [item.id, item]))
+  for (const { id, sheet } of saved.value) {
+    if (sheet?.systemId !== entry.system.id || sheet.blueprintVersion !== entry.system.version || !sheet.data) continue
+    links.set(id, { id, name: sheetName(sheet, links.get(id)?.name ?? '新規シート') })
+  }
+  return [...links.values()]
+}
+
+const systemsList = computed(() => catalog.map(entry => ({
+  id: entry.system.id, name: entry.system.name, count: sheetLinks(entry).length,
 })))
-const draft = computed(() => drafts.find(entry => entry.systemId === route.params.systemId)
-  ?.sheets.get(sheet.value?.id ?? ''))
+const sheetsList = computed(() => system.value ? sheetLinks(system.value) : [])
 const heading = computed(() => {
   if (route.name === 'index') return 'システム一覧'
-  const name = system.value?.layout?.heading === 'characterName' ? draft.value?.data.name : undefined
-  return (typeof name === 'string' && name) || sheet.value?.name || system.value?.system.name || 'ページが見つかりません'
+  if (draft.value) return sheetName(draft.value, system.value?.system.name ?? '')
+  return system.value?.system.name ?? 'ページが見つかりません'
 })
+const systemsColumns: QTableColumn[] = [
+  { name: 'name', label: 'システム', field: 'name', align: 'left', sortable: true },
+  { name: 'count', label: 'シート数', field: 'count', align: 'right', sortable: true },
+]
+const sheetsColumns: QTableColumn[] = [
+  { name: 'name', label: 'シート名', field: 'name', align: 'left', sortable: true },
+  { name: 'edit', label: '操作', field: 'id', align: 'right' },
+]
+
+watch(() => route.path, async () => {
+  const request = ++loadId
+  const entry = system.value
+  const id = sheetId.value
+  const edit = editing.value
+  draft.value = undefined
+  error.value = ''
+  search.value = ''
+  loading.value = true
+  if (sheetRoute.value && entry && id) {
+    const blueprint = entry.system
+    const sample = entry.sheets.find(item => item.id === id)
+    try {
+      const stored = await browserSheetRepository(blueprint.id, blueprint.version, id, Boolean(sample && sample === entry.sheets[0])).load()
+      if (request !== loadId) return
+      if (stored) draft.value = checkSheet(stored, validators)
+      else if (sample) draft.value = { systemId: blueprint.id, blueprintVersion: blueprint.version, data: structuredClone(blueprint.initialData) }
+      if (edit && draft.value && blueprint.id === 'dx3rd') ensureEffectIds(draft.value.data)
+    } catch {
+      if (request === loadId) error.value = '保存したシートを読み込めませんでした。'
+    }
+  } else {
+    try {
+      const records = await listBrowserSheets()
+      if (request === loadId) saved.value = records
+    } catch {
+      if (request === loadId) error.value = '保存済みシートの一覧を読み込めませんでした。'
+    }
+  }
+  if (request === loadId) loading.value = false
+}, { immediate: true })
+
+function newSheet(blueprint: Blueprint): Sheet {
+  const data = Object.fromEntries(Object.entries(blueprint.initialData).map(([key, value]) => [
+    key, Array.isArray(value) ? [] : typeof value === 'string' ? '' : typeof value === 'number' ? 0 : value,
+  ]))
+  data.name = '新規シート'
+  return checkSheet({ systemId: blueprint.id, blueprintVersion: blueprint.version, data }, validators)
+}
+
+async function createSheet() {
+  const blueprint = system.value?.system
+  if (!blueprint || creating.value) return
+  creating.value = true
+  error.value = ''
+  const id = crypto.randomUUID()
+  try {
+    await browserSheetRepository(blueprint.id, blueprint.version, id).save(newSheet(blueprint))
+    await router.push({ name: 'sheet-edit', params: { systemId: blueprint.id, sheetId: id } })
+  } catch {
+    error.value = '新規シートを保存できませんでした。'
+  } finally {
+    creating.value = false
+  }
+}
 </script>
 
 <template>
-  <SheetLayout v-if="route.name === 'sheet' && system && sheet && draft" :key="system.system.id"
+  <SheetLayout v-if="sheetRoute && system && draft" :key="route.path"
     :title="heading" :system-id="system.system.id" :layout="system.layout">
-    <SheetEditor :key="route.path" :blueprint="system.system" :sheet="draft" :sheet-id="sheet.id"
-      :initial-mode="system.layout?.initialView ?? 'edit'" />
+    <SheetEditor :blueprint="system.system" :sheet="draft" :sheet-id="sheetId" :editing="editing" />
   </SheetLayout>
-  <MainLayout v-else :navigation="route.name !== 'index'"
-    :system-id="route.name === 'sheet' ? system?.system.id : undefined">
-      <h1 class="border-b border-slate-300 pb-4 text-2xl font-bold">{{ heading }}</h1>
 
-      <ul v-if="route.name === 'index'" class="grid gap-3">
-        <li v-for="{ system } in catalog" :key="system.id">
-          <RouterLink :to="{ name: 'system', params: { systemId: system.id } }"
-            class="block rounded-lg border border-slate-300 bg-white px-4 py-3 font-medium hover:border-indigo-700">
-            {{ system.name }}
-          </RouterLink>
-        </li>
-      </ul>
+  <MainLayout v-else :navigation="route.name !== 'index'" :system-id="system?.system.id">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 pb-3">
+      <div>
+        <RouterLink v-if="route.name === 'system'" :to="{ name: 'index' }" class="text-sm underline">システム一覧</RouterLink>
+        <h1 class="text-2xl font-bold">{{ heading }}</h1>
+      </div>
+      <QBtn v-if="route.name === 'system' && system" dense outline no-caps label="＋ 新規シート"
+        :loading="creating" class="px-3" @click="createSheet" />
+    </header>
+    <p v-if="error" role="alert" class="text-sm text-red-800">{{ error }}</p>
 
-      <template v-else-if="route.name === 'system' && system">
-        <ul v-if="system.sheets.length" class="grid gap-3">
-          <li v-for="entry in system.sheets" :key="entry.id">
-            <RouterLink :to="{ name: 'sheet', params: { systemId: system.system.id, sheetId: entry.id } }"
-              class="block rounded-lg border border-slate-300 bg-white px-4 py-3 font-medium hover:border-indigo-700">
-              {{ entry.name }}
-            </RouterLink>
-          </li>
-        </ul>
-        <p v-else class="text-sm text-slate-600">登録されているシートはありません。</p>
+    <QTable v-if="route.name === 'index'" dense flat bordered row-key="id" :rows="systemsList" :columns="systemsColumns" :loading="loading" hide-pagination>
+      <template #body-cell-name="slot">
+        <td><RouterLink class="block py-1 font-medium underline" :to="{ name: 'system', params: { systemId: slot.row.id } }">{{ slot.row.name }}</RouterLink></td>
       </template>
+    </QTable>
 
-      <p v-else class="text-sm text-slate-600">指定されたシステムまたはシートが見つかりません。</p>
+    <template v-else-if="route.name === 'system' && system">
+      <QInput v-model="search" dense outlined label="シート名で検索" class="max-w-sm" />
+      <QTable dense flat bordered row-key="id" :rows="sheetsList" :columns="sheetsColumns" :filter="search"
+        :loading="loading" no-data-label="登録されているシートはありません" no-results-label="一致するシートがありません">
+        <template #body-cell-name="slot">
+          <td><RouterLink class="block py-1 font-medium underline"
+            :to="{ name: 'sheet', params: { systemId: system.system.id, sheetId: slot.row.id } }">{{ slot.row.name }}</RouterLink></td>
+        </template>
+        <template #body-cell-edit="slot">
+          <td class="text-right"><RouterLink class="underline" :aria-label="`${slot.row.name}を編集`"
+            :to="{ name: 'sheet-edit', params: { systemId: system.system.id, sheetId: slot.row.id } }">編集</RouterLink></td>
+        </template>
+      </QTable>
+    </template>
+
+    <p v-else-if="loading" role="status" class="text-sm text-slate-600">読み込み中…</p>
+    <p v-else-if="!error" class="text-sm text-slate-600">指定されたシステムまたはシートが見つかりません。</p>
   </MainLayout>
 </template>
