@@ -37,6 +37,14 @@
         - { key: stage, label: ステージ, input: text, colSpan: 12 }
         - { key: creationNotes, label: 備考, input: textarea, colSpan: 12 }
     - type: parameters
+      title: コンストラクションの初期割り振り
+      visibleWhen: { key: creationRegulation, value: コンストラクション }
+      fields:
+        - { key: constructionAbilityPoints, label: 能力値ポイント, input: text, colSpan: 3, readonly: true }
+        - { key: constructionSkillPoints, label: 技能ポイント, input: text, colSpan: 3, readonly: true }
+        - { key: constructionEffectCount, label: 任意エフェクト, input: text, colSpan: 3, unit: 個, readonly: true }
+        - { key: constructionEffectLevels, label: エフェクトLv上昇, input: text, colSpan: 3, readonly: true }
+    - type: parameters
       title: 経験点計算
       fields:
         - { key: abilityExperience, label: 能力値, input: number, colSpan: 3, readonly: true }

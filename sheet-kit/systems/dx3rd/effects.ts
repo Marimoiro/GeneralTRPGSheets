@@ -26,10 +26,10 @@ function effectName(row: TableRow) {
 }
 
 export function isConcentrate(row: TableRow) {
-  return /^コンセントレイト(?:$|\s*:)/u.test(effectName(row))
+  return /^コンセントレイト(?:$|\s*[:(])/u.test(effectName(row))
 }
 
-export function effectType(row: TableRow, initiallyAutomatic = false): '通常' | '自動' | '自動:Dロイス' | 'イージー' {
+export function effectType(row: TableRow): '通常' | '自動' | '自動:Dロイス' | 'イージー' {
   switch (row.acquisition) {
     case 'イージー': return 'イージー'
     case '自動':
@@ -38,9 +38,21 @@ export function effectType(row: TableRow, initiallyAutomatic = false): '通常' 
     case 'Dロイス': return '自動:Dロイス'
     case undefined:
     case '':
-    case '自動判定': return row.fixedEffect || initiallyAutomatic ? '自動' : '通常'
+    case '自動判定': return row.fixedEffect ? '自動' : '通常'
     default: return '通常'
   }
+}
+
+export function constructionConcentrate(effects: readonly TableRow[]) {
+  const candidates = effects.filter(effect => !effect.fixedEffect && isConcentrate(effect))
+  return candidates.find(effect => effectType(effect) === '自動')
+    ?? candidates.find(effect => effectType(effect) === '通常')
+}
+
+export function setConstructionConcentrate(data: SheetData, construction: boolean) {
+  if (!Array.isArray(data.effects)) return
+  const initial = constructionConcentrate(data.effects)
+  if (initial) initial.acquisition = construction ? '自動' : '通常'
 }
 
 export function ensureEffectIds(data: SheetData) {
@@ -70,12 +82,7 @@ export function initializeEffects(data: SheetData, { includeConcentrate = false 
     const existing = index >= 0 ? remaining.splice(index, 1)[0] : undefined
     remaining.unshift(existing ?? { ...concentrate })
   }
-  const initialConcentrate = data.creationRegulation === 'コンストラクション'
-    ? remaining.find(isConcentrate)
-    : undefined
-  data.effects = [...pinned, ...remaining].map(row => ({
-    ...row,
-    acquisition: effectType(row, row === initialConcentrate),
-  }))
+  data.effects = [...pinned, ...remaining].map(row => ({ ...row, acquisition: effectType(row) }))
+  if (data.creationRegulation === 'コンストラクション') setConstructionConcentrate(data, true)
   ensureEffectIds(data)
 }

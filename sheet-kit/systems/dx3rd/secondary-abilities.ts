@@ -1,6 +1,6 @@
 import type { SheetData, TableRow } from '../../common/core/contracts'
 import { affectsAbilityTotals, updateSyndromeSelection, withSyndromeAbilities } from './abilities'
-import { ensureEffectIds } from './effects'
+import { ensureEffectIds, setConstructionConcentrate } from './effects'
 import { experienceTotals } from './experience'
 import { inventoryKeys } from './inventory'
 import { lifePathErosion, updateLifePathErosion } from './life-path'
@@ -100,8 +100,16 @@ export function updateDx3rdSheetData(data: SheetData, key: string, value: SheetD
     }
   }
 
+  const wasConstruction = data.creationRegulation === 'コンストラクション'
   updateSyndromeSelection(data, key, value)
-  if (key === 'effects') ensureEffectIds(data)
+  const construction = data.creationRegulation === 'コンストラクション'
+  if (key === 'creationRegulation' && construction !== wasConstruction) {
+    setConstructionConcentrate(data, construction)
+  }
+  if (key === 'effects') {
+    if (construction) setConstructionConcentrate(data, true)
+    ensureEffectIds(data)
+  }
   updateLifePathErosion(data, key)
 
   if (affectsSecondary) storeSecondaryTotals(data)

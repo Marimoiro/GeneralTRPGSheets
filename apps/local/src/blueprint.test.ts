@@ -260,6 +260,61 @@ describe('付属の Blueprint', () => {
     })
   })
 
+  it('DX3rd はコンストラクションの初期割り振りを項目ごとの単位で表示する', () => {
+    const data: SheetData = {
+      creationRegulation: 'コンストラクション',
+      growthBody: 1, adjustBody: 4,
+      skills: [{ name: '白兵', level: 5, modifier: 3 }],
+      effects: [
+        { name: '通常効果', level: 2, acquisition: '通常' },
+        { name: 'イージー効果', level: 4, acquisition: 'イージー', experienceAdjustment: 5 },
+        { name: 'コンセントレイト', level: 2, acquisition: '自動' },
+      ],
+    }
+    expect(withDx3rdSheetData(data)).toMatchObject({
+      constructionAbilityPoints: '1 / 3',
+      constructionSkillPoints: '0.5 / 5',
+      constructionEffectCount: '1 / 4',
+      constructionEffectLevels: '1 / 2',
+    })
+    expect(withDx3rdSheetData({
+      ...data,
+      growthBody: 5,
+      skills: [{ name: '白兵', level: 10 }],
+      effects: Array.from({ length: 5 }, (_, i) => ({ name: '効果' + i, level: 2, acquisition: '通常' })),
+    })).toMatchObject({
+      constructionAbilityPoints: '3 / 3',
+      constructionSkillPoints: '5 / 5',
+      constructionEffectCount: '4 / 4',
+      constructionEffectLevels: '2 / 2',
+      abilityExperience: 20,
+      skillExperience: 5,
+      effectExperience: 30,
+    })
+  })
+
+  it('DX3rd コンストラクションでは通常表記だったコンセントレイトも最初のLv2が別枠になる', () => {
+    const effects: TableRow[] = [
+      { name: 'コンセントレイト（キュマイラ）', level: 2, acquisition: '通常' },
+      { name: '任意の効果', level: 1, acquisition: '通常' },
+    ]
+    const data: SheetData = { creationRegulation: 'フルスクラッチ', effects }
+    expect(withDx3rdSheetData(data).effectExperience).toBe(35)
+
+    updateDx3rdSheetData(data, 'creationRegulation', 'コンストラクション')
+    expect(effects[0].acquisition).toBe('自動')
+    expect(withDx3rdSheetData(data)).toMatchObject({
+      constructionEffectCount: '1 / 4',
+      constructionEffectLevels: '0 / 2',
+    })
+    effects[0].level = 3
+    expect(withDx3rdSheetData(data).constructionEffectLevels).toBe('1 / 2')
+
+    updateDx3rdSheetData(data, 'creationRegulation', 'フルスクラッチ')
+    expect(effects[0].acquisition).toBe('通常')
+    expect(withDx3rdSheetData(data).effectExperience).toBe(40)
+  })
+
   it('DX3rd コンストラクションの初期枠は項目ごとに適用する', () => {
     const data: SheetData = {
       creationRegulation: 'コンストラクション', spentExperience: 10, growthBody: 3,

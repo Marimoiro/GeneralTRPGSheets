@@ -24,7 +24,8 @@ function usesFloatingLabel(item: ParameterField) {
 </script>
 
 <template>
-  <ParameterBox :title="node.title" :presentation="node.presentation">
+  <ParameterBox v-if="!node.visibleWhen || parameterValue(node.visibleWhen.key) === node.visibleWhen.value"
+    :title="node.title" :presentation="node.presentation">
     <Parameter v-for="item in node.fields" :key="item.key" :title="item.caption ?? item.label" :col-span="item.colSpan"
       :hide-title="usesFloatingLabel(item)">
       <div v-if="!readonly && item.adjustmentKey" class="parameter-calculation">

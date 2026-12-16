@@ -1,7 +1,8 @@
 import type { SheetData } from '../../common/core/contracts'
-import { effectType, isConcentrate } from './effects'
+import { constructionConcentrate, effectType } from './effects'
 
 const abilities = ['Body', 'Sense', 'Mind', 'Social'] as const
+const constructionLimits = { ability: 3, skill: 5, effects: 4, effectLevels: 2 }
 const fixedSkills = new Set(['白兵', '回避', '射撃', '知覚', 'RC', '意志', '交渉', '調達'])
 
 function integer(value: SheetData[string] | undefined) {
@@ -12,15 +13,20 @@ function levelsInRange(start: number, end: number, lower: number, upper = Infini
   return Math.max(0, Math.min(end, upper) - Math.max(start, lower))
 }
 
-function abilityGrowthCost(data: SheetData) {
-  return abilities.reduce((sum, ability) => {
+function abilityGrowth(data: SheetData) {
+  let points = 0
+  let experience = 0
+  for (const ability of abilities) {
     const base = integer(data['first' + ability]) + integer(data['second' + ability])
       + integer(data['works' + ability])
-    const end = base + Math.max(0, integer(data['growth' + ability]))
-    return sum + levelsInRange(base, end, 0, 11) * 10
+    const growth = Math.max(0, integer(data['growth' + ability]))
+    const end = base + growth
+    points += growth
+    experience += levelsInRange(base, end, 0, 11) * 10
       + levelsInRange(base, end, 11, 21) * 20
       + levelsInRange(base, end, 21) * 30
-  }, 0)
+  }
+  return { points, experience }
 }
 
 function skillCost(data: SheetData) {
@@ -35,39 +41,58 @@ function skillCost(data: SheetData) {
   }, -9) // ワークスで初期取得した技能分
 }
 
-function effectCost(data: SheetData, construction: boolean) {
+function effectGrowth(data: SheetData, construction: boolean) {
   const effects = Array.isArray(data.effects) ? data.effects : []
-  const initialConcentrate = construction ? effects.find(isConcentrate) : undefined
-  return effects.reduce((sum, effect) => {
+  const initialConcentrate = construction ? constructionConcentrate(effects) : undefined
+  let acquisitions = 0
+  let levels = 0
+  let experience = 0
+
+  for (const effect of effects) {
     const level = integer(effect.level)
-    const adjustment = integer(effect.experienceAdjustment)
-    if (level < 1) return sum + adjustment
+    experience += integer(effect.experienceAdjustment)
+    if (level < 1) continue
 
-    const acquisition = effectType(effect, effect === initialConcentrate)
-    if (acquisition === 'イージー') return sum + adjustment + level * 2
-
-    if (acquisition === '自動' || acquisition === '自動:Dロイス') {
-      const initialLevel = construction && isConcentrate(effect) ? 2 : 1
-      return sum + adjustment + Math.max(0, level - initialLevel) * 5
+    const acquisition = effect === initialConcentrate ? '自動' : effectType(effect)
+    if (acquisition === 'イージー') {
+      experience += level * 2
+      continue
     }
-    return sum + adjustment + 15 + (level - 1) * 5
-  }, 0)
+    const initialLevel = effect === initialConcentrate ? 2 : 1
+    if (acquisition === '通常') {
+      acquisitions++
+      experience += 15
+    }
+    const growth = Math.max(0, level - initialLevel)
+    levels += growth
+    experience += growth * 5
+  }
+  return { acquisitions, levels, experience }
+}
+
+function usedQuota(points: number, limit: number) {
+  return Math.min(limit, Math.max(0, points)) + ' / ' + limit
 }
 
 export function experienceTotals(data: SheetData) {
   // ゆとシートと同じく、方式の指定がない保存データはフルスクラッチで集計します。
   const construction = data.creationRegulation === 'コンストラクション'
-  const ability = abilityGrowthCost(data)
+  const ability = abilityGrowth(data)
   const skill = skillCost(data)
-  const effect = effectCost(data, construction)
+  const effect = effectGrowth(data, construction)
   const items = integer(data.inventoryExperience)
-  const abilityExperience = construction ? Math.max(0, ability - 30) : ability
-  const skillExperience = construction ? Math.max(0, skill - 10) : skill
-  const effectExperience = construction ? Math.max(0, effect - 70) : effect
+  const abilityExperience = construction ? Math.max(0, ability.experience - constructionLimits.ability * 10) : ability.experience
+  const skillExperience = construction ? Math.max(0, skill - constructionLimits.skill * 2) : skill
+  const initialEffectExperience = constructionLimits.effects * 15 + constructionLimits.effectLevels * 5
+  const effectExperience = construction ? Math.max(0, effect.experience - initialEffectExperience) : effect.experience
   const totalExperienceUsed = abilityExperience + skillExperience + effectExperience + items
   const experienceBudget = (construction ? 0 : 130) + integer(data.spentExperience)
   return {
     abilityExperience, skillExperience, effectExperience,
+    constructionAbilityPoints: usedQuota(ability.points, constructionLimits.ability),
+    constructionSkillPoints: usedQuota(skill / 2, constructionLimits.skill),
+    constructionEffectCount: usedQuota(effect.acquisitions, constructionLimits.effects),
+    constructionEffectLevels: usedQuota(effect.levels, constructionLimits.effectLevels),
     experienceBudget, totalExperienceUsed,
     remainingExperience: experienceBudget - totalExperienceUsed,
   }
