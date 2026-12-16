@@ -1,4 +1,4 @@
-import type { SheetData, ViewNode } from '../../src/core/contracts'
+import type { SheetData, ViewNode } from '../../common/core/contracts'
 
 type AbilityValues = readonly [number, number, number, number]
 

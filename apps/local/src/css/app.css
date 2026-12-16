@@ -1,8 +1,8 @@
 @layer theme, base, quasar, sheet-base, components, utilities;
-@import 'quasar/dist/quasar.css' layer(quasar);
-@import '../../../sheet-kit/src/ui/quasar-sheet.css';
+@import '../../../../sheet-kit/common/ui/quasar-sheet.css';
 @import "tailwindcss";
-@source "../../../sheet-kit/src";
+@source "../../../../sheet-kit/common";
+@source "../../../../sheet-kit/systems";
 
 /* Keep the sheet's base dimensions while letting its components set their own styles. */
 @layer sheet-base {

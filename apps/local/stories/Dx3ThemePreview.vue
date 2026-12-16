@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import Parameter from '../../../sheet-kit/src/ui/Parameter.vue'
-import ParameterBox from '../../../sheet-kit/src/ui/ParameterBox.vue'
-import ParameterLayout from '../../../sheet-kit/src/ui/ParameterLayout.vue'
+import Parameter from '../../../sheet-kit/common/ui/Parameter.vue'
+import ParameterBox from '../../../sheet-kit/common/ui/ParameterBox.vue'
+import ParameterLayout from '../../../sheet-kit/common/ui/ParameterLayout.vue'
 import { StatusLabel } from '@general-trpg-sheets/sheet-kit'
 
-import { paletteProperties, palettes, type ColorMode, type PaletteName } from '../src/sheet-palettes'
-import '../src/sheet-theme.css'
+import { paletteProperties, palettes, type ColorMode, type PaletteName } from '../src/layouts/sheet-palettes'
+import '../src/css/sheet-theme.css'
 
 const palette = ref<PaletteName>('残響')
 const mode = ref<ColorMode>('light')

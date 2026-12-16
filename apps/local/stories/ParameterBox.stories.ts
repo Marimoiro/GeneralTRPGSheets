@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { reactive } from 'vue'
-import type { Cell } from '../../../sheet-kit/src/core/contracts'
-import CellInput from '../../../sheet-kit/src/ui/CellInput.vue'
-import Parameter from '../../../sheet-kit/src/ui/Parameter.vue'
-import ParameterBox from '../../../sheet-kit/src/ui/ParameterBox.vue'
-import ParameterLayout from '../../../sheet-kit/src/ui/ParameterLayout.vue'
+import type { Cell } from '../../../sheet-kit/common/core/contracts'
+import CellInput from '../../../sheet-kit/common/ui/CellInput.vue'
+import Parameter from '../../../sheet-kit/common/ui/Parameter.vue'
+import ParameterBox from '../../../sheet-kit/common/ui/ParameterBox.vue'
+import ParameterLayout from '../../../sheet-kit/common/ui/ParameterLayout.vue'
 
 const meta = {
   title: 'シートパーツ/パラメーター',

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { computed, onUnmounted, ref } from 'vue'
 import { CheckField, ImageFrame, SheetTable, type SheetTableRow } from '@general-trpg-sheets/sheet-kit'
-import CellInput from '../../../sheet-kit/src/ui/CellInput.vue'
-import { paletteProperties } from '../src/sheet-palettes'
-import '../src/sheet-theme.css'
+import CellInput from '../../../sheet-kit/common/ui/CellInput.vue'
+import { paletteProperties } from '../src/layouts/sheet-palettes'
+import '../src/css/sheet-theme.css'
 
 const meta: Meta = {
   title: 'シートパーツ/編集',

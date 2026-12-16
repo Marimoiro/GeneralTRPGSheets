@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
-import type { Cell, Column, TableRow } from '../../src/core/contracts'
-import CellInput from '../../src/ui/CellInput.vue'
-import ConfirmDialog from '../../src/ui/ConfirmDialog.vue'
+import type { Cell, Column, TableRow } from '../../common/core/contracts'
+import CellInput from '../../common/ui/CellInput.vue'
+import ConfirmDialog from '../../common/ui/ConfirmDialog.vue'
 import { comboCheckParts, comboLevelAdjustment, maximumComboConditions } from './combo-conditions'
 import { automaticComboValues } from './effect-formula'
 

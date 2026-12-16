@@ -1,4 +1,4 @@
-import type { SheetData, ViewNode } from '../../src/core/contracts'
+import type { SheetData, ViewNode } from '../../common/core/contracts'
 
 const awakeningValues: Readonly<Record<string, number>> = Object.freeze({
   死: 18, 憤怒: 17, 素体: 16, 感染: 14, 渇望: 17, 無知: 15, 犠牲: 16, 命令: 15,

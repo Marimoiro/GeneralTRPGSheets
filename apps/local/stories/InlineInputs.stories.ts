@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { computed, ref } from 'vue'
 import { CellPopupEdit, NumberStepper, Parameter, ParameterBox, SheetTable, type Cell } from '@general-trpg-sheets/sheet-kit'
-import { paletteProperties } from '../src/sheet-palettes'
-import '../src/sheet-theme.css'
+import { paletteProperties } from '../src/layouts/sheet-palettes'
+import '../src/css/sheet-theme.css'
 
 const meta: Meta = {
   title: 'シートパーツ/その場で編集',

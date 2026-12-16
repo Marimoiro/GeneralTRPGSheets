@@ -2,8 +2,8 @@
 import { computed, onUnmounted, ref } from 'vue'
 import { SheetView, createValidator, type Blueprint, type Sheet, type SheetData } from '@general-trpg-sheets/sheet-kit'
 import { initializeEffects, initializeInventory, initializeLoisSlots, updateDx3rdSheetData, withDx3rdSheetData } from '@general-trpg-sheets/sheet-kit/systems'
-import { browserSheetRepository } from './browserSheetRepository'
-import { checkSheet, maxSheetFileBytes, parseSheetFile, serializeSheetFile } from './sheetFile'
+import { browserSheetRepository } from '../browserSheetRepository'
+import { checkSheet, maxSheetFileBytes, parseSheetFile, serializeSheetFile } from '../sheetFile'
 
 const props = defineProps<{
   blueprint: Blueprint

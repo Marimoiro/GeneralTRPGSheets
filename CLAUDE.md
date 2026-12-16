@@ -7,9 +7,9 @@ TRPG システムの作者が、Vue の実装を書かずに YAML・JSON の定�
 ## 変更箇所の目安
 
 - `sheet-kit/systems/<system-id>/`: システム固有の定義。 `system.json`（ID・版・初期値）、`schema.yml`、編集／表示ビューなどを置く。対応するファイル名は README の表を参照。フォルダは自動検出される。冒険者・調査員サンプルから始める。
-- `sheet-kit/src/core/`: シート、Blueprint、保存先の型とデータ検証。
-- `sheet-kit/src/ui/` と `sheet-kit/src/renderer/`: 共通 UI 部品と、YAML・JSON から編集／表示ビューを組み立てる処理。
-- `apps/local/`: Vite の起動口、プレビュー、IndexedDB、JSON の入出力。永続化の操作や通知はここで扱う。
+- `sheet-kit/common/core/`: シート、Blueprint、保存先の型とデータ検証。
+- `sheet-kit/common/ui/` と `sheet-kit/common/renderer/`: 共通 UI 部品と、YAML・JSON から編集／表示ビューを組み立てる処理。
+- `apps/local/`: Quasar CLI（Vite）の起動口、プレビュー、IndexedDB、JSON の入出力。永続化の操作や通知はここで扱う。
 
 ## 設計上の境界
 

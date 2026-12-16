@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
-import type { TableRow } from '../../src/core/contracts'
-import ConfirmDialog from '../../src/ui/ConfirmDialog.vue'
+import type { TableRow } from '../../common/core/contracts'
+import ConfirmDialog from '../../common/ui/ConfirmDialog.vue'
 import { formatCombination } from './effect-formula'
 
 const props = defineProps<{ effects: readonly TableRow[] }>()

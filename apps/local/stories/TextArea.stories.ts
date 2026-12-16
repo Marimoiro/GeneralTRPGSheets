@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import type { Cell } from '@general-trpg-sheets/sheet-kit'
-import CellInput from '../../../sheet-kit/src/ui/CellInput.vue'
-import Parameter from '../../../sheet-kit/src/ui/Parameter.vue'
-import ParameterBox from '../../../sheet-kit/src/ui/ParameterBox.vue'
-import { paletteProperties } from '../src/sheet-palettes'
-import '../src/sheet-theme.css'
+import CellInput from '../../../sheet-kit/common/ui/CellInput.vue'
+import Parameter from '../../../sheet-kit/common/ui/Parameter.vue'
+import ParameterBox from '../../../sheet-kit/common/ui/ParameterBox.vue'
+import { paletteProperties } from '../src/layouts/sheet-palettes'
+import '../src/css/sheet-theme.css'
 
 const meta = {
   title: 'シートパーツ/自由記入欄',

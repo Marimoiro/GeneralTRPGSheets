@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { computed, ref } from 'vue'
 import { SheetTable, StatusLabel, type SheetTableColumn, type SheetTableGroup } from '@general-trpg-sheets/sheet-kit'
-import CellInput from '../../../sheet-kit/src/ui/CellInput.vue'
-import ParameterLayout from '../../../sheet-kit/src/ui/ParameterLayout.vue'
-import { paletteProperties } from '../src/sheet-palettes'
-import '../src/sheet-theme.css'
+import CellInput from '../../../sheet-kit/common/ui/CellInput.vue'
+import ParameterLayout from '../../../sheet-kit/common/ui/ParameterLayout.vue'
+import { paletteProperties } from '../src/layouts/sheet-palettes'
+import '../src/css/sheet-theme.css'
 
 const meta = {
   title: 'シートパーツ/表',

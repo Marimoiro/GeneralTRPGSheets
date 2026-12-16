@@ -1,11 +1,12 @@
-import type { SheetData, TableRow } from '../../src/core/contracts'
+import type { SheetData, TableRow } from '../../common/core/contracts'
 import { affectsAbilityTotals, updateSyndromeSelection, withSyndromeAbilities } from './abilities'
 import { ensureEffectIds } from './effects'
 import { inventoryKeys } from './inventory'
 import { lifePathErosion, updateLifePathErosion } from './life-path'
 
-const totals = ['maxHp', 'initiative', 'combatMove', 'fullMove', 'stock', 'savings'] as const
-const adjustmentKeys = totals.map(key => key + 'Adjustment')
+const adjustedTotals = ['maxHp', 'initiative', 'combatMove', 'fullMove', 'stock'] as const
+const totals = [...adjustedTotals, 'savings'] as const
+const adjustmentKeys = adjustedTotals.map(key => key + 'Adjustment')
 
 function numberOrZero(value: SheetData[string] | undefined): number {
   return typeof value === 'number' ? value : 0
@@ -21,20 +22,23 @@ function rows(value: SheetData[string]): readonly TableRow[] {
 
 function withSecondaryAbilities(data: SheetData): SheetData {
   const result = { ...data }
-  const set = (key: typeof totals[number], base: number | null) => {
+  // 旧版が新規作成時に保存した全ゼロは、計算値に対する補正ではありません。
+  const uninitialized = totals.every(key => data[key] === 0)
+  const set = (key: typeof adjustedTotals[number], base: number | null, previousBase = base) => {
     const adjustmentKey = key + 'Adjustment'
     const savedAdjustment = data[adjustmentKey]
     const previous = data[key]
     const adjustment = typeof savedAdjustment === 'number'
       ? savedAdjustment
-      : base !== null && typeof previous === 'number' ? previous - base : 0
+      : !uninitialized && previousBase !== null && typeof previous === 'number' ? previous - previousBase : 0
     result[key + 'Base'] = base
     result[adjustmentKey] = adjustment
     result[key] = base === null ? null : base + adjustment
   }
-  const procure = rows(data.skills).reduce((level, row) => typeof row.name === 'string' && row.name.trim() === '調達'
-    ? Math.max(level, numberOrZero(row.level))
-    : level, 0)
+  const procure = rows(data.skills).filter(row => typeof row.name === 'string' && row.name.trim() === '調達')
+  const procureLevel = procure.reduce((level, row) => Math.max(level, numberOrZero(row.level)), 0)
+  const procureTotal = procure.length ? procure.reduce((level, row) =>
+    Math.max(level, numberOrZero(row.level) + numberOrZero(row.modifier)), -Infinity) : 0
   const inventory = ['equipment', ...inventoryKeys].flatMap(key => rows(data[key]))
   const stockUsed = inventory.reduce((cost, row) => cost + numberOrZero(row.stock), 0)
   result.inventoryStockUsed = stockUsed
@@ -49,9 +53,12 @@ function withSecondaryAbilities(data: SheetData): SheetData {
   set('combatMove', initiative === null ? null : initiative + 5)
   const combatMove = numberOrNull(result.combatMove)
   set('fullMove', combatMove === null ? null : combatMove * 2)
-  set('stock', social === null ? null : 2 * (social + procure))
+  // 調達の補正を集計していなかった旧版の値からは、旧計算式で手入力の補正を復元します。
+  set('stock', social === null ? null : 2 * (social + procureTotal),
+    social === null ? null : 2 * (social + procureLevel))
   const stock = numberOrNull(result.stock)
-  set('savings', stock === null ? null : stock - stockUsed)
+  result.savings = stock === null ? null : stock - stockUsed
+  result.savingsBase = result.savings
   return result
 }
 
@@ -65,12 +72,24 @@ export function withDx3rdSheetData(data: SheetData): SheetData {
   return { ...withSecondaryAbilities(withSyndromeAbilities(data)), ...lifePathErosion(data), noteSections }
 }
 
+function storeSecondaryTotals(data: SheetData) {
+  const next = withDx3rdSheetData(data)
+  for (const total of totals) {
+    if (next[total] !== null) data[total] = next[total]
+  }
+}
+
+export function initializeSecondaryAbilities(data: SheetData) {
+  for (const key of adjustmentKeys) data[key] = 0
+  storeSecondaryTotals(data)
+}
+
 export function updateDx3rdSheetData(data: SheetData, key: string, value: SheetData[string]) {
   const affectsSecondary = affectsAbilityTotals(key) || key === 'skills' || key === 'equipment'
     || inventoryKeys.some(inventoryKey => inventoryKey === key) || adjustmentKeys.includes(key)
   if (affectsSecondary) {
     const previous = withDx3rdSheetData(data)
-    for (const total of totals) {
+    for (const total of adjustedTotals) {
       const adjustment = total + 'Adjustment'
       if (previous[total + 'Base'] !== null) data[adjustment] ??= previous[adjustment]
     }
@@ -80,10 +99,5 @@ export function updateDx3rdSheetData(data: SheetData, key: string, value: SheetD
   if (key === 'effects') ensureEffectIds(data)
   updateLifePathErosion(data, key)
 
-  if (affectsSecondary) {
-    const next = withDx3rdSheetData(data)
-    for (const total of totals) {
-      if (next[total] !== null) data[total] = next[total]
-    }
-  }
+  if (affectsSecondary) storeSecondaryTotals(data)
 }

@@ -1,4 +1,4 @@
-import type { SheetData } from '../../src/core/contracts'
+import type { SheetData } from '../../common/core/contracts'
 
 const initialSlotCount = 7
 const defaultState = 'ロイス'

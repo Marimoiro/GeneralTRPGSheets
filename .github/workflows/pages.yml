@@ -27,7 +27,7 @@ jobs:
           VITE_BASE_PATH: /GeneralTRPGSheets/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/local/dist
+          path: apps/local/dist/spa
 
   deploy:
     needs: build

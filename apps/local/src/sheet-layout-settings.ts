@@ -1,5 +1,5 @@
 import { parse } from 'yaml'
-import { palettes, type ColorMode, type PaletteName } from './sheet-palettes'
+import { palettes, type ColorMode, type PaletteName } from './layouts/sheet-palettes'
 
 export interface SheetLayoutSettings {
   theme: { palette: PaletteName; mode: ColorMode }

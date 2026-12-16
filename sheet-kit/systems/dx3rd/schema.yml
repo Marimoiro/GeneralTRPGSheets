@@ -43,8 +43,8 @@ properties:
   personality: *text
   story: *text
   maxHp: *count
-  stock: *count
-  initiative: &signed { type: [integer, 'null'] }
+  stock: &signed { type: [integer, 'null'] }
+  initiative: *signed
   savings: *signed
   erosionAdjustment: *signed
   erosionAdjustmentNotes: *text

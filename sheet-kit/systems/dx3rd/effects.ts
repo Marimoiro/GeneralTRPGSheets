@@ -1,4 +1,4 @@
-import type { SheetData, TableRow } from '../../src/core/contracts'
+import type { SheetData, TableRow } from '../../common/core/contracts'
 
 const fixedEffects = [
   {

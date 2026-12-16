@@ -1,4 +1,4 @@
-import type { Cell, SheetData, TableRow } from '../../src/core/contracts'
+import type { Cell, SheetData, TableRow } from '../../common/core/contracts'
 
 export const defaultComboConditions = ['100%未満', '100%以上']
 export const maximumComboConditions = 5

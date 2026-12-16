@@ -1,4 +1,4 @@
-import type { Cell, SheetData, TableRow } from '../../src/core/contracts'
+import type { Cell, SheetData, TableRow } from '../../common/core/contracts'
 
 export const inventoryKeys = ['weapons', 'armor', 'vehicles', 'items'] as const
 

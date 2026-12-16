@@ -1,4 +1,4 @@
-import type { TableRow } from '../../src/core/contracts'
+import type { TableRow } from '../../common/core/contracts'
 
 interface Amount {
   fixed: number

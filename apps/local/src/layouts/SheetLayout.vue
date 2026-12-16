@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue'
 import MainLayout from './MainLayout.vue'
 import { paletteProperties, palettes, type ColorMode, type PaletteName } from './sheet-palettes'
-import type { SheetLayoutSettings } from './sheet-layout-settings'
-import './sheet-theme.css'
+import type { SheetLayoutSettings } from '../sheet-layout-settings'
+import '../css/sheet-theme.css'
 
 const props = defineProps<{ title: string; layout?: SheetLayoutSettings }>()
 const palette = ref<PaletteName>(props.layout?.theme.palette ?? '残響')

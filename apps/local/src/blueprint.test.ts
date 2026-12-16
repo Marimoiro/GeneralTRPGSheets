@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createValidator, type TableRow, type ViewNode } from '@general-trpg-sheets/sheet-kit'
-import { initializeEffects, initializeInventory, initializeLoisSlots, systems, updateLifePathErosion, updateSyndromeSelection, withSyndromeAbilities } from '@general-trpg-sheets/sheet-kit/systems'
+import { initializeEffects, initializeInventory, initializeLoisSlots, initializeSecondaryAbilities, systems, updateLifePathErosion, updateSyndromeSelection, withSyndromeAbilities } from '@general-trpg-sheets/sheet-kit/systems'
 import { updateDx3rdSheetData, withDx3rdSheetData } from '@general-trpg-sheets/sheet-kit/systems'
 
 function boundKeys(nodes: readonly ViewNode[]): string[] {
@@ -172,13 +172,13 @@ describe('付属の Blueprint', () => {
 
   it('DX3rd の副能力値は既存の修正を保ち、能力値・調達・装備に連動する', () => {
     const data = { ...systems.find(system => system.id === 'dx3rd')!.initialData }
-    expect(withDx3rdSheetData(data)).toMatchObject({ maxHp: 34, initiative: 6, stock: 4, savings: 3 })
+    expect(withDx3rdSheetData(data)).toMatchObject({ maxHp: 34, initiative: 6, stock: 4, savings: 2 })
     updateDx3rdSheetData(data, 'growthSense', 1)
     expect(data).toMatchObject({ initiative: 8, combatMove: 13, fullMove: 26 })
     updateDx3rdSheetData(data, 'skills', [{ ability: '社会', name: '調達', level: 2 }])
-    expect(data).toMatchObject({ stock: 8, savings: 7 })
+    expect(data).toMatchObject({ stock: 8, savings: 6 })
     updateDx3rdSheetData(data, 'armor', [{ name: '試験装備', kind: '防具', stock: 9, detail: '' }])
-    expect(data.savings).toBe(0)
+    expect(data.savings).toBe(-1)
   })
 
   it('DX3rd は既存の装備を各表へ一度だけ移行し、所持品の常備化と経験点を合算する', () => {
@@ -207,8 +207,29 @@ describe('付属の Blueprint', () => {
     updateDx3rdSheetData(data, 'vehicles', [
       { name: '車両A', kind: 'ヴィークル', stock: 4, experience: 5, dash: '100m', detail: '' },
     ])
-    expect(withDx3rdSheetData(data)).toMatchObject({ inventoryStockUsed: 11, inventoryExperience: 5, savings: 2 })
+    expect(withDx3rdSheetData(data)).toMatchObject({ inventoryStockUsed: 11, inventoryExperience: 5, savings: -7 })
     expect(validate(sheet)).toEqual([])
+  })
+
+  it('DX3rd の常備化は調達の補正を含み、財産ポイントは常備化の残りになる', () => {
+    const data = { ...systems.find(system => system.id === 'dx3rd')!.initialData, savingsAdjustment: 99 }
+    updateDx3rdSheetData(data, 'skills', [{ ability: '社会', name: '調達', level: 2, modifier: 1 }])
+    expect(withDx3rdSheetData(data)).toMatchObject({ stockBase: 8, stock: 10, savings: 8 })
+    updateDx3rdSheetData(data, 'skills', [{ ability: '社会', name: '調達', level: 0, modifier: -1 }])
+    expect(withDx3rdSheetData(data)).toMatchObject({ stockBase: 0, stock: 2, savings: 0 })
+  })
+
+  it('DX3rd の新規シートと旧版の未入力シートは副能力値の補正を0から始める', () => {
+    const data = {
+      ...systems.find(system => system.id === 'dx3rd')!.initialData,
+      syndromes: '', optionalSyndrome: '', body: 0, sense: 0, mind: 0, social: 0,
+      maxHp: 0, initiative: 0, combatMove: 0, fullMove: 0, stock: 0, savings: 0,
+      skills: [], armor: [], items: [],
+    }
+    const initial = { maxHp: 20, initiative: 0, combatMove: 5, fullMove: 10, stock: 0, savings: 0 }
+    expect(withDx3rdSheetData(data)).toMatchObject({ ...initial, maxHpAdjustment: 0, combatMoveAdjustment: 0 })
+    initializeSecondaryAbilities(data)
+    expect(data).toMatchObject({ ...initial, maxHpAdjustment: 0, combatMoveAdjustment: 0 })
   })
 
   it('DX3rd の副能力値は自動計算値と補正を分け、前提が空欄なら計算を保留する', () => {
