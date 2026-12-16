@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
 import { QChip, QInput } from 'quasar'
 import SuggestionPicker from './SuggestionPicker.vue'
 import type { Cell, Input } from '../core/contracts'
@@ -12,19 +12,33 @@ const props = defineProps<{
   options?: readonly string[]
   optionColors?: readonly ('green' | 'red')[]
   selectOptions?: readonly string[]
+  required?: boolean
+  valueLabels?: Readonly<Record<string, string>>
   compact?: boolean
   floatingLabel?: boolean
   caption?: string
 }>()
 const emit = defineEmits<{ change: [value: Cell] }>()
 const optionGroup = useId()
+const compactValue = computed(() => typeof props.value === 'string' ? displayValue(props.value) : props.value)
+
+function displayValue(value: string) {
+  const labels = props.valueLabels
+  return labels && Object.hasOwn(labels, value) ? labels[value] : value
+}
+
+function storedValue(value: string | number | null) {
+  if (typeof value !== 'string' || !props.valueLabels) return value
+  return Object.keys(props.valueLabels).find(key => props.valueLabels?.[key] === value) ?? value
+}
+
 function onInput(event: Event) {
   const element = event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
   const value = element.value
-  emit('change', props.kind === 'number' ? (value === '' ? null : Number(value)) : value)
+  updateInput(value)
 }
 function updateInput(value: string | number | null) {
-  emit('change', props.kind === 'number' ? (value === '' || value === null ? null : Number(value)) : value)
+  emit('change', props.kind === 'number' ? (value === '' || value === null ? null : Number(value)) : storedValue(value))
 }
 
 const classes = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus:outline-2 focus:outline-indigo-600'
@@ -33,25 +47,25 @@ const classes = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 fo
 <template>
   <QInput v-if="floatingLabel && !selectOptions?.length" class="sheet-q-field" :class="{ 'sheet-q-field--suggested': kind === 'text' && suggestions?.length }" dense outlined
     :type="kind" :rows="kind === 'textarea' ? 3 : undefined" :label="caption ?? label" :placeholder="placeholder" :stack-label="Boolean(placeholder)"
-    :aria-label="label" :model-value="value == null ? '' : String(value)" @update:model-value="updateInput">
+    :aria-label="label" :model-value="compactValue == null ? '' : String(compactValue)" @update:model-value="updateInput">
     <template v-if="kind === 'text' && suggestions?.length" #append>
-      <SuggestionPicker :label="label" :suggestions="suggestions" in-field @change="updateInput" />
+      <SuggestionPicker :label="label" :suggestions="suggestions" :value-labels="valueLabels" in-field @change="updateInput" />
     </template>
   </QInput>
   <label v-else-if="floatingLabel" class="floating-input"
     :class="{ 'floating-input--filled': value != null && value !== '' }">
     <select v-if="selectOptions?.length" :value="value ?? ''" :aria-label="label" @change="onInput">
       <option value="" aria-label="未選択"></option>
-      <option v-if="typeof value === 'string' && value && !selectOptions.includes(value)" disabled :value="value">{{ value }}</option>
-      <option v-for="option in selectOptions" :key="option" :value="option">{{ option }}</option>
+      <option v-if="typeof value === 'string' && value && !selectOptions.includes(value)" disabled :value="value">{{ displayValue(value) }}</option>
+      <option v-for="option in selectOptions" :key="option" :value="option">{{ displayValue(option) }}</option>
     </select>
     <span aria-hidden="true">{{ caption ?? label }}</span>
   </label>
   <select v-else-if="kind === 'text' && selectOptions?.length" :aria-label="label"
     :class="compact ? 'compact-input compact-select' : classes" :value="value ?? ''" @change="onInput">
-    <option value="">—</option>
-    <option v-if="typeof value === 'string' && value && !selectOptions.includes(value)" disabled :value="value">{{ value }}</option>
-    <option v-for="option in selectOptions" :key="option" :value="option">{{ option }}</option>
+    <option v-if="!required || value == null || value === ''" :disabled="required" value="">—</option>
+    <option v-if="typeof value === 'string' && value && !selectOptions.includes(value)" disabled :value="value">{{ displayValue(value) }}</option>
+    <option v-for="option in selectOptions" :key="option" :value="option">{{ displayValue(option) }}</option>
   </select>
   <fieldset v-else-if="kind === 'text' && options?.length && optionColors?.length" class="radio-options radio-chips">
     <legend class="sr-only">{{ label }}</legend>
@@ -74,11 +88,11 @@ const classes = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 fo
   <textarea v-else-if="kind === 'textarea'" :aria-label="label" class="text-area" rows="3" :value="value ?? ''" @input="onInput" />
   <div v-else-if="kind === 'text' && suggestions?.length" class="suggested-input">
     <input :aria-label="label" :class="compact ? 'compact-input' : classes" type="text"
-      :value="value ?? ''" @input="onInput" />
-    <SuggestionPicker :label="label" :suggestions="suggestions" @change="updateInput" />
+      :value="compactValue ?? ''" @input="onInput" />
+    <SuggestionPicker :label="label" :suggestions="suggestions" :value-labels="valueLabels" @change="updateInput" />
   </div>
   <input v-else :aria-label="label" :class="compact ? 'compact-input' : classes" :type="kind"
-    :value="value ?? ''" :placeholder="placeholder" @input="onInput" />
+    :value="compactValue ?? ''" :placeholder="placeholder" @input="onInput" />
 </template>
 
 <style scoped>

@@ -36,6 +36,16 @@
         - { key: spentExperience, label: 使用経験点 (初期作成を除く), input: number, colSpan: 6, defaultValue: 0 }
         - { key: stage, label: ステージ, input: text, colSpan: 12 }
         - { key: creationNotes, label: 備考, input: textarea, colSpan: 12 }
+    - type: parameters
+      title: 経験点計算
+      fields:
+        - { key: abilityExperience, label: 能力値, input: number, colSpan: 3, readonly: true }
+        - { key: skillExperience, label: 技能, input: number, colSpan: 3, readonly: true }
+        - { key: effectExperience, label: エフェクト, input: number, colSpan: 3, readonly: true }
+        - { key: inventoryExperience, label: 装備・アイテム, input: number, colSpan: 3, readonly: true }
+        - { key: experienceBudget, label: 割り振り可能, input: number, colSpan: 4, readonly: true }
+        - { key: totalExperienceUsed, label: 消費合計, input: number, colSpan: 4, readonly: true }
+        - { key: remainingExperience, label: 残り, input: number, colSpan: 4, readonly: true }
 - type: section
   title: 能力値
   collapsible: true
@@ -187,13 +197,15 @@
   columns:
     - { key: name, label: 名称, input: text }
     - { key: level, label: Lv, input: number, align: end }
-    - { key: timing, label: タイミング, input: text, suggestions: [メジャー, リアクション, オート, セットアップ] }
+    - { key: timing, label: タイミング, input: text, width: 5.75rem, valueLabels: { オート: ｵｰﾄ, マイナー: ﾏｲﾅｰ, メジャー: ﾒｼﾞｬｰ, メジャー／リア: ﾒｼﾞｬｰ/ﾘｱ, リアクション: ﾘｱｸｼｮﾝ, セットアップ: ｾｯﾄｱｯﾌﾟ, イニシアチブ: ｲﾆｼｱﾁﾌﾞ, クリンナップ: ｸﾘﾝﾅｯﾌﾟ }, suggestions: [メジャー, リアクション, オート, セットアップ] }
     - { key: skill, label: 技能, input: text }
     - { key: target, label: 対象, input: text, suggestions: [自身, 単体, 範囲, シーン] }
     - { key: range, label: 射程, input: text, suggestions: [至近, 視界, 武器] }
     - { key: cost, label: 侵蝕値, input: text }
     - { key: restriction, label: 制限, input: text }
   detailColumns:
+    - { key: acquisition, label: タイプ, input: text, width: 5.5rem, plain: true, defaultValue: 通常, selectOptions: [通常, 自動, '自動:Dロイス', イージー], valueLabels: { '自動:Dロイス': '自動:Dﾛｲｽ', イージー: ｲｰｼﾞｰ } }
+    - { key: experienceAdjustment, label: 経験点補正, caption: 補正, input: number, width: 3.25rem, defaultValue: 0 }
     - { key: critical, label: クリティカル, input: text }
     - { key: attackEffect, label: 攻撃力/効果値/回復, input: text }
     - { key: checkEffect, label: 達成値修正, input: text }

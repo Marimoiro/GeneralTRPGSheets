@@ -1,6 +1,7 @@
 import type { SheetData, TableRow } from '../../common/core/contracts'
 import { affectsAbilityTotals, updateSyndromeSelection, withSyndromeAbilities } from './abilities'
 import { ensureEffectIds } from './effects'
+import { experienceTotals } from './experience'
 import { inventoryKeys } from './inventory'
 import { lifePathErosion, updateLifePathErosion } from './life-path'
 
@@ -69,7 +70,11 @@ export function withDx3rdSheetData(data: SheetData): SheetData {
     data.notes,
   ].filter(Boolean).join('\n\n')
   const noteSections = data.noteSections ?? [{ title: 'メモ', text: legacyNote }]
-  return { ...withSecondaryAbilities(withSyndromeAbilities(data)), ...lifePathErosion(data), noteSections }
+  const calculated = withSecondaryAbilities(withSyndromeAbilities(data))
+  return {
+    ...calculated, ...experienceTotals(calculated), ...lifePathErosion(data), noteSections,
+    creationRegulation: data.creationRegulation || 'フルスクラッチ',
+  }
 }
 
 function storeSecondaryTotals(data: SheetData) {

@@ -3,13 +3,13 @@ import type { SheetData, TableRow } from '../../common/core/contracts'
 const fixedEffects = [
   {
     key: 'warding', names: ['ワーディング'],
-    row: { name: 'ワーディング', level: 1, timing: 'オート', difficulty: '自動成功', skill: '―',
+    row: { name: 'ワーディング', level: 1, acquisition: '自動', timing: 'オート', difficulty: '自動成功', skill: '―',
       target: 'シーン', range: '視界', cost: '0', restriction: '―',
       detail: 'シーン内の非オーヴァードをエキストラとして扱う。' },
   },
   {
     key: 'resurrect', names: ['リザレクト', 'リザレクション'],
-    row: { name: 'リザレクト', level: 1, timing: 'オート', difficulty: '自動成功', skill: '―',
+    row: { name: 'リザレクト', level: 1, acquisition: '自動', timing: 'オート', difficulty: '自動成功', skill: '―',
       target: '自身', range: '至近', cost: '効果参照', restriction: '―', attackEffect: 'LvD',
       detail: 'Lv個のダイスの合計だけHPを回復し、同じ値だけ侵蝕値を上げる。' },
   },
@@ -23,6 +23,24 @@ const concentrate = {
 
 function effectName(row: TableRow) {
   return typeof row.name === 'string' ? row.name.normalize('NFKC').trim().replace(/^[《〈]|[》〉]$/gu, '').trim() : ''
+}
+
+export function isConcentrate(row: TableRow) {
+  return /^コンセントレイト(?:$|\s*:)/u.test(effectName(row))
+}
+
+export function effectType(row: TableRow, initiallyAutomatic = false): '通常' | '自動' | '自動:Dロイス' | 'イージー' {
+  switch (row.acquisition) {
+    case 'イージー': return 'イージー'
+    case '自動':
+    case '自動取得': return '自動'
+    case '自動:Dロイス':
+    case 'Dロイス': return '自動:Dロイス'
+    case undefined:
+    case '':
+    case '自動判定': return row.fixedEffect || initiallyAutomatic ? '自動' : '通常'
+    default: return '通常'
+  }
 }
 
 export function ensureEffectIds(data: SheetData) {
@@ -48,10 +66,16 @@ export function initializeEffects(data: SheetData, { includeConcentrate = false 
     return { ...row, ...existing, fixedEffect: key }
   })
   if (includeConcentrate) {
-    const index = remaining.findIndex(effect => /^コンセントレイト(?:$|\s*:)/u.test(effectName(effect)))
+    const index = remaining.findIndex(isConcentrate)
     const existing = index >= 0 ? remaining.splice(index, 1)[0] : undefined
     remaining.unshift(existing ?? { ...concentrate })
   }
-  data.effects = [...pinned, ...remaining]
+  const initialConcentrate = data.creationRegulation === 'コンストラクション'
+    ? remaining.find(isConcentrate)
+    : undefined
+  data.effects = [...pinned, ...remaining].map(row => ({
+    ...row,
+    acquisition: effectType(row, row === initialConcentrate),
+  }))
   ensureEffectIds(data)
 }

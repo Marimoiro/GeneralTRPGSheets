@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ label: string; suggestions: readonly string[]; inField?: boolean }>()
+defineProps<{ label: string; suggestions: readonly string[]; inField?: boolean; valueLabels?: Readonly<Record<string, string>> }>()
 const emit = defineEmits<{ change: [value: string] }>()
 
 function pick(event: Event) {
@@ -13,7 +13,7 @@ function pick(event: Event) {
   <select class="suggestion-picker" :class="{ 'suggestion-picker--in-field': inField }"
     :aria-label="`${label}の候補`" value="" @change="pick">
     <option disabled value="">▾</option>
-    <option v-for="suggestion in suggestions" :key="suggestion" :value="suggestion">{{ suggestion }}</option>
+    <option v-for="suggestion in suggestions" :key="suggestion" :value="suggestion">{{ valueLabels && Object.hasOwn(valueLabels, suggestion) ? valueLabels[suggestion] : suggestion }}</option>
   </select>
 </template>
 

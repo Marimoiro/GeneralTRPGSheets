@@ -40,6 +40,9 @@ export interface AssetRepository {
 export type Input = 'text' | 'number' | 'textarea'
 export interface Column extends SheetTableColumn {
   width?: string
+  caption?: string
+  plain?: boolean
+  valueLabels?: Readonly<Record<string, string>>
   input: Input
   defaultValue?: Cell
   suggestions?: readonly string[]

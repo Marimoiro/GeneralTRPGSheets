@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createValidator, type TableRow, type ViewNode } from '@general-trpg-sheets/sheet-kit'
+import { createValidator, type SheetData, type TableRow, type ViewNode } from '@general-trpg-sheets/sheet-kit'
 import { initializeEffects, initializeInventory, initializeLoisSlots, initializeSecondaryAbilities, systems, updateLifePathErosion, updateSyndromeSelection, withSyndromeAbilities } from '@general-trpg-sheets/sheet-kit/systems'
 import { updateDx3rdSheetData, withDx3rdSheetData } from '@general-trpg-sheets/sheet-kit/systems'
 
@@ -209,6 +209,75 @@ describe('付属の Blueprint', () => {
     ])
     expect(withDx3rdSheetData(data)).toMatchObject({ inventoryStockUsed: 11, inventoryExperience: 5, savings: -7 })
     expect(validate(sheet)).toEqual([])
+  })
+
+  it('DX3rd はエフェクトのタイプと経験点補正を集計する', () => {
+    const data: SheetData = {
+      effects: [
+        { name: '通常', level: 2, acquisition: '通常' },
+        { name: '旧通常', level: 1, acquisition: '-' },
+        { name: '自動', level: 2, acquisition: '自動', experienceAdjustment: -2 },
+        { name: 'Dロイス', level: 3, acquisition: '自動:Dロイス', experienceAdjustment: 3 },
+        { name: 'イージー', level: 4, acquisition: 'イージー' },
+      ],
+    }
+    expect(withDx3rdSheetData(data).effectExperience).toBe(59)
+    initializeEffects(data)
+    expect((data.effects as TableRow[]).map(effect => effect.acquisition)).toEqual([
+      '自動', '自動', '通常', '通常', '自動', '自動:Dロイス', 'イージー',
+    ])
+  })
+
+  it('DX3rd は作成方式に応じて経験点の初期枠と各項目の消費を計算する', () => {
+    const data: SheetData = {
+      syndromeOne: 'キュマイラ', syndromeTwo: 'キュマイラ', worksBody: 1,
+      growthBody: 15, growthMind: 1, adjustBody: 40, spentExperience: 25,
+      skills: [
+        { name: 'ＲＣ', ability: '精神', level: 22, modifier: 6 },
+        { name: '情報：噂話', ability: '社会', level: 7, modifier: 2 },
+      ],
+      effects: [
+        { name: 'ワーディング', level: 1, fixedEffect: 'warding' },
+        { name: 'コンセントレイト：キュマイラ', level: 3 },
+        { name: '通常効果', level: 2 },
+        { name: 'Dロイス由来', level: 3, acquisition: 'Dロイス' },
+        { name: 'イージー効果', level: 3, acquisition: 'イージー' },
+        { name: '自動取得効果', level: 2, acquisition: '自動取得' },
+        { name: 'エネミー効果', level: 1, acquisition: 'エネミー', experienceAdjustment: 3 },
+        { name: '別の通常効果', level: 3 },
+      ],
+      weapons: [{ name: '武器', experience: 4 }],
+      items: [{ name: 'アイテム', experience: 6 }],
+    }
+
+    expect(withDx3rdSheetData({ ...data, creationRegulation: 'フルスクラッチ' })).toMatchObject({
+      abilityExperience: 280, skillExperience: 87, effectExperience: 109, inventoryExperience: 10,
+      experienceBudget: 155, totalExperienceUsed: 486, remainingExperience: -331,
+    })
+    expect(withDx3rdSheetData({ ...data, creationRegulation: 'コンストラクション' })).toMatchObject({
+      abilityExperience: 250, skillExperience: 77, effectExperience: 19, inventoryExperience: 10,
+      experienceBudget: 25, totalExperienceUsed: 356, remainingExperience: -331,
+    })
+  })
+
+  it('DX3rd コンストラクションの初期枠は項目ごとに適用する', () => {
+    const data: SheetData = {
+      creationRegulation: 'コンストラクション', spentExperience: 10, growthBody: 3,
+      skills: [{ name: '白兵', level: 2 }],
+      effects: [
+        { name: 'リザレクト', level: 1, fixedEffect: 'resurrect' },
+        { name: 'コンセントレイト', level: 2 },
+      ],
+      armor: [{ name: '防具', experience: 11 }],
+    }
+    expect(withDx3rdSheetData(data)).toMatchObject({
+      abilityExperience: 0, skillExperience: 0, effectExperience: 0,
+      experienceBudget: 10, totalExperienceUsed: 11, remainingExperience: -1,
+    })
+    expect(withDx3rdSheetData({ ...data, creationRegulation: '' })).toMatchObject({
+      abilityExperience: 30, skillExperience: -5, effectExperience: 20,
+      experienceBudget: 140, totalExperienceUsed: 56, remainingExperience: 84,
+    })
   })
 
   it('DX3rd の常備化は調達の補正を含み、財産ポイントは常備化の残りになる', () => {

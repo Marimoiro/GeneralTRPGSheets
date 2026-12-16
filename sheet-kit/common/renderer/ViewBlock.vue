@@ -1,18 +1,23 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, inject, useId } from 'vue'
 import type { Cell, Column, ParameterField, SheetData, TableRow, ViewNode } from '../core/contracts'
 import CellInput from '../ui/CellInput.vue'
-import Parameter from '../ui/Parameter.vue'
-import ParameterBox from '../ui/ParameterBox.vue'
 import ParameterLayout from '../ui/ParameterLayout.vue'
 import Section from '../ui/Section.vue'
 import ViewNoteSections from './ViewNoteSections.vue'
+import ViewParameters from './ViewParameters.vue'
+import { readCell, parameterText } from './parameter-value'
 import ViewProfile from './ViewProfile.vue'
 import ViewSkillGrid from './ViewSkillGrid.vue'
 import ViewTable from './ViewTable.vue'
+import { tableRendererKey } from './table-renderer'
 
 const props = defineProps<{ node: ViewNode; data: SheetData; readonly: boolean }>()
 const emit = defineEmits<{ change: [key: string, value: SheetData[string]] }>()
+const resolveTable = inject(tableRendererKey, () => undefined)
+const customTable = computed(() =>
+  props.node.type === 'table' && props.node.presentation === 'sheet' ? resolveTable(props.node) : undefined,
+)
 const radioGroup = useId()
 const field = computed(() => 'key' in props.node ? dataValue(props.node.key) : null)
 const rows = computed<TableRow[]>(() => Array.isArray(field.value) ? field.value : [])
@@ -21,22 +26,17 @@ function dataValue(key: string): SheetData[string] {
   const entry = props.data[key]
   return Object.hasOwn(props.data, key) ? entry : null
 }
-function parameterValue(key: string): Cell {
-  const entry = dataValue(key)
-  return Array.isArray(entry) ? null : entry
+function parameterValue(key: string) {
+  return readCell(props.data, key)
 }
+
 function displayParameter(item: ParameterField) {
-  const entry = parameterValue(item.key) ?? item.defaultValue
-  return entry == null || entry === '' ? '—' : `${entry}${item.unit ?? ''}`
+  return parameterText(props.data, item)
 }
+
 function rowLabel(label: string, key?: string) {
   const value = key ? parameterValue(key) : null
   return typeof value === 'string' && value.trim() ? `${label}（${value.trim()}）` : label
-}
-function usesFloatingLabel(item: ParameterField) {
-  return !props.readonly && props.node.type === 'parameters' && props.node.presentation === 'form'
-    && !item.readonly && !item.adjustmentKey
-    && !item.options?.length && !item.selectOptions?.length
 }
 function editField(input: Cell) {
   if (props.node.type === 'field') emit('change', props.node.key, input)
@@ -65,34 +65,8 @@ function remove(index: number) {
     <ViewBlock v-for="(child, index) in node.children" :key="index" :node="child" :data="data"
       :readonly="readonly" @change="(key, next) => emit('change', key, next)" />
   </ViewProfile>
-  <ParameterBox v-else-if="node.type === 'parameters'" :title="node.title" :presentation="node.presentation">
-    <Parameter v-for="item in node.fields" :key="item.key" :title="item.caption ?? item.label" :col-span="item.colSpan"
-      :hide-title="usesFloatingLabel(item)">
-      <div v-if="!readonly && item.adjustmentKey" class="parameter-calculation">
-        <span v-if="item.baseKey" class="calculation-base" :class="{ 'calculation-unavailable': parameterValue(item.baseKey) === null }"
-          :aria-label="parameterValue(item.baseKey) === null ? '自動計算できません' : undefined">
-          {{ parameterValue(item.baseKey) ?? '×' }}
-        </span>
-        <span aria-hidden="true">+</span>
-        <CellInput compact kind="number" :label="`${item.label}の修正`"
-          :value="parameterValue(item.adjustmentKey) ?? 0"
-          @change="emit('change', item.adjustmentKey, $event ?? 0)" />
-        <span aria-hidden="true">=</span>
-        <output :aria-label="item.label" class="tabular-nums"
-          :class="{ 'calculation-unavailable': item.baseKey && parameterValue(item.key) === null }">
-          {{ item.baseKey && parameterValue(item.key) === null ? '×' : displayParameter(item) }}
-        </output>
-      </div>
-      <CellInput v-else-if="!readonly && !item.readonly" compact :kind="item.input" :label="item.label"
-        style="--compact-select-width: none"
-        :value="parameterValue(item.key) ?? item.defaultValue ?? null" :options="item.options" :option-colors="item.optionColors" :placeholder="item.placeholder"
-        :select-options="item.selectOptions" :floating-label="usesFloatingLabel(item)" :caption="item.caption"
-        @change="emit('change', item.key, $event ?? item.defaultValue ?? null)" />
-      <span v-else-if="item.baseKey && parameterValue(item.key) === null" class="calculation-unavailable"
-        role="img" aria-label="計算できません">×</span>
-      <span v-else :class="{ 'whitespace-pre-wrap': item.input === 'textarea' }">{{ displayParameter(item) }}</span>
-    </Parameter>
-  </ParameterBox>
+  <ViewParameters v-else-if="node.type === 'parameters'" :node="node" :data="data" :readonly="readonly"
+    @change="(key, next) => emit('change', key, next)" />
   <div v-else-if="node.type === 'fieldRows'" class="field-rows" :class="{ 'field-rows-four': node.columns === 4 }">
     <ViewBlock v-for="(child, index) in node.children" :key="index" :node="child" :data="data"
       :readonly="readonly" @change="(key, next) => emit('change', key, next)" />
@@ -158,8 +132,8 @@ function remove(index: number) {
       <dd class="whitespace-pre-wrap wrap-break-word font-medium">{{ value === '' || value === null ? '未入力' : value }}</dd>
     </dl>
   </div>
-  <ViewTable v-else-if="node.type === 'table' && node.presentation === 'sheet'" :key="node.key"
-    :node="node" :data="data" :rows="rows" :readonly="readonly" @change="emit('change', node.key, $event)" />
+  <component v-else-if="node.type === 'table' && node.presentation === 'sheet'" :is="customTable ?? ViewTable" :key="node.key"
+    :node="node" v-bind="customTable ? { data } : {}" :rows="rows" :readonly="readonly" @change="emit('change', node.key, $event)" />
   <ViewSkillGrid v-else-if="node.type === 'skillGrid'" :node="node" :data="data" :rows="rows"
     :readonly="readonly" @change="emit('change', node.key, $event)" />
   <ViewNoteSections v-else-if="node.type === 'noteSections'" :rows="rows" :readonly="readonly"
@@ -188,19 +162,6 @@ function remove(index: number) {
 </template>
 
 <style scoped>
-.parameter-calculation {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.125rem;
-  font-size: 0.875rem;
-}
-
-.parameter-calculation :deep(input) { width: 2.75rem; padding-inline: 0.125rem; text-align: center; }
-.parameter-calculation output, .calculation-base { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.calculation-unavailable { color: light-dark(#b91c1c, #fca5a5); font-weight: 700; }
-
 .field-row {
   display: grid;
   width: 100%;

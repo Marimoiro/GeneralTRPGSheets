@@ -1,17 +1,33 @@
 <script setup lang="ts">
-import { computed, toRaw, useTemplateRef } from 'vue'
-import type { Cell, SheetData, SheetTableRow, TableRow, TableView } from '../core/contracts'
+import { computed, toRaw } from 'vue'
+import type { Cell, SheetTableRow, TableRow, TableView } from '../core/contracts'
 import CellInput from '../ui/CellInput.vue'
 import AutoGrowInput from '../ui/AutoGrowInput.vue'
-import SheetButton from '../ui/SheetButton.vue'
 import SheetTable from '../ui/SheetTable.vue'
 import StatusLabel from '../ui/StatusLabel.vue'
-import ComboEffectPicker from '../../systems/dx3rd/ComboEffectPicker.vue'
-import { automaticComboValues, combinationEffects, formatCombination } from '../../systems/dx3rd/effect-formula'
-import ComboConditionRows from '../../systems/dx3rd/ComboConditionRows.vue'
-import { comboConditionBase, comboLevelAdjustment, defaultComboConditions, groupComboConditions, maximumComboConditions } from '../../systems/dx3rd/combo-conditions'
 
-const props = defineProps<{ node: TableView; data: SheetData; rows: readonly TableRow[]; readonly: boolean }>()
+const props = defineProps<{
+  node: TableView
+  rows: readonly TableRow[]
+  readonly: boolean
+  groupedRows?: readonly (readonly TableRow[])[]
+  prepareGroup?: (head: TableRow, members: TableRow[]) => TableRow[]
+  createRows?: (defaults: TableRow) => TableRow[]
+  resolveValue?: (cells: TableRow, key: string) => Cell
+  hasExtraDetails?: (cells: TableRow) => boolean
+  detailTracks?: string
+  collapsibleDetails?: boolean
+  placeholder?: (cells: TableRow, key: string, detail: boolean) => string | undefined
+}>()
+defineSlots<{
+  'add-actions'?: (scope: { addRow: (overrides?: TableRow) => void }) => unknown
+  'extra-details'?: (scope: {
+    cells: TableRow
+    members: readonly TableRow[]
+    rowNumber: number
+    replaceRows: (rows: TableRow[]) => void
+  }) => unknown
+}>()
 const emit = defineEmits<{ change: [rows: TableRow[]] }>()
 const rowIds = new WeakMap<TableRow, string>()
 let nextId = 0
@@ -25,57 +41,31 @@ function identify(row: TableRow) {
   return id
 }
 
-const effects = computed(() => {
-  const source = props.node.effectSourceKey ? props.data[props.node.effectSourceKey] : null
-  return Array.isArray(source) ? source : []
-})
-
 const columns = computed(() => props.node.columns.filter(column =>
   column.key !== props.node.detailKey && (!props.readonly || column.key !== props.node.groupKey),
 ))
 const detailTracks = computed(() => {
   const columns = props.node.detailColumns
-  if (!columns?.some(column => column.width)) return undefined
+  if (!columns?.some(column => column.width)) return props.detailTracks
   return columns.map(column => column.width ?? 'minmax(0, 1fr)').join(' ')
 })
 const columnsByKey = computed(() => new Map(columns.value.map(column => [column.key, column])))
 const emphasisColumns = computed(() => columns.value.filter(column => column.emphasizeWhen))
-const effectPicker = useTemplateRef<InstanceType<typeof ComboEffectPicker>>('effectPicker')
-const comboChoices = computed(() => effects.value.filter(effect =>
-  !effect.fixedEffect && typeof effect.effectId === 'string' && formatCombination([effect]),
-))
-
-function combinationText(row: TableRow) {
-  if (typeof row.combination === 'string') return row.combination
-  const ids = new Set(typeof row.effectIds === 'string' ? row.effectIds.split(' ') : [])
-  return formatCombination(effects.value.filter(effect =>
-    typeof effect.effectId === 'string' && ids.has(effect.effectId),
-  ))
-}
-
-const combinations = computed(() => new Map(props.node.effectSourceKey
-  ? props.rows.map(row => [row, combinationEffects(combinationText(row), effects.value)])
-  : []))
-const automaticValues = computed(() => new Map(
-  [...combinations.value].map(([row, matched]) => [row, automaticComboValues(matched)]),
-))
-
 function cellEnabled(cells: TableRow, key: string) {
   const condition = columnsByKey.value.get(key)?.enabledWhen
   return !condition || condition.values.includes(cells[condition.key])
 }
 
-function cellValue(row: SheetTableRow, key: string) {
-  if (!cellEnabled(row.cells, key)) return null
-  if (key === 'combination' && props.node.effectSourceKey) return combinationText(row.cells)
-  const saved = row.cells[key]
-  return saved == null || saved === '' ? automaticValues.value.get(row.cells)?.[key] ?? saved ?? null : saved
+function displayValue(value: Cell, labels?: Readonly<Record<string, string>>) {
+  return typeof value === 'string' && labels && Object.hasOwn(labels, value) ? labels[value] : value
 }
 
-const entries = computed(() => props.node.conditionColumns
-  ? groupComboConditions(props.rows)
-  : props.rows.map(row => [row]),
-)
+function cellValue(row: SheetTableRow, key: string) {
+  if (!cellEnabled(row.cells, key)) return null
+  return props.resolveValue ? props.resolveValue(row.cells, key) : row.cells[key] ?? null
+}
+
+const entries = computed(() => props.groupedRows ?? props.rows.map(row => [row]))
 const membersByHead = computed(() => new Map(entries.value.map(members => [members[0], members])))
 
 function rowSurface(cells: TableRow) {
@@ -106,10 +96,9 @@ const groups = computed(() => {
           && cellEnabled(cells, emphasizeWhen.key))
         .map(column => column.key),
       detail: typeof detail === 'string' ? detail : undefined,
-      hasDetail: Boolean(props.node.conditionColumns?.length)
+      hasDetail: Boolean(props.hasExtraDetails?.(cells))
         || Boolean(!props.readonly && props.node.detailColumns?.length)
         || Boolean(detailKey && !props.readonly)
-        || Boolean(combinations.value.get(cells)?.length)
         || Boolean(props.node.detailColumns?.some(column => cells[column.key] != null && cells[column.key] !== '')),
     }
     const group = byLabel.get(label)
@@ -123,8 +112,7 @@ function setMembers(row: SheetTableRow, next: TableRow[]) {
   const members = membersByHead.value.get(row.cells)
   if (!members) return
   const originals = new Set(members)
-  const comboId = props.node.conditionColumns ? row.cells.comboId || crypto.randomUUID() : undefined
-  const updated = next.map(cells => comboId === undefined ? cells : { ...cells, comboId })
+  const updated = props.prepareGroup?.(row.cells, next) ?? next
   if (updated.length) rowIds.set(updated[0], row.id)
   emit('change', props.rows.flatMap(cells => cells === row.cells ? updated : originals.has(cells) ? [] : [cells]))
 }
@@ -135,44 +123,14 @@ function changeCell(row: SheetTableRow, key: string, value: Cell) {
   setMembers(row, members.map(cells => ({ ...cells, [key]: value })))
 }
 
-function conditionCells(condition = ''): TableRow {
-  return {
-    ...Object.fromEntries((props.node.conditionColumns ?? []).map(column =>
-      [column.key, column.key === 'condition' ? condition : ''],
-    )),
-    dice: '',
-    modifier: '',
-    levelAdjustment: comboLevelAdjustment({ condition }),
-  }
-}
-
-function addRow(combination = '') {
+function addRow(overrides: TableRow = {}) {
   const cells: TableRow = Object.fromEntries([...props.node.columns, ...(props.node.detailColumns ?? [])].map(column => [
     column.key, column.defaultValue ?? (column.input === 'number' ? 0 : ''),
   ]))
   if (props.node.detailKey) cells[props.node.detailKey] = ''
-  if (props.node.effectSourceKey) cells.combination = combination
-  const comboId = props.node.conditionColumns ? crypto.randomUUID() : null
-  const created = comboId ? defaultComboConditions.map(condition => ({
-    ...cells, ...conditionCells(condition), comboId, baseModifiers: 1,
-  })) : [cells]
+  Object.assign(cells, overrides)
+  const created = props.createRows?.(cells) ?? [cells]
   emit('change', [...props.rows, ...created])
-}
-
-function addCondition(row: SheetTableRow, levelAdjustment = 0) {
-  const current = membersByHead.value.get(row.cells) ?? []
-  if (current.length >= maximumComboConditions) return
-  setMembers(row, [...current, { ...row.cells, ...conditionCells(), levelAdjustment, checkBonus: '', abilityOverride: null, skillLevelOverride: null }])
-}
-
-function changeCondition(row: SheetTableRow, index: number, key: string, value: Cell) {
-  const current = membersByHead.value.get(row.cells) ?? []
-  setMembers(row, current.map((cells, i) => i === index ? { ...cells, [key]: value } : cells))
-}
-
-function removeCondition(row: SheetTableRow, index: number) {
-  const current = membersByHead.value.get(row.cells) ?? []
-  if (current.length > 1) setMembers(row, current.filter((_, i) => i !== index))
 }
 
 function removeRow(_groupId: string, rowId: string) {
@@ -201,11 +159,10 @@ function changeDetail(row: SheetTableRow, value: Cell) {
 </script>
 
 <template>
-  <SheetTable :title="node.label" :embedded="node.embedded" :striped="node.striped" :columns="columns" :groups="groups" :row-actions="!readonly" :row-action-menu="node.rowActionMenu || Boolean(node.effectSourceKey)"
-    :add-label="node.addLabel" :row-label-key="node.rowLabelKey" :collapsible-details="readonly && !node.conditionColumns" @add-row="addRow()" @remove-row="removeRow" @move-row="moveRow">
-    <template v-if="!readonly && node.effectSourceKey" #add-actions>
-      <SheetButton label="コンボを作成（自動）" :disable="!comboChoices.length" @click="effectPicker?.open()" />
-      <ComboEffectPicker ref="effectPicker" :effects="comboChoices" @create="addRow" />
+  <SheetTable :title="node.label" :embedded="node.embedded" :striped="node.striped" :columns="columns" :groups="groups" :row-actions="!readonly" :row-action-menu="node.rowActionMenu"
+    :add-label="node.addLabel" :row-label-key="node.rowLabelKey" :collapsible-details="readonly && (collapsibleDetails ?? true)" @add-row="addRow()" @remove-row="removeRow" @move-row="moveRow">
+    <template v-if="$slots['add-actions']" #add-actions>
+      <slot name="add-actions" :add-row="addRow" />
     </template>
     <template #cell="{ row, column, value }">
       <AutoGrowInput v-if="!readonly && columnsByKey.get(column.key)?.input === 'textarea'" class="table-note-input"
@@ -213,35 +170,32 @@ function changeDetail(row: SheetTableRow, value: Cell) {
         @change="changeCell(row, column.key, $event)" />
       <CellInput v-else-if="!readonly" compact :kind="columnsByKey.get(column.key)?.input ?? 'text'"
         :class="{ 'table-status-input': node.rowSurface?.key === column.key }"
-        :suggestions="columnsByKey.get(column.key)?.suggestions"
+        :suggestions="columnsByKey.get(column.key)?.suggestions" :value-labels="columnsByKey.get(column.key)?.valueLabels"
         :style="column.fill ? { minInlineSize: columnsByKey.get(column.key)?.width } : { inlineSize: columnsByKey.get(column.key)?.width }"
         :select-options="columnsByKey.get(column.key)?.selectOptions" :disabled="cellEnabled(row.cells, column.key) ? undefined : true"
         :readonly="row.pinned && column.key === (node.rowLabelKey ?? columns[0]?.key) ? true : undefined"
         :label="`${column.label} ${rowNumber(row)}行目`" :value="cellValue(row, column.key)"
-        :placeholder="column.key === 'combination' ? '《エフェクト名》 + 《エフェクト名》' : undefined" @change="changeCell(row, column.key, $event)" />
+        :placeholder="placeholder?.(row.cells, column.key, false)" @change="changeCell(row, column.key, $event)" />
       <StatusLabel v-else-if="typeof value === 'string' && value && (node.rowSurface?.key === column.key || columnsByKey.get(column.key)?.statusAccentValues)"
         :accent="columnsByKey.get(column.key)?.statusAccentValues?.includes(value)">{{ value }}</StatusLabel>
       <span v-else-if="columnsByKey.get(column.key)?.input === 'textarea'" class="table-note-text">{{ value }}</span>
-      <template v-else>{{ cellValue(row, column.key) ?? '—' }}</template>
+      <template v-else>{{ displayValue(cellValue(row, column.key), columnsByKey.get(column.key)?.valueLabels) ?? '—' }}</template>
     </template>
     <template #detail="{ row }">
-      <div v-if="node.detailColumns?.length" class="table-detail-fields" :class="{ 'combo-detail-fields': node.effectSourceKey }" :style="{ gridTemplateColumns: detailTracks }">
+      <div v-if="node.detailColumns?.length" class="table-detail-fields" :style="{ gridTemplateColumns: detailTracks }">
         <template v-for="column in node.detailColumns" :key="column.key">
-          <CellInput v-if="!readonly" floating-label :kind="column.input" :caption="column.label"
-            :label="`${column.label} ${rowNumber(row)}行目`" :value="row.cells[column.key] ?? null" :suggestions="column.suggestions"
-            :placeholder="String(automaticValues.get(row.cells)?.[column.key] ?? '') || undefined"
+          <CellInput v-if="!readonly" :floating-label="!column.plain" :compact="column.plain"
+            :class="{ 'table-plain-input': column.plain }" :kind="column.input" :caption="column.caption ?? column.label"
+            :label="`${column.label} ${rowNumber(row)}行目`" :value="row.cells[column.key] ?? null" :suggestions="column.suggestions" :select-options="column.selectOptions" :value-labels="column.valueLabels" :required="column.plain"
+            :placeholder="placeholder?.(row.cells, column.key, true)"
             @change="changeCell(row, column.key, $event)" />
           <div v-else-if="cellValue(row, column.key) != null && cellValue(row, column.key) !== ''">
-            <span class="detail-field-label">{{ column.label }}</span> {{ cellValue(row, column.key) }}
+            <span v-if="!column.plain" class="detail-field-label">{{ column.label }} </span>{{ displayValue(cellValue(row, column.key), column.valueLabels) }}
           </div>
         </template>
       </div>
-      <ComboConditionRows v-if="node.conditionColumns" :columns="node.conditionColumns"
-        :rows="membersByHead.get(row.cells) ?? []" :effects="combinations.get(row.cells) ?? []"
-        :base="(row.cells.baseModifiers === 1 || (row.cells.baseModifiers == null && combinations.get(row.cells)?.length)) ? comboConditionBase(data, cellValue(row, 'skill')) : {}"
-        :combo-number="rowNumber(row)" :readonly="readonly"
-        @add="addCondition(row, $event)" @change="(index, key, value) => changeCondition(row, index, key, value)"
-        @remove="removeCondition(row, $event)" />
+      <slot name="extra-details" :cells="row.cells" :members="membersByHead.get(row.cells) ?? []"
+        :row-number="rowNumber(row)" :replace-rows="next => setMembers(row, next)" />
       <AutoGrowInput v-if="!readonly && node.detailKey && node.detailInput === 'autogrow'" :caption="node.detailLabel ?? '効果・補足'"
         :label="`${node.detailLabel ?? '効果・補足'} ${rowNumber(row)}行目`" :value="row.detail ?? ''" @change="changeDetail(row, $event)" />
       <CellInput v-else-if="!readonly && node.detailKey" floating-label kind="textarea" :caption="node.detailLabel ?? '効果・補足'"
@@ -261,8 +215,16 @@ function changeDetail(row: SheetTableRow, value: Cell) {
   gap: 0.25rem;
 }
 .table-detail-fields:has(> *) { margin-block-end: 0.25rem; }
-.combo-detail-fields { grid-template-columns: repeat(auto-fit, minmax(max(6rem, calc((100% - 1.25rem) / 6)), 1fr)); }
 .detail-field-label { font-weight: 650; }
+:deep(.table-plain-input) {
+  max-inline-size: none;
+  min-block-size: var(--sheet-floating-field-height, 2.0625rem);
+  border-color: transparent;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+:deep(.table-plain-input:hover) { background: var(--sheet-heading, #eee6e3); }
 .table-note-input { min-inline-size: 10rem; }
 .table-note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 :deep(td.sheet-table__emphasized) {

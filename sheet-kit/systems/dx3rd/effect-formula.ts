@@ -1,4 +1,9 @@
 import type { TableRow } from '../../common/core/contracts'
+import { effectType } from './effects'
+
+function canCombine(effect: TableRow) {
+  return effectType(effect) !== 'イージー'
+}
 
 interface Amount {
   fixed: number
@@ -111,11 +116,12 @@ function sumEffectAmounts(effects: readonly TableRow[], levelAdjustment = 0) {
 }
 
 export function effectTotals(effects: readonly TableRow[]) {
-  const { critical, attack, check, incomplete } = sumEffectAmounts(effects)
+  const { critical, attack, check, incomplete } = sumEffectAmounts(effects.filter(canCombine))
   return { critical, attack: formatAmount(attack), check: formatAmount(check), incomplete }
 }
 
-export function automaticComboValues(effects: readonly TableRow[], levelAdjustment = 0): TableRow {
+export function automaticComboValues(candidates: readonly TableRow[], levelAdjustment = 0): TableRow {
+  const effects = candidates.filter(canCombine)
   if (!effects.length) return {}
   const { critical, attack, check } = sumEffectAmounts(effects, levelAdjustment)
   return {
@@ -143,12 +149,12 @@ function formatAmount(value: Amount) {
 export function formatCombination(effects: readonly TableRow[]) {
   return effects.flatMap(effect => {
     const name = typeof effect.name === 'string' ? effect.name.trim() : ''
-    return name && !/[《》]/.test(name) ? [`《${name}》`] : []
+    return canCombine(effect) && name && !/[《》]/.test(name) ? [`《${name}》`] : []
   }).join(' + ')
 }
 
 export function combinationEffects(text: string, effects: readonly TableRow[]) {
-  const remaining = new Set(effects)
+  const remaining = new Set(effects.filter(canCombine))
   const matched: TableRow[] = []
   for (const [, name] of text.matchAll(/《([^《》]+)》/g)) {
     const effect = effects.find(row => remaining.has(row) && typeof row.name === 'string'

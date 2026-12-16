@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
 import { SheetView, createValidator, type Blueprint, type Sheet, type SheetData } from '@general-trpg-sheets/sheet-kit'
-import { initializeEffects, initializeInventory, initializeLoisSlots, updateDx3rdSheetData, withDx3rdSheetData } from '@general-trpg-sheets/sheet-kit/systems'
+import { initializeEffects, initializeInventory, initializeLoisSlots, resolveDx3rdTable, updateDx3rdSheetData, withDx3rdSheetData } from '@general-trpg-sheets/sheet-kit/systems'
 import { browserSheetRepository } from '../browserSheetRepository'
-import { checkSheet, maxSheetFileBytes, parseSheetFile, serializeSheetFile } from '../sheetFile'
+import { maxSheetFileBytes, parseSheetFile, serializeSheetFile } from '../sheetFile'
+import SheetToolbar from './SheetToolbar.vue'
 
 const props = defineProps<{
   blueprint: Blueprint
@@ -18,7 +19,6 @@ const viewData = computed(() => props.blueprint.id === 'dx3rd' ? withDx3rdSheetD
 const repository = browserSheetRepository(props.blueprint.id, props.blueprint.version, props.sheetId)
 const status = ref('')
 const busy = ref(false)
-const fileInput = ref<HTMLInputElement>()
 let active = true
 onUnmounted(() => { active = false })
 
@@ -50,11 +50,8 @@ function downloadJSON() {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-async function importJSON(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file || busy.value) return
+async function importJSON(file: File) {
+  if (busy.value) return
   busy.value = true
   try {
     if (file.size > maxSheetFileBytes) throw new Error('読み込める JSON は 2 MiB までです。')
@@ -86,57 +83,12 @@ function update(key: string, value: SheetData[string]) {
 </script>
 
 <template>
-  <Teleport defer to="#sheet-toolbar">
-    <div class="sheet-toolbar" role="group" aria-label="シート操作">
-      <button v-if="editing" type="button" :disabled="busy || problems.length > 0" @click="save">保存</button>
-      <button type="button" :disabled="busy || problems.length > 0" @click="downloadJSON">JSON書き出し</button>
-      <button v-if="editing" type="button" :disabled="busy" @click="fileInput?.click()">JSON読み込み</button>
-      <input ref="fileInput" type="file" hidden accept=".json,application/json" @change="importJSON" />
-      <RouterLink class="sheet-route-link"
-        :to="{ name: editing ? 'sheet' : 'sheet-edit', params: { systemId: blueprint.id, sheetId } }">
-        {{ editing ? '閲覧' : '編集' }}
-      </RouterLink>
-      <span role="status" class="sheet-toolbar-status">{{ status }}</span>
-    </div>
-  </Teleport>
+  <SheetToolbar :system-id="blueprint.id" :sheet-id="sheetId" :editing="editing"
+    :busy="busy" :invalid="problems.length > 0" :status="status"
+    @save="save" @download="downloadJSON" @upload="importJSON" />
   <ul v-if="problems.length" class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm" aria-label="スキーマエラー">
     <li v-for="problem in problems" :key="problem">{{ problem }}</li>
   </ul>
   <SheetView :nodes="editing ? blueprint.editView : blueprint.displayView" :data="viewData"
-    :readonly="!editing" @change="update" />
+    :readonly="!editing" :resolve-table="blueprint.id === 'dx3rd' ? resolveDx3rdTable : undefined" @change="update" />
 </template>
-
-<style scoped>
-.sheet-toolbar {
-  --toolbar-divider: var(--sheet-divider, #cbd5e1);
-  --toolbar-selected: var(--sheet-heading, #dbeafe);
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-width: 0;
-  flex-wrap: wrap;
-  padding: 0.25rem 0.5rem;
-  color: var(--sheet-foreground, #0f172a);
-}
-.sheet-route-link { padding: 0.25rem 0.625rem; text-decoration: underline; }
-.sheet-toolbar button {
-  flex: none;
-  border: 1px solid transparent;
-  border-radius: 0.1875rem;
-  padding: 0.25rem 0.625rem;
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
-.sheet-toolbar button:not(:disabled):hover {
-  background: color-mix(in srgb, var(--toolbar-selected) 50%, transparent);
-}
-.sheet-toolbar button[aria-pressed="true"],
-.sheet-toolbar button[aria-pressed="true"]:hover {
-  border-color: var(--sheet-border, #93c5fd);
-  background: var(--toolbar-selected);
-  font-weight: 650;
-}
-.sheet-toolbar button:disabled { opacity: 0.5; }
-.sheet-toolbar-status { margin-inline-start: auto; font-size: 0.75rem; }
-.sheet-toolbar button:focus-visible { outline: 2px solid var(--sheet-focus, #2563eb); outline-offset: -2px; }
-</style>

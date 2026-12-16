@@ -32,6 +32,15 @@ describe('DX3rd effect formulas', () => {
 })
 
 describe('DX3rd combo text', () => {
+  it('excludes easy effects from generated combinations and manual references', () => {
+    const normal = { name: '残響', level: 1, checkEffect: '2DX' }
+    const easy = { name: '微弱信号', level: 2, acquisition: 'イージー', checkEffect: '3DX' }
+    expect(formatCombination([normal, easy])).toBe('《残響》')
+    expect(combinationEffects('《微弱信号》 + 《残響》', [normal, easy])).toEqual([normal])
+    expect(automaticComboValues([normal, easy]).dice).toBe(2)
+    expect(automaticComboValues([easy])).toEqual({})
+  })
+
   it('formats selected names and recognizes bracketed names within free text', () => {
     const effects = [{ name: '残響', level: 1 }, { name: '微弱信号', level: 2 }]
     expect(formatCombination(effects)).toBe('《残響》 + 《微弱信号》')

@@ -68,7 +68,7 @@ properties:
       type: object
       additionalProperties: false
       required: [name, level, timing, skill, target, range, cost, restriction, detail]
-      properties: { name: *text, level: *count, timing: *text, skill: *text, target: *text, range: *text, cost: *text, difficulty: *text, restriction: *text, detail: *text, critical: { anyOf: [{ type: integer }, *text, { type: "null" }] }, attackEffect: *text, checkEffect: *text, usageLimit: *text, effectId: *text, fixedEffect: { enum: [warding, resurrect] } }
+      properties: { name: *text, level: *count, timing: *text, skill: *text, target: *text, range: *text, cost: *text, difficulty: *text, restriction: *text, detail: *text, critical: { anyOf: [{ type: integer }, *text, { type: "null" }] }, attackEffect: *text, checkEffect: *text, usageLimit: *text, acquisition: { enum: ['-', 自動, '自動:Dロイス', イージー, '', 自動判定, 通常, 自動取得, Dロイス, エネミー] }, experienceAdjustment: *signed, effectId: *text, fixedEffect: { enum: [warding, resurrect] } }
   combos:
     type: array
     items:
