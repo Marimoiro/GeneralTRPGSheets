@@ -1,5 +1,7 @@
 import type { SheetData, TableRow } from '../../src/core/contracts'
 import { affectsAbilityTotals, updateSyndromeSelection, withSyndromeAbilities } from './abilities'
+import { ensureEffectIds } from './effects'
+import { inventoryKeys } from './inventory'
 import { lifePathErosion, updateLifePathErosion } from './life-path'
 
 const totals = ['maxHp', 'initiative', 'combatMove', 'fullMove', 'stock', 'savings'] as const
@@ -33,7 +35,10 @@ function withSecondaryAbilities(data: SheetData): SheetData {
   const procure = rows(data.skills).reduce((level, row) => typeof row.name === 'string' && row.name.trim() === '調達'
     ? Math.max(level, numberOrZero(row.level))
     : level, 0)
-  const stockUsed = rows(data.equipment).reduce((cost, row) => cost + numberOrZero(row.stock), 0)
+  const inventory = ['equipment', ...inventoryKeys].flatMap(key => rows(data[key]))
+  const stockUsed = inventory.reduce((cost, row) => cost + numberOrZero(row.stock), 0)
+  result.inventoryStockUsed = stockUsed
+  result.inventoryExperience = inventory.reduce((cost, row) => cost + numberOrZero(row.experience), 0)
   const body = numberOrNull(data.body)
   const mind = numberOrNull(data.mind)
   const sense = numberOrNull(data.sense)
@@ -51,21 +56,18 @@ function withSecondaryAbilities(data: SheetData): SheetData {
 }
 
 export function withDx3rdSheetData(data: SheetData): SheetData {
-  return { ...withSecondaryAbilities(withSyndromeAbilities(data)), ...lifePathErosion(data) }
-}
-
-export function ensureEffectIds(data: SheetData) {
-  const used = new Set<string>()
-  for (const effect of rows(data.effects)) {
-    if (typeof effect.effectId !== 'string' || !effect.effectId || used.has(effect.effectId)) {
-      effect.effectId = crypto.randomUUID()
-    }
-    used.add(effect.effectId)
-  }
+  const legacyNote = [
+    typeof data.personality === 'string' && data.personality.trim() ? `人物像\n${data.personality}` : '',
+    typeof data.story === 'string' && data.story.trim() ? `ストーリー\n${data.story}` : '',
+    data.notes,
+  ].filter(Boolean).join('\n\n')
+  const noteSections = data.noteSections ?? [{ title: 'メモ', text: legacyNote }]
+  return { ...withSecondaryAbilities(withSyndromeAbilities(data)), ...lifePathErosion(data), noteSections }
 }
 
 export function updateDx3rdSheetData(data: SheetData, key: string, value: SheetData[string]) {
-  const affectsSecondary = affectsAbilityTotals(key) || key === 'skills' || key === 'equipment' || adjustmentKeys.includes(key)
+  const affectsSecondary = affectsAbilityTotals(key) || key === 'skills' || key === 'equipment'
+    || inventoryKeys.some(inventoryKey => inventoryKey === key) || adjustmentKeys.includes(key)
   if (affectsSecondary) {
     const previous = withDx3rdSheetData(data)
     for (const total of totals) {

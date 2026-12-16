@@ -123,7 +123,8 @@ th { background: var(--sheet-label, #f6f0eb); text-align: start; }
 th:first-child { width: 19%; }
 .combo-conditions th:nth-child(3) { width: 36%; }
 .combo-lv-adjustment { width: 4.5rem; }
-th:has(.sr-only), .combo-condition-action { width: 1.75rem; text-align: center; }
+th:has(.sr-only), .combo-condition-action { width: 1.75rem; }
+.combo-condition-action { text-align: center; }
 button { border: 1px solid var(--sheet-border, #cbd5e1); border-radius: 0.25rem; padding-inline: 0.25rem; }
 button:disabled { opacity: 0.5; }
 .combo-check-input { display: flex; align-items: center; gap: 0.25rem; white-space: nowrap; }

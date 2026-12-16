@@ -3,8 +3,11 @@ import type { Blueprint, ViewNode } from '../src/core/contracts'
 import { configureLifePathFields } from './dx3rd/life-path'
 import { configureSyndromeFields } from './dx3rd/abilities'
 export { updateLifePathErosion } from './dx3rd/life-path'
+export { initializeLoisSlots } from './dx3rd/lois'
 export { updateSyndromeSelection, withSyndromeAbilities } from './dx3rd/abilities'
-export { ensureEffectIds, updateDx3rdSheetData, withDx3rdSheetData } from './dx3rd/secondary-abilities'
+export { ensureEffectIds, initializeEffects } from './dx3rd/effects'
+export { initializeInventory } from './dx3rd/inventory'
+export { updateDx3rdSheetData, withDx3rdSheetData } from './dx3rd/secondary-abilities'
 
 const modules = import.meta.glob('./*/*.json', { eager: true, import: 'default' })
 const definitions = import.meta.glob<string>(

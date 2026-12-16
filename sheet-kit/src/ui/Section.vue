@@ -10,6 +10,7 @@ defineProps<{ title: string; collapsible?: boolean; density?: SectionDensity }>(
     <summary v-if="collapsible" class="sheet-section__title">
       <h2>{{ title }}</h2>
     </summary>
+    <div v-else-if="$slots.heading" class="sheet-section__title"><slot name="heading" /></div>
     <h2 v-else class="sheet-section__title">{{ title }}</h2>
     <div class="sheet-section__content">
       <slot />

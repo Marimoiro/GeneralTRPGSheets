@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createValidator, type ViewNode } from '@general-trpg-sheets/sheet-kit'
-import { systems, updateLifePathErosion, updateSyndromeSelection, withSyndromeAbilities } from '@general-trpg-sheets/sheet-kit/systems'
+import { createValidator, type TableRow, type ViewNode } from '@general-trpg-sheets/sheet-kit'
+import { initializeEffects, initializeInventory, initializeLoisSlots, systems, updateLifePathErosion, updateSyndromeSelection, withSyndromeAbilities } from '@general-trpg-sheets/sheet-kit/systems'
 import { updateDx3rdSheetData, withDx3rdSheetData } from '@general-trpg-sheets/sheet-kit/systems'
 
 function boundKeys(nodes: readonly ViewNode[]): string[] {
@@ -44,6 +44,81 @@ describe('付属の Blueprint', () => {
     expect(createValidator(system)({
       systemId: system.id, blueprintVersion: system.version, data,
     })).toEqual([])
+  })
+
+  it('DX3rd はロイスの表感情を保存でき、未設定の既存データも読み込める', () => {
+    const system = systems.find(system => system.id === 'dx3rd')!
+    const validate = createValidator(system)
+    const sheet = { systemId: system.id, blueprintVersion: system.version, data: system.initialData }
+    const lois = Array.isArray(sheet.data.lois) ? sheet.data.lois[0] : undefined
+    expect(lois).toBeDefined()
+    expect(validate(sheet)).toEqual([])
+    for (const primaryEmotion of ['', 'P', 'N']) {
+      expect(validate({ ...sheet, data: { ...sheet.data, lois: [{ ...lois, primaryEmotion }] } })).toEqual([])
+    }
+  })
+
+  it('DX3rd の新規シートは固定エフェクト2件とコンセントレイトLv2から始まる', () => {
+    const system = systems.find(system => system.id === 'dx3rd')!
+    const data = { ...structuredClone(system.initialData), effects: [] }
+    initializeEffects(data, { includeConcentrate: true })
+    expect(data.effects).toMatchObject([
+      { name: 'ワーディング', level: 1, fixedEffect: 'warding' },
+      { name: 'リザレクト', level: 1, fixedEffect: 'resurrect' },
+      { name: 'コンセントレイト', level: 2, critical: '-Lv' },
+    ])
+    expect(createValidator(system)({ systemId: system.id, blueprintVersion: system.version, data })).toEqual([])
+  })
+
+  it('DX3rd は同名の既存エフェクトを引き継ぎ、削除済みのコンセントレイトを復元しない', () => {
+    const data: { effects: TableRow[] } = { effects: [
+      { name: '別のエフェクト', effectId: 'other' },
+      { name: '《リザレクション》', effectId: 'existing', level: 2, detail: '既存の補足' },
+    ] }
+    initializeEffects(data)
+    expect(data.effects).toMatchObject([
+      { name: 'ワーディング', fixedEffect: 'warding' },
+      { name: '《リザレクション》', effectId: 'existing', level: 2, detail: '既存の補足', fixedEffect: 'resurrect' },
+      { name: '別のエフェクト', effectId: 'other' },
+    ])
+    const initialized = structuredClone(data.effects)
+    initializeEffects(data)
+    expect(data.effects).toEqual(initialized)
+  })
+
+  it('DX3rd のロイスは初回に7枠を用意し、その後の削除を引き継ぐ', () => {
+    const system = systems.find(system => system.id === 'dx3rd')!
+    const empty = { name: '', primaryEmotion: '', positive: '', negative: '', state: 'ロイス', detail: '' }
+    const newData = { ...structuredClone(system.initialData), lois: [] }
+    initializeLoisSlots(newData)
+    expect(newData.lois).toEqual(Array.from({ length: 7 }, () => empty))
+
+    const data = structuredClone(system.initialData)
+    const existing = data.lois
+    initializeLoisSlots(data)
+    expect(data.lois).toEqual([...(Array.isArray(existing) ? existing : []), ...Array.from({ length: 5 }, () => empty)])
+    expect(createValidator(system)({ systemId: system.id, blueprintVersion: system.version, data })).toEqual([])
+
+    data.lois = existing
+    initializeLoisSlots(data)
+    expect(data.lois).toEqual(existing)
+
+    const legacy = { ...data, lois: [{ ...empty, state: '' }, { ...empty, state: 'タイタス' }] }
+    initializeLoisSlots(legacy)
+    expect(legacy.lois.map(row => row.state)).toEqual(['ロイス', 'タイタス'])
+  })
+
+  it('DX3rd は旧メモを引き継ぎ、編集後は保存したメモ一覧を表示する', () => {
+    const system = systems.find(system => system.id === 'dx3rd')!
+    const data = { ...system.initialData, personality: '人物紹介', story: '', notes: '自由記入の内容' }
+    expect(withDx3rdSheetData(data).noteSections).toEqual([
+      { title: 'メモ', text: '人物像\n人物紹介\n\n自由記入の内容' },
+    ])
+
+    const edited = [{ title: 'セッション記録', text: '第一話\n第二話' }, { title: '次回', text: '' }]
+    updateDx3rdSheetData(data, 'noteSections', edited)
+    expect(createValidator(system)({ systemId: system.id, blueprintVersion: system.version, data })).toEqual([])
+    expect(withDx3rdSheetData(data).noteSections).toEqual(edited)
   })
 
   it('DX3rd は覚醒・衝動とその他の修正を侵蝕率基本値に反映する', () => {
@@ -102,8 +177,38 @@ describe('付属の Blueprint', () => {
     expect(data).toMatchObject({ initiative: 8, combatMove: 13, fullMove: 26 })
     updateDx3rdSheetData(data, 'skills', [{ ability: '社会', name: '調達', level: 2 }])
     expect(data).toMatchObject({ stock: 8, savings: 7 })
-    updateDx3rdSheetData(data, 'equipment', [{ name: '試験装備', kind: '一般', stock: 9, detail: '' }])
+    updateDx3rdSheetData(data, 'armor', [{ name: '試験装備', kind: '防具', stock: 9, detail: '' }])
     expect(data.savings).toBe(0)
+  })
+
+  it('DX3rd は既存の装備を各表へ一度だけ移行し、所持品の常備化と経験点を合算する', () => {
+    const system = systems.find(system => system.id === 'dx3rd')!
+    const data = structuredClone(system.initialData)
+    for (const key of ['weapons', 'armor', 'vehicles', 'items']) delete data[key]
+    data.equipment = [
+      { name: '武器A', kind: '武器', stock: 1, detail: '' },
+      { name: '防具A', kind: '防具', stock: 2, detail: '既存の解説' },
+      { name: '車両A', kind: 'ヴィークル', stock: 3, detail: '' },
+      { name: '道具A', kind: '一般', stock: 4, detail: '' },
+    ]
+    const validate = createValidator(system)
+    const sheet = { systemId: system.id, blueprintVersion: system.version, data }
+    expect(validate(sheet)).toEqual([])
+    initializeInventory(data)
+    initializeInventory(data)
+    expect(data).toMatchObject({
+      equipment: [],
+      weapons: [{ name: '武器A', stock: 1 }],
+      armor: [{ name: '防具A', stock: 2, detail: '既存の解説' }],
+      vehicles: [{ name: '車両A', stock: 3 }],
+      items: [{ name: '道具A', stock: 4 }],
+    })
+    expect(withDx3rdSheetData(data).inventoryStockUsed).toBe(10)
+    updateDx3rdSheetData(data, 'vehicles', [
+      { name: '車両A', kind: 'ヴィークル', stock: 4, experience: 5, dash: '100m', detail: '' },
+    ])
+    expect(withDx3rdSheetData(data)).toMatchObject({ inventoryStockUsed: 11, inventoryExperience: 5, savings: 2 })
+    expect(validate(sheet)).toEqual([])
   })
 
   it('DX3rd の副能力値は自動計算値と補正を分け、前提が空欄なら計算を保留する', () => {

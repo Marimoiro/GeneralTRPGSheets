@@ -5,7 +5,7 @@ import { paletteProperties, palettes, type ColorMode, type PaletteName } from '.
 import type { SheetLayoutSettings } from './sheet-layout-settings'
 import './sheet-theme.css'
 
-const props = defineProps<{ title: string; systemId: string; layout?: SheetLayoutSettings }>()
+const props = defineProps<{ title: string; layout?: SheetLayoutSettings }>()
 const palette = ref<PaletteName>(props.layout?.theme.palette ?? '残響')
 const mode = ref<ColorMode>(props.layout?.theme.mode ?? 'light')
 const theme = computed(() => props.layout ? paletteProperties(palette.value, mode.value) : undefined)
@@ -13,7 +13,7 @@ const theme = computed(() => props.layout ? paletteProperties(palette.value, mod
 
 <template>
   <div :class="{ 'sheet-theme sheet-canvas': layout }" :data-mode="layout ? mode : undefined" :style="theme">
-    <MainLayout navigation :system-id="systemId" :wide="layout?.width === 'wide'" :paper="Boolean(layout)">
+    <MainLayout :wide="layout?.width === 'wide'" :paper="Boolean(layout)">
       <template #toolbar><div id="sheet-toolbar"></div></template>
       <header class="sheet-header flex flex-wrap items-baseline justify-between gap-2 border-b pb-4">
         <h1 class="text-2xl font-bold">{{ title }}</h1>

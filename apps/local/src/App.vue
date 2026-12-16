@@ -2,13 +2,13 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { QBtn, QInput, QTable, type QTableColumn } from 'quasar'
-import { createValidator, type Blueprint, type Sheet } from '@general-trpg-sheets/sheet-kit'
-import { ensureEffectIds } from '@general-trpg-sheets/sheet-kit/systems'
+import { createValidator, type Blueprint, type Sheet, type SheetData } from '@general-trpg-sheets/sheet-kit'
+import { initializeEffects, initializeInventory, initializeLoisSlots } from '@general-trpg-sheets/sheet-kit/systems'
 import { catalog } from './catalog'
 import { browserSheetRepository, listBrowserSheets } from './browserSheetRepository'
 import { checkSheet } from './sheetFile'
 import SheetEditor from './SheetEditor.vue'
-import MainLayout from './MainLayout.vue'
+import CatalogLayout from './CatalogLayout.vue'
 import SheetLayout from './SheetLayout.vue'
 
 const route = useRoute()
@@ -50,11 +50,11 @@ const heading = computed(() => {
 })
 const systemsColumns: QTableColumn[] = [
   { name: 'name', label: 'システム', field: 'name', align: 'left', sortable: true },
-  { name: 'count', label: 'シート数', field: 'count', align: 'right', sortable: true },
+  { name: 'count', label: 'シート数', field: 'count', align: 'left', style: 'text-align: right', sortable: true },
 ]
 const sheetsColumns: QTableColumn[] = [
   { name: 'name', label: 'シート名', field: 'name', align: 'left', sortable: true },
-  { name: 'edit', label: '操作', field: 'id', align: 'right' },
+  { name: 'edit', label: '操作', field: 'id', align: 'left' },
 ]
 
 watch(() => route.path, async () => {
@@ -74,7 +74,11 @@ watch(() => route.path, async () => {
       if (request !== loadId) return
       if (stored) draft.value = checkSheet(stored, validators)
       else if (sample) draft.value = { systemId: blueprint.id, blueprintVersion: blueprint.version, data: structuredClone(blueprint.initialData) }
-      if (edit && draft.value && blueprint.id === 'dx3rd') ensureEffectIds(draft.value.data)
+      if (draft.value && blueprint.id === 'dx3rd') {
+        initializeEffects(draft.value.data, { includeConcentrate: !stored })
+        initializeInventory(draft.value.data)
+        initializeLoisSlots(draft.value.data, { fillSlots: edit })
+      }
     } catch {
       if (request === loadId) error.value = '保存したシートを読み込めませんでした。'
     }
@@ -90,10 +94,15 @@ watch(() => route.path, async () => {
 }, { immediate: true })
 
 function newSheet(blueprint: Blueprint): Sheet {
-  const data = Object.fromEntries(Object.entries(blueprint.initialData).map(([key, value]) => [
+  const data: SheetData = Object.fromEntries(Object.entries(blueprint.initialData).map(([key, value]) => [
     key, Array.isArray(value) ? [] : typeof value === 'string' ? '' : typeof value === 'number' ? 0 : value,
   ]))
   data.name = '新規シート'
+  if (blueprint.id === 'dx3rd') {
+    initializeEffects(data, { includeConcentrate: true })
+    initializeInventory(data)
+    initializeLoisSlots(data)
+  }
   return checkSheet({ systemId: blueprint.id, blueprintVersion: blueprint.version, data }, validators)
 }
 
@@ -116,14 +125,13 @@ async function createSheet() {
 
 <template>
   <SheetLayout v-if="sheetRoute && system && draft" :key="route.path"
-    :title="heading" :system-id="system.system.id" :layout="system.layout">
+    :title="heading" :layout="system.layout">
     <SheetEditor :blueprint="system.system" :sheet="draft" :sheet-id="sheetId" :editing="editing" />
   </SheetLayout>
 
-  <MainLayout v-else :navigation="route.name !== 'index'" :system-id="system?.system.id">
+  <CatalogLayout v-else :systems="systemsList">
     <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 pb-3">
       <div>
-        <RouterLink v-if="route.name === 'system'" :to="{ name: 'index' }" class="text-sm underline">システム一覧</RouterLink>
         <h1 class="text-2xl font-bold">{{ heading }}</h1>
       </div>
       <QBtn v-if="route.name === 'system' && system" dense outline no-caps label="＋ 新規シート"
@@ -154,5 +162,5 @@ async function createSheet() {
 
     <p v-else-if="loading" role="status" class="text-sm text-slate-600">読み込み中…</p>
     <p v-else-if="!error" class="text-sm text-slate-600">指定されたシステムまたはシートが見つかりません。</p>
-  </MainLayout>
+  </CatalogLayout>
 </template>

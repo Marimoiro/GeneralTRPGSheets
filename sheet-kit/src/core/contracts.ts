@@ -1,9 +1,11 @@
 export type Cell = string | number | null
 export type TableRow = Record<string, Cell>
+type TableRowSurface = 'highlight' | 'inactive' | 'accent'
 export interface SheetTableColumn {
   key: string
   label: string
   align?: 'start' | 'center' | 'end'
+  fill?: boolean
 }
 export interface SheetTableRow {
   id: string
@@ -13,6 +15,8 @@ export interface SheetTableRow {
   hasDetail?: boolean
   emphasized?: boolean
   emphasizedCells?: readonly string[]
+  surface?: TableRowSurface
+  pinned?: boolean
 }
 export interface SheetTableGroup {
   id: string
@@ -36,9 +40,13 @@ export interface AssetRepository {
 export type Input = 'text' | 'number' | 'textarea'
 export interface Column extends SheetTableColumn {
   width?: string
-  input: Exclude<Input, 'textarea'>
+  input: Input
+  defaultValue?: Cell
   suggestions?: readonly string[]
+  selectOptions?: readonly string[]
   statusAccentValues?: readonly string[]
+  emphasizeWhen?: { key: string; value: Cell }
+  enabledWhen?: { key: string; values: readonly Cell[] }
 }
 export interface ParameterField {
   optionColors?: readonly ('green' | 'red')[]
@@ -65,7 +73,11 @@ export interface TableView {
   columns: readonly Column[]
   presentation?: 'sheet'
   embedded?: boolean
+  striped?: boolean
   rowActionMenu?: boolean
+  rowLabelKey?: string
+  pinnedRowKey?: string
+  rowSurface?: { key: string; values: Readonly<Record<string, TableRowSurface>> }
   groupKey?: string
   detailKey?: string
   detailLabel?: string
@@ -86,6 +98,7 @@ export type ViewNode =
   | { type: 'row' | 'col' | 'layout'; children: readonly ViewNode[] }
   | { type: 'profile'; title: string; children: readonly ViewNode[] }
   | { type: 'field'; key: string; label: string; input: Input }
+  | { type: 'noteSections'; key: string }
   | { type: 'parameters'; title?: string; presentation?: 'form'; fields: readonly ParameterField[] }
   | { type: 'fieldRow'; label: string; labelValueKey?: string; selection?: Omit<ParameterField, 'colSpan'>; fields: readonly ParameterField[]; summary?: boolean; exclusive?: boolean }
   | { type: 'fieldRowHeader'; columns: readonly { label: string; colSpan: number }[] }

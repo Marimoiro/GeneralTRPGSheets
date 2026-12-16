@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
 import { SheetView, createValidator, type Blueprint, type Sheet, type SheetData } from '@general-trpg-sheets/sheet-kit'
-import { ensureEffectIds, updateDx3rdSheetData, withDx3rdSheetData } from '@general-trpg-sheets/sheet-kit/systems'
+import { initializeEffects, initializeInventory, initializeLoisSlots, updateDx3rdSheetData, withDx3rdSheetData } from '@general-trpg-sheets/sheet-kit/systems'
 import { browserSheetRepository } from './browserSheetRepository'
 import { checkSheet, maxSheetFileBytes, parseSheetFile, serializeSheetFile } from './sheetFile'
 
@@ -64,7 +64,11 @@ async function importJSON(event: Event) {
     if (serializeSheetFile(props.sheet) !== serializeSheetFile(incoming) &&
         !window.confirm('このシートを JSON の内容で置き換えますか？ 保存済みの内容は変わりません。')) return
     props.sheet.data = incoming.data
-    if (props.blueprint.id === 'dx3rd') ensureEffectIds(props.sheet.data)
+    if (props.blueprint.id === 'dx3rd') {
+      initializeEffects(props.sheet.data)
+      initializeInventory(props.sheet.data)
+      initializeLoisSlots(props.sheet.data)
+    }
     status.value = 'JSON を読み込みました。残すには「保存」を押してください。'
   } catch (cause) {
     status.value = cause instanceof Error ? cause.message : 'ファイルを読み込めませんでした。'

@@ -68,7 +68,7 @@ properties:
       type: object
       additionalProperties: false
       required: [name, level, timing, skill, target, range, cost, restriction, detail]
-      properties: { name: *text, level: *count, timing: *text, skill: *text, target: *text, range: *text, cost: *text, difficulty: *text, restriction: *text, detail: *text, critical: { anyOf: [{ type: integer }, *text, { type: "null" }] }, attackEffect: *text, checkEffect: *text, usageLimit: *text, effectId: *text }
+      properties: { name: *text, level: *count, timing: *text, skill: *text, target: *text, range: *text, cost: *text, difficulty: *text, restriction: *text, detail: *text, critical: { anyOf: [{ type: integer }, *text, { type: "null" }] }, attackEffect: *text, checkEffect: *text, usageLimit: *text, effectId: *text, fixedEffect: { enum: [warding, resurrect] } }
   combos:
     type: array
     items:
@@ -82,7 +82,8 @@ properties:
       type: object
       additionalProperties: false
       required: [name, positive, negative, state, detail]
-      properties: { name: *text, positive: *text, negative: *text, state: *text, detail: *text }
+      properties: { name: *text, positive: *text, negative: *text, state: *text, detail: *text, primaryEmotion: { enum: ["", P, N] } }
+  loisSlotsInitialized: { const: 1 }
   equipment:
     type: array
     items:
@@ -90,4 +91,39 @@ properties:
       additionalProperties: false
       required: [name, kind, stock, detail]
       properties: { name: *text, kind: *text, stock: *count, detail: *text }
+  weapons:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, kind, stock, detail]
+      properties: { name: &itemText { type: string }, kind: *itemText, stock: *count, detail: *itemText, experience: *count, skill: *itemText, accuracy: *itemText, attack: *itemText, guard: *itemText, range: *itemText }
+  armor:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, kind, stock, detail]
+      properties: { name: *itemText, kind: *itemText, stock: *count, detail: *itemText, experience: *count, initiative: *itemText, dodge: *itemText, armor: *itemText }
+  vehicles:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, kind, stock, detail]
+      properties: { name: *itemText, kind: *itemText, stock: *count, detail: *itemText, experience: *count, skill: *itemText, initiative: *itemText, attack: *itemText, armor: *itemText, dash: *itemText }
+  items:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, kind, stock, detail]
+      properties: { name: *itemText, kind: *itemText, stock: *count, detail: *itemText, experience: *count, skill: *itemText }
   notes: *text
+  noteSections:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [title, text]
+      properties: { title: *text, text: *text }

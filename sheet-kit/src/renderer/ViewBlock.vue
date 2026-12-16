@@ -6,6 +6,7 @@ import Parameter from '../ui/Parameter.vue'
 import ParameterBox from '../ui/ParameterBox.vue'
 import ParameterLayout from '../ui/ParameterLayout.vue'
 import Section from '../ui/Section.vue'
+import ViewNoteSections from './ViewNoteSections.vue'
 import ViewProfile from './ViewProfile.vue'
 import ViewSkillGrid from './ViewSkillGrid.vue'
 import ViewTable from './ViewTable.vue'
@@ -96,7 +97,7 @@ function remove(index: number) {
     <ViewBlock v-for="(child, index) in node.children" :key="index" :node="child" :data="data"
       :readonly="readonly" @change="(key, next) => emit('change', key, next)" />
   </div>
-  <div v-else-if="node.type === 'fieldRowHeader'" aria-hidden="true" class="field-row text-xs text-[var(--sheet-muted,#475569)]">
+  <div v-else-if="node.type === 'fieldRowHeader'" aria-hidden="true" class="field-row field-row-header text-xs text-[var(--sheet-muted,#475569)]">
     <div class="field-row-columns col-start-2">
       <span v-for="(column, index) in node.columns" :key="index" :style="{ gridColumn: `span ${column.colSpan}` }">
         {{ column.label }}
@@ -161,6 +162,8 @@ function remove(index: number) {
     :node="node" :data="data" :rows="rows" :readonly="readonly" @change="emit('change', node.key, $event)" />
   <ViewSkillGrid v-else-if="node.type === 'skillGrid'" :node="node" :data="data" :rows="rows"
     :readonly="readonly" @change="emit('change', node.key, $event)" />
+  <ViewNoteSections v-else-if="node.type === 'noteSections'" :rows="rows" :readonly="readonly"
+    @change="emit('change', node.key, $event)" />
   <div v-else-if="node.type === 'table'" class="grid min-w-0 gap-2">
     <div class="flex items-center justify-between gap-2">
       <h3 class="font-semibold">{{ node.label }}</h3>
@@ -169,7 +172,7 @@ function remove(index: number) {
     <p v-if="!rows.length" class="text-sm text-slate-600">項目なし</p>
     <div v-else class="overflow-x-auto">
       <table class="w-full text-left">
-        <thead><tr class="border-b border-slate-200"><th v-for="column in node.columns" :key="column.key" class="p-2">{{ column.label }}</th><th v-if="!readonly" class="sr-only">操作</th></tr></thead>
+        <thead><tr class="border-b border-slate-200"><th v-for="column in node.columns" :key="column.key" class="p-2 text-left">{{ column.label }}</th><th v-if="!readonly" class="sr-only">操作</th></tr></thead>
         <tbody>
           <tr v-for="(row, index) in rows" :key="index" class="border-b border-slate-100">
             <td v-for="column in node.columns" :key="column.key" class="min-w-24 p-1">
@@ -277,6 +280,7 @@ function remove(index: number) {
 }
 
 .field-rows-four .field-row-columns > * { text-align: center; }
+.field-row-header .field-row-columns > * { text-align: start; }
 .field-rows-four .field-row-input { text-align: center; padding-inline: 0; }
 .field-rows-four > .field-row + .field-row-summary { border-top: 2px solid var(--field-rule); }
 

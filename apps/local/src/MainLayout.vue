@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import SideMenu from './SideMenu.vue'
-
 defineProps<{
-  navigation?: boolean
-  systemId?: string
   wide?: boolean
   paper?: boolean
 }>()
@@ -18,9 +14,8 @@ defineProps<{
   <div class="mx-auto grid gap-5 p-4 sm:p-8"
     :class="[
       wide ? 'max-w-6xl' : 'max-w-4xl',
-      { 'sheet-paper-edge bg-[var(--paper)]': paper, 'xl:grid-cols-[8rem_minmax(0,1fr)]': navigation },
+      { 'sheet-paper-edge bg-[var(--paper)]': paper },
     ]">
-    <SideMenu v-if="navigation" :system-id="systemId" />
     <main class="grid min-w-0 gap-5">
       <slot />
     </main>

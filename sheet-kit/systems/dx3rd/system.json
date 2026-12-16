@@ -67,8 +67,13 @@
       { "name": "篠宮 葵", "positive": "信頼", "negative": "不安", "state": "Sロイス", "detail": "旧駅舎の探索に付き合ってくれる同級生。" },
       { "name": "旧市街", "positive": "懐旧", "negative": "悔悟", "state": "ロイス", "detail": "兄とよく歩いた川沿いの通りがある。" }
     ],
-    "equipment": [
-      { "name": "防護コート", "kind": "防具", "stock": 2, "detail": "袖口を補修して使い続けている。" },
+    "equipment": [],
+    "weapons": [],
+    "armor": [
+      { "name": "防護コート", "kind": "防具", "stock": 2, "detail": "袖口を補修して使い続けている。" }
+    ],
+    "vehicles": [],
+    "items": [
       { "name": "携帯録音機", "kind": "一般", "stock": 0, "detail": "兄が残した古い録音を再生できる。" }
     ],
     "notes": "旧駅舎の鍵を預かっている元職員に話を聞く。"

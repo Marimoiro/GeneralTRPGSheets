@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useId } from 'vue'
 import type { Cell, SheetTableColumn, SheetTableGroup, SheetTableRow } from '../core/contracts'
+import SheetButton from './SheetButton.vue'
 
 const props = withDefaults(defineProps<{
   title: string
   embedded?: boolean
+  striped?: boolean
   /** 表示順に並べた列定義。key でセルの値を参照します。 */
   columns: readonly SheetTableColumn[]
   /** 行のまとまり。label を付けたグループには見出しが出ます。 */
@@ -19,6 +21,7 @@ const props = withDefaults(defineProps<{
   rowActions?: boolean
   addLabel?: string
   rowActionMenu?: boolean
+  rowLabelKey?: string
 }>(), { collapsibleDetails: true })
 
 const emit = defineEmits<{
@@ -37,8 +40,9 @@ const slots = defineSlots<{
   cell?(props: { row: SheetTableRow; column: SheetTableColumn; value: Cell }): unknown
   /** 開閉用のセル内に表示する内容。既定はそのセルの値です。 */
   'detail-trigger'?(props: { row: SheetTableRow; column: SheetTableColumn; value: Cell; expanded: boolean }): unknown
-  /** 詳細行の内容。省略時は行の detail を表示します。 */
+  /** 追加ボタンの隣に並べる操作。 */
   'add-actions'?(): unknown
+  /** 詳細行の内容。省略時は行の detail を表示します。 */
   detail?(props: { row: SheetTableRow; group: SheetTableGroup }): unknown
 }>()
 
@@ -84,8 +88,8 @@ function startDrag(event: DragEvent, groupId: string, row: SheetTableRow) {
   dragged.value = { groupId, rowId: row.id }
 }
 
-function trackDrop(event: DragEvent, groupId: string, rowId: string, detail = false) {
-  if (dragged.value?.groupId !== groupId || dragged.value.rowId === rowId) {
+function trackDrop(event: DragEvent, groupId: string, row: SheetTableRow, detail = false) {
+  if (row.pinned || dragged.value?.groupId !== groupId || dragged.value.rowId === row.id) {
     dropTarget.value = undefined
     return
   }
@@ -97,7 +101,7 @@ function trackDrop(event: DragEvent, groupId: string, rowId: string, detail = fa
   const bounds = mainRow?.getBoundingClientRect() ?? target.getBoundingClientRect()
   const detailBounds = detailRow?.matches('.sheet-table__detail') ? detailRow.getBoundingClientRect() : undefined
   const bottom = detailBounds?.height ? detailBounds.bottom : bounds.bottom
-  dropTarget.value = { rowId, position: event.clientY < (bounds.top + bottom) / 2 ? 'before' : 'after' }
+  dropTarget.value = { rowId: row.id, position: event.clientY < (bounds.top + bottom) / 2 ? 'before' : 'after' }
 }
 
 function clearDropOnLeave(event: DragEvent) {
@@ -106,17 +110,17 @@ function clearDropOnLeave(event: DragEvent) {
   dropTarget.value = undefined
 }
 
-function finishDrop(event: DragEvent, groupId: string, rowId: string, detail = false) {
-  trackDrop(event, groupId, rowId, detail)
+function finishDrop(event: DragEvent, groupId: string, row: SheetTableRow, detail = false) {
+  trackDrop(event, groupId, row, detail)
   if (dragged.value && dropTarget.value) {
-    emit('moveRow', groupId, dragged.value.rowId, rowId, dropTarget.value.position)
+    emit('moveRow', groupId, dragged.value.rowId, row.id, dropTarget.value.position)
   }
   clearDrag()
 }
 
 function rowLabel(row: SheetTableRow, index: number) {
-  const firstColumn = props.columns[0]
-  const value = firstColumn ? row.cells[firstColumn.key] : null
+  const key = props.rowLabelKey ?? props.columns[0]?.key
+  const value = key ? row.cells[key] : null
   return value === '' || value == null ? `${index + 1}行目` : value
 }
 
@@ -162,7 +166,7 @@ function detailId(groupIndex: number, rowIndex: number) {
           <tr>
             <template v-for="column in displayColumns" :key="column?.key ?? actionColumnKey">
               <th v-if="column" :id="`${tableId}-col-${column.key}`" scope="col"
-                :style="{ textAlign: column.align ?? 'start' }">{{ column.label }}</th>
+                :class="{ 'sheet-table__fill-column': column.fill }">{{ column.label }}</th>
               <th v-else scope="col" :class="{ 'sheet-table__menu-cell': rowActionMenu }">操作</th>
             </template>
           </tr>
@@ -175,15 +179,16 @@ function detailId(groupIndex: number, rowIndex: number) {
           </tr>
           <tr v-if="!group.rows.length"><td :colspan="columnCount">項目なし</td></tr>
           <template v-for="(row, rowIndex) in group.rows" :key="row.id">
-            <tr :class="{
+            <tr :data-surface="row.surface" :class="{
+                'sheet-table__stripe': striped && rowIndex % 2 === 1,
                 'sheet-table__emphasized': row.emphasized,
                 'sheet-table__clickable': collapsibleDetails && !detailColumn && hasDetail(row),
                 'sheet-table__drop-before': dragged?.groupId === group.id && dropTarget?.rowId === row.id && dropTarget.position === 'before',
                 'sheet-table__drop-after': dragged?.groupId === group.id && dropTarget?.rowId === row.id && dropTarget.position === 'after'
                   && !(hasDetail(row) && (!collapsibleDetails || isExpanded(group.id, row.id))),
               }"
-              @dragover="trackDrop($event, group.id, row.id)"
-              @drop="finishDrop($event, group.id, row.id)"
+              @dragover="trackDrop($event, group.id, row)"
+              @drop="finishDrop($event, group.id, row)"
               @click="onRowClick($event, group.id, row)"
               @pointerenter="onRowPointer($event, group.id, row.id, true)"
               @pointerleave="onRowPointer($event, group.id, row.id, false)">
@@ -209,21 +214,22 @@ function detailId(groupIndex: number, rowIndex: number) {
                   </slot>
                 </td>
                 <td v-else :class="{ 'sheet-table__menu-cell': rowActionMenu }">
-                  <button v-if="rowActionMenu" type="button" class="sheet-table__menu-trigger"
+                  <button v-if="rowActionMenu && !row.pinned" type="button" class="sheet-table__menu-trigger"
                     :aria-label="`${rowLabel(row, rowIndex)}の操作`"
                     :popovertarget="`${detailId(groupIndex, rowIndex)}-actions`"
                     :title="group.rows.length > 1 ? 'クリックで操作を開く・ドラッグで並べ替え' : '操作を開く'"
                     :draggable="group.rows.length > 1" @dragstart="startDrag($event, group.id, row)"
                     @dragend="clearDrag">⋯</button>
-                  <div class="sheet-table__actions" :class="{ 'sheet-table__menu': rowActionMenu }"
+                  <span v-if="row.pinned" class="sheet-table__pinned">固定</span>
+                  <div v-else class="sheet-table__actions" :class="{ 'sheet-table__menu': rowActionMenu }"
                     :id="rowActionMenu ? `${detailId(groupIndex, rowIndex)}-actions` : undefined"
                     :popover="rowActionMenu ? 'auto' : undefined" @click.capture="closeRowActions">
                     <span v-if="!rowActionMenu && group.rows.length > 1" class="sheet-table__handle" draggable="true"
                       title="ドラッグして並べ替え" aria-hidden="true"
                       @dragstart="startDrag($event, group.id, row)" @dragend="clearDrag">⠿</span>
-                    <button type="button" :disabled="rowIndex === 0" :aria-label="`${rowLabel(row, rowIndex)}を上へ`"
+                    <button type="button" :disabled="rowIndex === 0 || group.rows[rowIndex - 1].pinned" :aria-label="`${rowLabel(row, rowIndex)}を上へ`"
                       @click="emit('moveRow', group.id, row.id, group.rows[rowIndex - 1].id, 'before')">上へ</button>
-                    <button type="button" :disabled="rowIndex === group.rows.length - 1" :aria-label="`${rowLabel(row, rowIndex)}を下へ`"
+                    <button type="button" :disabled="rowIndex === group.rows.length - 1 || group.rows[rowIndex + 1].pinned" :aria-label="`${rowLabel(row, rowIndex)}を下へ`"
                       @click="emit('moveRow', group.id, row.id, group.rows[rowIndex + 1].id, 'after')">下へ</button>
                     <button type="button" :aria-label="`${rowLabel(row, rowIndex)}を削除`"
                       @click="emit('removeRow', group.id, row.id)">削除</button>
@@ -233,15 +239,20 @@ function detailId(groupIndex: number, rowIndex: number) {
             </tr>
             <tr v-if="hasDetail(row)" v-show="!collapsibleDetails || isExpanded(group.id, row.id)"
               :id="detailId(groupIndex, rowIndex)" class="sheet-table__detail"
-              :class="{ 'sheet-table__drop-after': dragged?.groupId === group.id && dropTarget?.rowId === row.id && dropTarget.position === 'after' }"
-              @dragover="trackDrop($event, group.id, row.id, true)"
-              @drop="finishDrop($event, group.id, row.id, true)">
+              :class="{
+                'sheet-table__stripe': striped && rowIndex % 2 === 1,
+                'sheet-table__drop-after': dragged?.groupId === group.id && dropTarget?.rowId === row.id && dropTarget.position === 'after',
+              }"
+              @dragover="trackDrop($event, group.id, row, true)"
+              @drop="finishDrop($event, group.id, row, true)">
               <td :colspan="columnCount"><slot name="detail" :row="row" :group="group">{{ row.detail }}</slot></td>
             </tr>
           </template>
           <tr v-if="rowActions" @dragover="dropTarget = undefined"><td :colspan="columnCount">
-            <button type="button" class="sheet-table__add" @click="emit('addRow', group.id)">{{ addLabel ?? '行を追加' }}</button>
-            <slot name="add-actions" />
+            <div class="sheet-table__add-buttons">
+              <SheetButton :label="addLabel ?? '行を追加'" @click="emit('addRow', group.id)" />
+              <slot name="add-actions" />
+            </div>
           </td></tr>
         </tbody>
       </table>
@@ -259,7 +270,7 @@ function detailId(groupIndex: number, rowIndex: number) {
   font: 0.8125rem/1.4 system-ui, sans-serif;
 }
 
-.sheet-table--embedded { border-block: 0; border-radius: 0; background: transparent; }
+.sheet-table--embedded { border-block-start: 0; border-radius: 0; background: transparent; }
 
 .sheet-table h3:not(.sr-only) {
   margin: 0;
@@ -280,14 +291,20 @@ function detailId(groupIndex: number, rowIndex: number) {
 }
 .sheet-table tr > :last-child { border-inline-end: 0; }
 .sheet-table thead { background: var(--sheet-label, #f6f0eb); }
-.sheet-table thead th { white-space: nowrap; }
+.sheet-table thead th { text-align: start; white-space: nowrap; }
+.sheet-table__fill-column { width: 100%; }
 .sheet-table__group th { background: var(--sheet-heading, #eee6e3); text-align: start; }
 .sheet-table__detail td { color: var(--sheet-muted, #635651); white-space: pre-wrap; overflow-wrap: anywhere; }
+.sheet-table__stripe { background: var(--sheet-label, #f6f0eb); }
 .sheet-table__emphasized { background: var(--sheet-label, #f6f0eb); font-weight: 650; }
+.sheet-table tr[data-surface="highlight"] { background: var(--highlight-surface, #ddf4e7); }
+.sheet-table tr[data-surface="inactive"] { background: var(--inactive-surface, #e7e8ed); }
+.sheet-table tr[data-surface="accent"] { background: var(--accent-surface, #ebe5f6); }
 .sheet-table__drop-before { box-shadow: inset 0 2px var(--sheet-focus, #86566a); }
 .sheet-table__drop-after { box-shadow: inset 0 -2px var(--sheet-focus, #86566a); }
 .sheet-table__actions { display: flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
-.sheet-table__actions button, .sheet-table__add {
+.sheet-table__add-buttons { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.sheet-table__actions button {
   border: 1px solid var(--sheet-column-divider, #95857c);
   border-radius: 0.25rem;
   padding: 0.125rem 0.25rem;
@@ -296,6 +313,7 @@ function detailId(groupIndex: number, rowIndex: number) {
   font: inherit;
 }
 .sheet-table__menu-cell { width: 1%; text-align: center; white-space: nowrap; }
+.sheet-table__pinned { color: var(--sheet-muted, #635651); font-size: 0.75rem; }
 .sheet-table__menu-trigger {
   min-width: 1.75rem;
   min-height: 1.5rem;
@@ -325,7 +343,7 @@ function detailId(groupIndex: number, rowIndex: number) {
 .sheet-table__menu:popover-open { display: grid; gap: 0.125rem; }
 .sheet-table__menu button { border: 0; padding: 0.25rem 0.75rem; text-align: start; }
 .sheet-table__actions button:disabled { opacity: 0.5; }
-.sheet-table__actions button:focus-visible, .sheet-table__add:focus-visible {
+.sheet-table__actions button:focus-visible {
   outline: 2px solid var(--sheet-focus, #86566a);
   outline-offset: 1px;
 }

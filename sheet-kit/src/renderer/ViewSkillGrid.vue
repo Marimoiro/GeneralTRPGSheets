@@ -221,7 +221,7 @@ function displayLevel(row: TableRow) {
   min-height: 1.125rem;
   padding-block: 0;
   color: var(--sheet-muted, #475569);
-  text-align: center;
+  text-align: start;
   font-size: 0.6875rem;
   white-space: nowrap;
 }

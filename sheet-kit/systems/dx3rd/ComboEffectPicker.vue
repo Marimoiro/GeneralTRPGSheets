@@ -8,10 +8,7 @@ const props = defineProps<{ effects: readonly TableRow[] }>()
 const emit = defineEmits<{ create: [combination: string] }>()
 const dialog = useTemplateRef<InstanceType<typeof ConfirmDialog>>('dialog')
 const selected = ref<string[]>([])
-const choices = computed(() => props.effects.filter(effect =>
-  typeof effect.effectId === 'string' && formatCombination([effect]),
-))
-const combination = computed(() => formatCombination(choices.value.filter(effect =>
+const combination = computed(() => formatCombination(props.effects.filter(effect =>
   typeof effect.effectId === 'string' && selected.value.includes(effect.effectId),
 )))
 
@@ -27,7 +24,7 @@ defineExpose({ open })
   <ConfirmDialog ref="dialog" title="組み合わせるエフェクトを選択" confirm-label="コンボを作成"
     neutral :confirm-disabled="!combination" @confirm="emit('create', combination)">
     <div class="effect-picker">
-      <label v-for="effect in choices" :key="String(effect.effectId)">
+      <label v-for="effect in effects" :key="String(effect.effectId)">
         <input v-model="selected" type="checkbox" :value="effect.effectId" />
         {{ effect.name }}（Lv {{ effect.level ?? 0 }}）
       </label>

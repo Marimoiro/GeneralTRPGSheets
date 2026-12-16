@@ -188,19 +188,22 @@
       key: effects
       addLabel: エフェクトを追加
       label: エフェクト
+      embedded: true
+      striped: true
       presentation: sheet
       rowActionMenu: true
+      pinnedRowKey: fixedEffect
       detailKey: detail
       detailInput: autogrow
       columns:
-        - { key: name, label: 名称, input: text }
-        - { key: level, label: Lv, input: number, align: end }
-        - { key: timing, label: タイミング, input: text, suggestions: &timings [オート, マイナー, メジャー, メジャー／リア, リアクション, セットアップ, イニシアチブ, クリンナップ, 常時, 効果参照] }
-        - { key: skill, label: 技能, input: text, suggestions: [―, シンドローム, 〈白兵〉, 〈射撃〉, 〈RC〉, 〈交渉〉, 〈白兵〉〈射撃〉, 〈白兵〉〈RC〉, 〈回避〉, 〈知覚〉, 〈意志〉, 〈調達〉, 〖肉体〗, 〖感覚〗, 〖精神〗, 〖社会〗, 〈運転:〉, 〈芸術:〉, 〈知識:〉, 〈情報:〉, 効果参照] }
-        - { key: difficulty, label: 難易度, input: text, suggestions: &difficulties [―, 自動成功, 対決, 効果参照] }
-        - { key: target, label: 対象, input: text, suggestions: &targets [―, 自身, 単体, 3体, "[LV+1]体", 範囲, 範囲（選択）, シーン, シーン（選択）, 効果参照] }
-        - { key: range, label: 射程, input: text, suggestions: &ranges [―, 至近, 武器, 視界, 効果参照] }
-        - { key: cost, label: 侵蝕値, input: text }
+        - { key: name, label: 名称, input: text, width: 'calc(12ic + 0.5rem + 2px)', fill: true }
+        - { key: level, label: Lv, input: number, align: end, width: 3rem }
+        - { key: timing, label: タイミング, input: text, width: 7.25rem, suggestions: &timings [オート, マイナー, メジャー, メジャー／リア, リアクション, セットアップ, イニシアチブ, クリンナップ, 常時, 効果参照] }
+        - { key: skill, label: 技能, input: text, width: 7rem, suggestions: [―, シンドローム, 〈白兵〉, 〈射撃〉, 〈RC〉, 〈交渉〉, 〈白兵〉〈射撃〉, 〈白兵〉〈RC〉, 〈回避〉, 〈知覚〉, 〈意志〉, 〈調達〉, 〖肉体〗, 〖感覚〗, 〖精神〗, 〖社会〗, 〈運転:〉, 〈芸術:〉, 〈知識:〉, 〈情報:〉, 効果参照] }
+        - { key: difficulty, label: 難易度, input: text, width: 5.5rem, suggestions: &difficulties [―, 自動成功, 対決, 効果参照] }
+        - { key: target, label: 対象, input: text, width: 6.5rem, suggestions: &targets [―, 自身, 単体, 3体, "[LV+1]体", 範囲, 範囲（選択）, シーン, シーン（選択）, 効果参照] }
+        - { key: range, label: 射程, input: text, width: 5.5rem, suggestions: &ranges [―, 至近, 武器, 視界, 効果参照] }
+        - { key: cost, label: 侵蝕値, input: text, width: 4.5rem }
         - { key: restriction, label: 制限, input: text, width: &effectLimitWidth 8.5rem, suggestions: [―, ピュア, "80%", "100%", "120%", Dロイス, リミット, RB, 従者専用] }
       detailColumns:
         - { key: critical, label: クリティカル, input: text }
@@ -238,42 +241,96 @@
         - { key: critical, label: C値, input: text, align: end }
         - { key: attack, label: 攻撃力/効果値/回復, input: text, align: end }
 - type: section
-  title: ロイス・装備
+  title: ロイス
   collapsible: true
   density: compact
   children:
     - type: table
       key: lois
       label: ロイス
+      embedded: true
       presentation: sheet
-      detailKey: detail
+      rowActionMenu: true
+      rowLabelKey: name
+      rowSurface: { key: state, values: { Sロイス: highlight, タイタス: inactive, Dロイス: accent } }
       columns:
-        - { key: name, label: 対象, input: text }
-        - { key: positive, label: ポジティブ, input: text }
-        - { key: negative, label: ネガティブ, input: text }
-        - { key: state, label: 状態, input: text, suggestions: [ロイス, Sロイス, Dロイス, タイタス], statusAccentValues: [Sロイス, Dロイス, タイタス] }
-    - type: table
-      key: equipment
-      label: 装備
-      presentation: sheet
-      detailKey: detail
-      columns:
-        - { key: name, label: 名称, input: text }
-        - { key: kind, label: 種別, input: text, suggestions: [武器, 防具, 一般] }
-        - { key: stock, label: 常備化, input: number, align: end }
+        - { key: state, label: 状態, input: text, defaultValue: ロイス, width: 5.625rem, suggestions: [ロイス, Sロイス, Dロイス, タイタス] }
+        - { key: name, label: 対象, input: text, width: 'calc(8ic + 0.5rem + 2px)' }
+        - { key: primaryEmotion, label: P/N, input: text, selectOptions: [P, N], enabledWhen: { key: state, values: [ロイス, Sロイス] }, align: center, width: 3rem }
+        - { key: positive, label: ポジティブ, input: text, width: 'calc(4ic + 0.5rem + 2px)', emphasizeWhen: { key: primaryEmotion, value: P } }
+        - { key: negative, label: ネガティブ, input: text, width: 'calc(4ic + 0.5rem + 2px)', emphasizeWhen: { key: primaryEmotion, value: N } }
+        - { key: detail, label: 備考, input: textarea, fill: true }
 - type: section
-  title: 人物像とメモ
+  title: 装備・アイテム
   collapsible: true
   density: compact
   children:
+    - type: table
+      key: weapons
+      label: 武器
+      presentation: sheet
+      rowActionMenu: true
+      addLabel: 武器を追加
+      columns:
+        - { key: name, label: 名称, input: text, width: 9rem }
+        - { key: stock, label: 常備化, input: number, align: end, width: 3.5rem }
+        - { key: experience, label: 経験点, input: number, align: end, width: 3.5rem }
+        - { key: kind, label: 種別, input: text, width: 8rem, suggestions: [白兵, 射撃, 白兵／射撃, エンブレム／白兵, エンブレム／射撃, リレーション／白兵, リレーション／射撃] }
+        - { key: skill, label: 技能, input: text, width: 7rem, suggestions: [〈白兵〉, 〈射撃〉, 〈RC〉, 効果参照] }
+        - { key: accuracy, label: 命中, input: text, width: 3.25rem }
+        - { key: attack, label: 攻撃力, input: text, width: 3.75rem }
+        - { key: guard, label: ガード値, input: text, width: 3.75rem }
+        - { key: range, label: 射程, input: text, width: 4rem }
+        - { key: detail, label: 解説, input: textarea, fill: true }
+    - type: table
+      key: armor
+      label: 防具
+      presentation: sheet
+      rowActionMenu: true
+      addLabel: 防具を追加
+      columns:
+        - { key: name, label: 名称, input: text, width: 9rem }
+        - { key: stock, label: 常備化, input: number, align: end, width: 3.5rem }
+        - { key: experience, label: 経験点, input: number, align: end, width: 3.5rem }
+        - { key: kind, label: 種別, input: text, width: 8rem, suggestions: [防具, 防具※, 防具（補助）, エンブレム／防具, エンブレム／防具（補助）, リレーション／防具] }
+        - { key: initiative, label: 行動, input: text, width: 3.25rem }
+        - { key: dodge, label: ドッジ, input: text, width: 3.25rem }
+        - { key: armor, label: 装甲値, input: text, width: 3.75rem }
+        - { key: detail, label: 解説, input: textarea, fill: true }
+    - type: table
+      key: vehicles
+      label: ヴィークル
+      presentation: sheet
+      rowActionMenu: true
+      addLabel: ヴィークルを追加
+      columns:
+        - { key: name, label: 名称, input: text, width: 9rem }
+        - { key: stock, label: 常備化, input: number, align: end, width: 3.5rem }
+        - { key: experience, label: 経験点, input: number, align: end, width: 3.5rem }
+        - { key: kind, label: 種別, input: text, width: 8rem, suggestions: [ヴィークル, エンブレム／ヴィークル] }
+        - { key: skill, label: 技能, input: text, width: 7rem, suggestions: ['〈運転:二輪〉', '〈運転:四輪〉', '〈運転:船舶〉', '〈運転:航空機〉', '〈運転:馬〉', '〈運転:多脚戦車〉', '〈運転:宇宙船〉'] }
+        - { key: initiative, label: 行動, input: text, width: 3.25rem }
+        - { key: attack, label: 攻撃力, input: text, width: 3.75rem }
+        - { key: armor, label: 装甲値, input: text, width: 3.75rem }
+        - { key: dash, label: 全力移動, input: text, width: 4.5rem }
+        - { key: detail, label: 解説, input: textarea, fill: true }
+    - type: table
+      key: items
+      label: 一般アイテム
+      presentation: sheet
+      rowActionMenu: true
+      addLabel: 一般アイテムを追加
+      columns:
+        - { key: name, label: 名称, input: text, width: 9rem }
+        - { key: stock, label: 常備化, input: number, align: end, width: 3.5rem }
+        - { key: experience, label: 経験点, input: number, align: end, width: 3.5rem }
+        - { key: kind, label: 種別, input: text, width: 8rem, suggestions: [コネ, 一般, その他, 使い捨て, エンブレム／コネ, エンブレム／一般, エンブレム／その他, エンブレム／使い捨て, リレーション／コネ, リレーション／一般, リレーション／その他, リレーション／使い捨て] }
+        - { key: skill, label: 技能, input: text, width: 8rem, suggestions: [―, 〈調達〉, '〈知識:〉', '〈情報:〉', '〈情報:UGN〉', '〈情報:FH〉', '〈情報:噂話〉', 解説参照] }
+        - { key: detail, label: 解説, input: textarea, fill: true }
     - type: parameters
-      title: 人物像・ストーリー
-      presentation: form
+      title: 所持品合計
       fields:
-        - { key: personality, label: 人物像, input: textarea, colSpan: 12 }
-        - { key: story, label: ストーリー, input: textarea, colSpan: 12 }
-    - type: parameters
-      title: メモ
-      presentation: form
-      fields:
-        - { key: notes, label: 自由記入, input: textarea, colSpan: 12 }
+        - { key: inventoryStockUsed, label: 常備化ポイント使用, input: number, colSpan: 4, readonly: true }
+        - { key: stock, label: 常備化ポイント上限, input: number, colSpan: 4, readonly: true }
+        - { key: inventoryExperience, label: 経験点, input: number, colSpan: 4, readonly: true }
+- { type: noteSections, key: noteSections }
