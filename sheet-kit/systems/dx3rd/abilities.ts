@@ -30,7 +30,7 @@ export function configureSyndromeFields(nodes: readonly ViewNode[]): ViewNode[] 
   return nodes.map(node => {
     if ('children' in node) return { ...node, children: configureSyndromeFields(node.children) }
     if (node.type === 'fieldRow' && node.selection && !node.selection.readonly) {
-      return { ...node, selection: { ...node.selection, selectOptions: syndromeNames } }
+      return { ...node, selection: { ...node.selection, suggestions: syndromeNames } }
     }
     return node
   })
@@ -53,9 +53,15 @@ export function withSyndromeAbilities(data: SheetData): SheetData {
     : syndromeOne === syndromeTwo ? 'ピュアブリード' : 'クロスブリード'
   const first = syndromeValues(syndromeOne)
   const second = syndromeTwo ? syndromeValues(syndromeTwo) : first
+  const firstCustom = Boolean(syndromeOne && !first)
+  const secondCustom = Boolean(syndromeTwo && !second)
   const values = abilities.flatMap((ability, index) => {
-    const firstValue = first?.[index] ?? null
-    const secondValue = second?.[index] ?? null
+    const originalFirst = data['first' + ability]
+    const originalSecond = data['second' + ability]
+    const firstValue = first?.[index] ?? (firstCustom && typeof originalFirst === 'number' ? originalFirst : null)
+    const secondValue = syndromeTwo
+      ? second?.[index] ?? (secondCustom && typeof originalSecond === 'number' ? originalSecond : null)
+      : firstValue
     const storedTotal = data[ability.toLowerCase()]
     const subtotal = (firstValue ?? 0) + (secondValue ?? 0)
       + numeric(data['works' + ability]) + numeric(data['growth' + ability])
@@ -77,6 +83,8 @@ export function withSyndromeAbilities(data: SheetData): SheetData {
   return {
     ...data,
     breed,
+    firstSyndromeCustom: Number(firstCustom),
+    secondSyndromeCustom: Number(secondCustom),
     syndromeOne,
     syndromeTwo,
     ...Object.fromEntries(values),
@@ -93,6 +101,7 @@ function numeric(value: SheetData[string]) {
 
 export function affectsAbilityTotals(key: string) {
   return key === 'syndromeOne' || key === 'syndromeTwo' || key === 'optionalSyndrome' || additionKeys.includes(key)
+    || /^(first|second)(Body|Sense|Mind|Social)$/.test(key)
 }
 
 export function updateSyndromeSelection(data: SheetData, key: string, value: SheetData[string]) {

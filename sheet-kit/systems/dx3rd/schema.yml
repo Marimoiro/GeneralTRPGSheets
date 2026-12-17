@@ -2,6 +2,7 @@ type: object
 additionalProperties: false
 patternProperties:
   '^(works|creation|growth)(Body|Sense|Mind|Social)$': { type: [integer, 'null'], minimum: 0 }
+  '^(first|second)(Body|Sense|Mind|Social)$': { type: [integer, 'null'], minimum: 0 }
   '^adjust(Body|Sense|Mind|Social)$': { type: [integer, 'null'] }
   '^(maxHp|initiative|combatMove|fullMove|stock|savings)Adjustment$': { type: integer }
 required: [name, codeName, syndromes, age, gender, zodiac, height, weight, bloodType, personality, story, maxHp, stock, savings, initiative, combatMove, fullMove, baseErosion, body, sense, mind, social, skills, effects, combos, lois, equipment, notes]
@@ -46,6 +47,10 @@ properties:
   stock: &signed { type: [integer, 'null'] }
   initiative: *signed
   savings: *signed
+  erosionFixed: &toggle { enum: [0, 1] }
+  fixedErosion: *count
+  mutatedImpulse: *toggle
+  mutatedImpulseEffect: *text
   erosionAdjustment: *signed
   erosionAdjustmentNotes: *text
   combatMove: *count
@@ -83,6 +88,14 @@ properties:
       additionalProperties: false
       required: [name, positive, negative, state, detail]
       properties: { name: *text, positive: *text, negative: *text, state: *text, detail: *text, primaryEmotion: { enum: ["", P, N] } }
+  memories:
+    type: array
+    maxItems: 3
+    items:
+      type: object
+      additionalProperties: false
+      required: [relationship, name, emotion, detail]
+      properties: { relationship: *text, name: *text, emotion: *text, detail: *text }
   loisSlotsInitialized: { const: 1 }
   equipment:
     type: array

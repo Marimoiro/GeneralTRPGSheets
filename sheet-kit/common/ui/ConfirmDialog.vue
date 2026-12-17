@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useId, useTemplateRef } from 'vue'
 
-defineProps<{ title: string; message?: string; confirmLabel: string; confirmDisabled?: boolean; neutral?: boolean }>()
+const props = defineProps<{ title: string; message?: string; confirmLabel: string; confirmDisabled?: boolean; neutral?: boolean; keepOpenOnConfirm?: boolean }>()
 const emit = defineEmits<{ confirm: [] }>()
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const id = useId()
@@ -12,7 +12,14 @@ function open() {
   dialog.value.showModal()
 }
 
-defineExpose({ open })
+function submit(event: SubmitEvent) {
+  if (!props.keepOpenOnConfirm || !(event.submitter instanceof HTMLButtonElement) ||
+      event.submitter.value !== 'confirm') return
+  event.preventDefault()
+  emit('confirm')
+}
+
+defineExpose({ open, close: () => dialog.value?.close() })
 </script>
 
 <template>
@@ -21,7 +28,7 @@ defineExpose({ open })
     <h2 :id="`${id}-title`">{{ title }}</h2>
     <p v-if="message" :id="`${id}-message`">{{ message }}</p>
     <slot />
-    <form method="dialog">
+    <form method="dialog" @submit="submit">
       <button value="cancel" autofocus>キャンセル</button>
       <button value="confirm" :disabled="confirmDisabled" :class="{ 'confirm-action': !neutral }">{{ confirmLabel }}</button>
     </form>

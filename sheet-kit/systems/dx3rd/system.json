@@ -43,6 +43,10 @@
     "combatMove": 11,
     "fullMove": 22,
     "baseErosion": 0,
+    "erosionFixed": 0,
+    "fixedErosion": null,
+    "mutatedImpulse": 0,
+    "mutatedImpulseEffect": "",
     "erosionAdjustment": 0,
     "erosionAdjustmentNotes": "",
     "body": 6,
@@ -67,6 +71,7 @@
       { "name": "篠宮 葵", "positive": "信頼", "negative": "不安", "state": "Sロイス", "detail": "旧駅舎の探索に付き合ってくれる同級生。" },
       { "name": "旧市街", "positive": "懐旧", "negative": "悔悟", "state": "ロイス", "detail": "兄とよく歩いた川沿いの通りがある。" }
     ],
+    "memories": [],
     "equipment": [],
     "weapons": [],
     "armor": [

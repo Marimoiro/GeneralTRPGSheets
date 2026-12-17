@@ -1,0 +1,225 @@
+import type { SheetData, TableRow } from '../../common/core/contracts'
+import { withSyndromeAbilities } from './abilities'
+import { comboConditionBase } from './combo-conditions'
+import { lifePathErosion } from './life-path'
+
+type Source = Record<string, unknown>
+
+const abilities = ['Body', 'Sense', 'Mind', 'Social'] as const
+const fixedSkills = [
+  ['Melee', '肉体', '白兵'], ['Dodge', '肉体', '回避'],
+  ['Ranged', '感覚', '射撃'], ['Percept', '感覚', '知覚'],
+  ['RC', '精神', 'ＲＣ'], ['Will', '精神', '意志'],
+  ['Negotiate', '社会', '交渉'], ['Procure', '社会', '調達'],
+] as const
+const additionalSkills = [
+  ['Ride', '肉体', '運転'], ['Art', '感覚', '芸術'], ['Know', '精神', '知識'], ['Info', '社会', '情報'],
+] as const
+const acquisition: Record<string, string> = { auto: '自動', dlois: '自動:Dロイス', easy: 'イージー' }
+const abilityNames: Record<string, string> = { body: '肉体', sense: '感覚', mind: '精神', social: '社会' }
+
+function text(value: unknown): string {
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  if (typeof value !== 'string') return ''
+  const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'" }
+  return value.replace(/<br\s*\/?>/gi, '\n').replace(/&(amp|lt|gt|quot|apos|#39);/g, (_, key) => entities[key])
+}
+
+function number(value: unknown): number | null {
+  const source = text(value).trim()
+  if (!source) return null
+  const parsed = Number(source)
+  return Number.isFinite(parsed) && Math.abs(parsed) <= Number.MAX_SAFE_INTEGER ? parsed : null
+}
+
+function integer(value: unknown): number | null {
+  const parsed = number(value)
+  return parsed !== null && Number.isInteger(parsed) ? parsed : null
+}
+
+function count(value: unknown): number | null {
+  const parsed = integer(value)
+  return parsed !== null && parsed >= 0 ? parsed : null
+}
+
+function checked(value: unknown) {
+  return value === true || value === 1 || value === '1' || value === 'on'
+}
+
+function indexed(source: Source, prefix: string) {
+  const pattern = new RegExp('^' + prefix + '([1-9]\\d{0,3})(?:[A-Z]|$)')
+  return [...new Set(Object.keys(source).flatMap(key => {
+    const match = key.match(pattern)
+    return match ? [Number(match[1])] : []
+  }))].sort((a, b) => a - b).map(index => prefix + index)
+}
+
+function readRow(source: Source, prefix: string, fields: Readonly<Record<string, string>>): Record<string, string> {
+  return Object.fromEntries(Object.entries(fields).map(([key, suffix]) => [key, text(source[prefix + suffix])]))
+}
+
+function readSkills(source: Source): TableRow[] {
+  const read = (key: string, modifierKey: string, ability: string, name: string): TableRow => {
+    const modifier = integer(source['skillAdd' + modifierKey]) ?? 0
+    const total = count(source['skillTotal' + key])
+    return { ability, name, level: count(source['skill' + key]) ?? (total === null ? 0 : Math.max(0, total - modifier)), modifier }
+  }
+  const fixed = fixedSkills.map(([key, ability, name]) => read(key, key, ability, name))
+  return fixed.concat(additionalSkills.flatMap(([key, ability, category]) => indexed(source, 'skill' + key).map(prefix => {
+    const name = text(source[prefix + 'Name']).trim()
+    const suffix = prefix.slice(5)
+    return read(suffix, suffix, ability,
+      name && !name.normalize('NFKC').startsWith(category + ':') ? category + '：' + name : name)
+  }).filter(row => row.name || row.level || row.modifier)))
+}
+
+function readEffects(source: Source): TableRow[] {
+  return indexed(source, 'effect').flatMap(prefix => {
+    const fields = readRow(source, prefix, {
+      name: 'Name', timing: 'Timing', skill: 'Skill', difficulty: 'Dfclty', target: 'Target', range: 'Range',
+      cost: 'Encroach', restriction: 'Restrict', detail: 'Note',
+    })
+    if (!fields.name.trim()) return []
+    const type = text(source[prefix + 'Type'])
+    return [{ ...fields, level: count(source[prefix + 'Lv']), experienceAdjustment: integer(source[prefix + 'Exp']) ?? 0,
+      ...(Object.hasOwn(acquisition, type) ? { acquisition: acquisition[type] } : {}) }]
+  })
+}
+
+function addTerm(base: unknown, adjustment: unknown) {
+  const left = text(base).trim()
+  const right = text(adjustment).trim()
+  if (!left || left === '0') return right || left
+  if (!right || right === '0') return left
+  const a = number(left)
+  const b = number(right)
+  return a !== null && b !== null ? String(a + b) : left + (/^[+-]/.test(right) ? '' : '+') + right
+}
+
+function readCombos(source: Source, data: SheetData): TableRow[] {
+  return indexed(source, 'combo').flatMap(prefix => {
+    const fields = readRow(source, prefix, {
+      name: 'Name', combination: 'Combo', timing: 'Timing', skill: 'Skill', difficulty: 'Dfclty', target: 'Target',
+      range: 'Range', cost: 'Encroach', description: 'Note',
+    })
+    if (!fields.name.trim() && !fields.combination.trim()) return []
+
+    const base = checked(source[prefix + 'Manual']) ? {} : comboConditionBase(data, fields.skill)
+    const ability = text(source[prefix + 'Stt'])
+    const dice = Object.hasOwn(abilityNames, ability) && !checked(source[prefix + 'Manual']) ? data[ability] : base.dice
+    const conditions = Array.from({ length: 5 }, (_, index) => {
+      const i = index + 1
+      const read = (key: string) => text(source[prefix + key + i])
+      const condition = read('Condition')
+      const critical = read('Crit')
+      const attack = read('Atk')
+      const diceAdd = read('DiceAdd')
+      const fixedAdd = read('FixedAdd')
+      const diceTotal = read('Dice')
+      const fixedTotal = read('Fixed')
+      const changedTotals = (diceTotal && diceTotal !== (text(dice) || '0'))
+        || (fixedTotal && fixedTotal !== (text(base.modifier) || '0'))
+      if (![condition, critical, attack, diceAdd, fixedAdd, changedTotals].some(Boolean) &&
+        (i > 1 || ![diceTotal, fixedTotal].some(Boolean))) return null
+
+      const diceExpression = diceTotal || addTerm(dice, diceAdd)
+      const bonus = fixedTotal || addTerm(base.modifier, fixedAdd)
+      const dieTerm = diceExpression ? (/^-?\d+$/.test(diceExpression) ? diceExpression : '(' + diceExpression + ')') + 'DX' : ''
+      const check = dieTerm && bonus ? dieTerm + (/^[+-]/.test(bonus) ? '' : '+') + bonus : dieTerm || bonus
+      return { condition, critical, attack, check }
+    }).filter(row => row !== null)
+    const comboId = crypto.randomUUID()
+    const rows = conditions.length ? conditions : [{ condition: '', critical: '', attack: '', check: '' }]
+    return rows.map(row => ({ ...fields, ...row, comboId, dice: '', modifier: '', baseModifiers: 0 }))
+  })
+}
+
+function readLois(source: Source): TableRow[] {
+  return Array.from({ length: 7 }, (_, index) => {
+    const prefix = 'lois' + (index + 1)
+    const fields = readRow(source, prefix, { name: 'Name', positive: 'EmoPosi', negative: 'EmoNega', detail: 'Note' })
+    const relation = text(source[prefix + 'Relation'])
+    const sourceState = text(source[prefix + 'State'])
+    const state = sourceState && sourceState !== 'ロイス' ? sourceState
+      : checked(source[prefix + 'S']) ? 'Sロイス'
+      : /^[DＤ](?:ロイス)?$/u.test(relation) ? 'Dロイス'
+      : /^[EＥ](?:ロイス)?$/u.test(relation) ? 'Eロイス' : 'ロイス'
+    const notes = [relation && !/^[DEＤＥ](?:ロイス)?$/u.test(relation) ? '関係：' + relation : '', fields.detail]
+    return {
+      ...fields, state, detail: notes.filter(Boolean).join('\n'),
+      primaryEmotion: checked(source[prefix + 'EmoPosiCheck']) ? 'P' : checked(source[prefix + 'EmoNegaCheck']) ? 'N' : '',
+    }
+  })
+}
+
+function readItems(source: Source, prefix: string, fields: Readonly<Record<string, string>>): TableRow[] {
+  return indexed(source, prefix).flatMap(key => {
+    const row = readRow(source, key, { name: 'Name', kind: 'Type', detail: 'Note', ...fields })
+    return row.name.trim() ? [{ ...row, stock: count(source[key + 'Stock']), experience: count(source[key + 'Exp']) }] : []
+  })
+}
+
+export function convertYtSheetDx3rd(source: Source): SheetData | undefined {
+  const name = (text(source.characterName) || text(source.name)).trim()
+  const isDx3rd = ['syndrome1', 'sttTotalBody', 'lifepathAwaken', 'baseEncroach'].some(key => Object.hasOwn(source, key))
+  if (!name || !isDx3rd) return
+
+  const data: SheetData = {
+    name, codeName: text(source.aka), nameReading: text(source.characterNameRuby), codeNameReading: text(source.akaRuby),
+    spentExperience: count(source.expSpent) ?? count(source.history0Exp) ?? 0,
+    creationRegulation: source.createType === 'C' ? 'コンストラクション' : 'フルスクラッチ',
+    creationNotes: text(source.history0Note), stage: text(source.stage), works: text(source.works), cover: text(source.cover),
+    age: count(source.age), gender: text(source.gender), zodiac: text(source.sign),
+    height: number(source.height), weight: number(source.weight), bloodType: text(source.blood),
+    syndromeOne: text(source.syndrome1), syndromeTwo: text(source.syndrome2), optionalSyndrome: text(source.syndrome3),
+    syndromes: [text(source.syndrome1), text(source.syndrome2)].filter(Boolean).join(' / '),
+    lifePathOrigin: text(source.lifepathOrigin), lifePathOriginNotes: text(source.lifepathOriginNote),
+    lifePathExperience: text(source.lifepathExperience), lifePathExperienceNotes: text(source.lifepathExperienceNote),
+    lifePathEncounter: text(source.lifepathEncounter), lifePathEncounterNotes: text(source.lifepathEncounterNote),
+    awakening: text(source.lifepathAwaken), awakeningNotes: text(source.lifepathAwakenNote),
+    impulse: text(source.lifepathImpulse), impulseNotes: text(source.lifepathImpulseNote),
+    erosionAdjustment: integer(source.lifepathOtherEncroach) ?? 0,
+    erosionAdjustmentNotes: text(source.lifepathOtherNote),
+    erosionFixed: Number(checked(source.encroachFixed)), fixedErosion: count(source.encroachFixedValue),
+    mutatedImpulse: Number(checked(source.lifepathUrgeCheck)), mutatedImpulseEffect: text(source.lifepathUrgeNote),
+    maxHp: count(source.maxHpTotal), stock: integer(source.stockTotal), savings: integer(source.savingTotal),
+    initiative: integer(source.initiativeTotal), combatMove: count(source.moveTotal), fullMove: count(source.dashTotal),
+    personality: '', story: '', notes: '', equipment: [],
+    skills: readSkills(source), effects: readEffects(source), lois: readLois(source),
+    weapons: readItems(source, 'weapon', { skill: 'Skill', accuracy: 'Acc', attack: 'Atk', guard: 'Guard', range: 'Range' }),
+    armor: readItems(source, 'armor', { initiative: 'Initiative', dodge: 'Dodge', armor: 'Armor' }),
+    vehicles: readItems(source, 'vehicle', { skill: 'Skill', initiative: 'Initiative', attack: 'Atk', armor: 'Armor', dash: 'Dash' }),
+    items: readItems(source, 'item', { skill: 'Skill' }),
+    memories: Array.from({ length: 3 }, (_, index) => readRow(source, 'memory' + (index + 1), {
+      relationship: 'Relation', name: 'Name', emotion: 'Emo', detail: 'Note',
+    })).filter(row => Object.values(row).some(value => value.trim())),
+    noteSections: [{ title: 'メモ', text: text(source.freeNote) }, { title: '履歴', text: text(source.freeHistory) }]
+      .filter(row => row.text.trim()),
+  }
+
+  for (const ability of abilities) {
+    const category = ability.toLowerCase()
+    data['first' + ability] = count(source['sttSyn1' + ability])
+    data['second' + ability] = count(source['sttSyn2' + ability])
+    data['works' + ability] = Number(source.sttWorks === category)
+    data['growth' + ability] = count(source['sttGrow' + ability]) ?? 0
+    const total = count(source['sttTotal' + ability])
+    data[category] = total
+    if (total === null) data['adjust' + ability] = integer(source['sttAdd' + ability]) ?? 0
+  }
+  const normalized = withSyndromeAbilities(data)
+  for (const ability of abilities) {
+    data['adjust' + ability] = normalized['adjust' + ability]
+    data[ability.toLowerCase()] = normalized[ability.toLowerCase()]
+  }
+
+  const sourceErosion = count(source.baseEncroach)
+  if (data.erosionFixed === 1) data.fixedErosion ??= sourceErosion
+  const erosion = lifePathErosion(data)
+  if (data.erosionFixed !== 1 && sourceErosion !== null) {
+    data.erosionAdjustment = (integer(data.erosionAdjustment) ?? 0) + sourceErosion - (integer(erosion.baseErosion) ?? 0)
+  }
+  Object.assign(data, lifePathErosion(data))
+  data.combos = readCombos(source, data)
+  return data
+}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Cell, ParameterField, SheetData, ViewNode } from '../core/contracts'
 import CellInput from '../ui/CellInput.vue'
+import CheckField from '../ui/CheckField.vue'
 import Parameter from '../ui/Parameter.vue'
 import ParameterBox from '../ui/ParameterBox.vue'
 import { readCell, parameterText } from './parameter-value'
@@ -18,7 +19,7 @@ function displayParameter(item: ParameterField) {
 
 function usesFloatingLabel(item: ParameterField) {
   return !props.readonly && props.node.presentation === 'form'
-    && !item.readonly && !item.adjustmentKey
+    && !item.readonly && !item.adjustmentKey && !item.toggle
     && !item.options?.length && !item.selectOptions?.length
 }
 </script>
@@ -28,7 +29,10 @@ function usesFloatingLabel(item: ParameterField) {
     :title="node.title" :presentation="node.presentation">
     <Parameter v-for="item in node.fields" :key="item.key" :title="item.caption ?? item.label" :col-span="item.colSpan"
       :hide-title="usesFloatingLabel(item)">
-      <div v-if="!readonly && item.adjustmentKey" class="parameter-calculation">
+      <CheckField v-if="!readonly && item.toggle" :label="item.label" :show-label="false"
+        :model-value="parameterValue(item.key) === 1" @update:model-value="emit('change', item.key, Number($event))" />
+      <span v-else-if="item.toggle">{{ parameterValue(item.key) === 1 ? 'あり' : 'なし' }}</span>
+      <div v-else-if="!readonly && item.adjustmentKey" class="parameter-calculation">
         <span v-if="item.baseKey" class="calculation-base" :class="{ 'calculation-unavailable': parameterValue(item.baseKey) === null }"
           :aria-label="parameterValue(item.baseKey) === null ? '自動計算できません' : undefined">
           {{ parameterValue(item.baseKey) ?? '×' }}

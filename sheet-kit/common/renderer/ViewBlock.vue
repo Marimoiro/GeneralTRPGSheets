@@ -82,7 +82,7 @@ function remove(index: number) {
     :class="{ 'field-row-summary': node.summary }">
     <div v-if="node.selection && !readonly && !node.selection.readonly" class="ability-selection ability-selection--floating">
       <CellInput compact floating-label :kind="node.selection.input" :label="node.selection.label"
-        :value="parameterValue(node.selection.key)" :select-options="node.selection.selectOptions"
+        :value="parameterValue(node.selection.key)" :select-options="node.selection.selectOptions" :suggestions="node.selection.suggestions"
         @change="emit('change', node.selection.key, $event)" />
     </div>
     <div v-else-if="node.selection" class="ability-selection">
@@ -99,7 +99,7 @@ function remove(index: number) {
           <input type="radio" :name="radioGroup" :aria-label="item.label" :checked="parameterValue(item.key) === 1"
             @change="emit('change', item.key, 1)" />
         </label>
-        <CellInput v-else-if="!readonly && !item.readonly" compact class="field-row-input" :kind="item.input" :label="item.label"
+        <CellInput v-else-if="!readonly && !item.readonly && (!item.editableWhen || parameterValue(item.editableWhen.key) === item.editableWhen.value)" compact class="field-row-input" :kind="item.input" :label="item.label"
           :value="parameterValue(item.key) ?? item.defaultValue ?? null" :options="item.options" :option-colors="item.optionColors" :placeholder="item.placeholder"
           :select-options="item.selectOptions" :floating-label="item.floatingLabel" :caption="item.caption"
           @change="emit('change', item.key, $event ?? item.defaultValue ?? null)" />

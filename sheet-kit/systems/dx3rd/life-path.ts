@@ -33,16 +33,17 @@ export function lifePathErosion(data: SheetData) {
   const awakening = lookup(awakeningValues, data.awakening)
   const impulse = lookup(impulseValues, data.impulse)
   const adjustment = typeof data.erosionAdjustment === 'number' ? data.erosionAdjustment : 0
+  const fixed = data.erosionFixed === 1 && typeof data.fixedErosion === 'number' ? data.fixedErosion : null
   return {
     awakeningErosion: awakening,
     impulseErosion: impulse,
-    baseErosion: Math.max(0, (awakening ?? 0) + (impulse ?? 0) + adjustment),
+    baseErosion: Math.max(0, fixed ?? ((awakening ?? 0) + (impulse ?? 0) + adjustment)),
   }
 }
 
 export function updateLifePathErosion(data: SheetData, changedKey: string) {
   if (changedKey === 'awakening' || changedKey === 'impulse' || changedKey === 'erosionAdjustment'
-    || changedKey === 'erosionAdjustmentNotes') {
+    || changedKey === 'erosionFixed' || changedKey === 'fixedErosion' || changedKey === 'erosionAdjustmentNotes') {
     Object.assign(data, lifePathErosion(data))
   }
 }

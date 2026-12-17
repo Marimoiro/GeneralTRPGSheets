@@ -68,6 +68,9 @@ export interface ParameterField {
   adjustmentKey?: string
   baseKey?: string
   floatingLabel?: boolean
+  toggle?: boolean
+  suggestions?: readonly string[]
+  editableWhen?: { key: string; value: Cell }
 }
 export interface TableView {
   type: 'table'
@@ -87,6 +90,7 @@ export interface TableView {
   detailInput?: 'autogrow'
   effectSourceKey?: string
   addLabel?: string
+  maxRows?: number
   detailColumns?: readonly Column[]
   conditionColumns?: readonly Column[]
 }

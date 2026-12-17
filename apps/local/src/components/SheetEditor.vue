@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { SheetView, createValidator, type Blueprint, type Sheet, type SheetData } from '@general-trpg-sheets/sheet-kit'
 import { initializeEffects, initializeInventory, initializeLoisSlots, resolveDx3rdTable, updateDx3rdSheetData, withDx3rdSheetData } from '@general-trpg-sheets/sheet-kit/systems'
 import { browserSheetRepository } from '../browserSheetRepository'
-import { maxSheetFileBytes, parseSheetFile, serializeSheetFile } from '../sheetFile'
+import { checkSheet, maxSheetFileBytes, parseSheetFile, serializeSheetFile } from '../sheetFile'
+import SheetImportDialog from './SheetImportDialog.vue'
 import SheetToolbar from './SheetToolbar.vue'
 
 const props = defineProps<{
@@ -19,8 +20,8 @@ const viewData = computed(() => props.blueprint.id === 'dx3rd' ? withDx3rdSheetD
 const repository = browserSheetRepository(props.blueprint.id, props.blueprint.version, props.sheetId)
 const status = ref('')
 const busy = ref(false)
-let active = true
-onUnmounted(() => { active = false })
+const importDialog = useTemplateRef<InstanceType<typeof SheetImportDialog>>('importDialog')
+const importError = ref('')
 
 async function save() {
   if (busy.value || problems.value.length) return
@@ -50,26 +51,22 @@ function downloadJSON() {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-async function importJSON(file: File) {
-  if (busy.value) return
-  busy.value = true
+function importJSON(raw: string) {
+  if (!props.editing || busy.value) return
+  importError.value = ''
   try {
-    if (file.size > maxSheetFileBytes) throw new Error('読み込める JSON は 2 MiB までです。')
-    const raw = await file.text()
-    if (!active) return
-    const incoming = parseSheetFile(raw, validators)
-    if (serializeSheetFile(props.sheet) !== serializeSheetFile(incoming) &&
-        !window.confirm('このシートを JSON の内容で置き換えますか？ 保存済みの内容は変わりません。')) return
-    props.sheet.data = incoming.data
+    const incoming = parseSheetFile(raw, validators, props.blueprint)
     if (props.blueprint.id === 'dx3rd') {
-      initializeEffects(props.sheet.data)
-      initializeInventory(props.sheet.data)
-      initializeLoisSlots(props.sheet.data)
+      initializeEffects(incoming.data)
+      initializeInventory(incoming.data)
+      initializeLoisSlots(incoming.data)
     }
+    props.sheet.data = checkSheet(incoming, validators).data
+    importDialog.value?.close()
     status.value = 'JSON を読み込みました。残すには「保存」を押してください。'
   } catch (cause) {
-    status.value = cause instanceof Error ? cause.message : 'ファイルを読み込めませんでした。'
-  } finally { busy.value = false }
+    importError.value = cause instanceof Error ? cause.message : 'ファイルを読み込めませんでした。'
+  }
 }
 
 function update(key: string, value: SheetData[string]) {
@@ -85,7 +82,9 @@ function update(key: string, value: SheetData[string]) {
 <template>
   <SheetToolbar :system-id="blueprint.id" :sheet-id="sheetId" :editing="editing"
     :busy="busy" :invalid="problems.length > 0" :status="status"
-    @save="save" @download="downloadJSON" @upload="importJSON" />
+    @save="save" @download="downloadJSON" @import="importError = ''; importDialog?.open()" />
+  <SheetImportDialog v-if="editing" ref="importDialog" :dx3rd="blueprint.id === 'dx3rd'" :error="importError"
+    @submit="importJSON" @input="importError = ''" />
   <ul v-if="problems.length" class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm" aria-label="スキーマエラー">
     <li v-for="problem in problems" :key="problem">{{ problem }}</li>
   </ul>

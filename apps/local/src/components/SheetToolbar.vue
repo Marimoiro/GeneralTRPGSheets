@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
-
 defineProps<{
   systemId: string
   sheetId: string
@@ -10,15 +8,7 @@ defineProps<{
   status: string
 }>()
 
-const emit = defineEmits<{ save: []; download: []; upload: [file: File] }>()
-const fileInput = useTemplateRef<HTMLInputElement>('fileInput')
-
-function selectFile(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (file) emit('upload', file)
-}
+const emit = defineEmits<{ save: []; download: []; import: [] }>()
 </script>
 
 <template>
@@ -26,8 +16,7 @@ function selectFile(event: Event) {
     <div class="sheet-toolbar" role="group" aria-label="シート操作">
       <button v-if="editing" type="button" :disabled="busy || invalid" @click="emit('save')">保存</button>
       <button type="button" :disabled="busy || invalid" @click="emit('download')">JSON書き出し</button>
-      <button v-if="editing" type="button" :disabled="busy" @click="fileInput?.click()">JSON読み込み</button>
-      <input ref="fileInput" type="file" hidden accept=".json,application/json" @change="selectFile" />
+      <button v-if="editing" type="button" :disabled="busy" @click="emit('import')">JSON読み込み</button>
       <RouterLink class="sheet-route-link"
         :to="{ name: editing ? 'sheet' : 'sheet-edit', params: { systemId, sheetId } }">
         {{ editing ? '閲覧' : '編集' }}

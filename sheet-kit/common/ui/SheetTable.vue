@@ -19,10 +19,11 @@ const props = withDefaults(defineProps<{
   openDetails?: Readonly<Record<string, readonly string[]>>
   /** 行の追加・削除・並べ替えの操作を表示します。 */
   rowActions?: boolean
+  canAdd?: boolean
   addLabel?: string
   rowActionMenu?: boolean
   rowLabelKey?: string
-}>(), { collapsibleDetails: true })
+}>(), { collapsibleDetails: true, canAdd: true })
 
 const emit = defineEmits<{
   /** 親が開閉を管理する場合に、開閉用のセルを押すと発火します。 */
@@ -248,7 +249,7 @@ function detailId(groupIndex: number, rowIndex: number) {
               <td :colspan="columnCount"><slot name="detail" :row="row" :group="group">{{ row.detail }}</slot></td>
             </tr>
           </template>
-          <tr v-if="rowActions" @dragover="dropTarget = undefined"><td :colspan="columnCount">
+          <tr v-if="rowActions && canAdd" @dragover="dropTarget = undefined"><td :colspan="columnCount">
             <div class="sheet-table__add-buttons">
               <SheetButton :label="addLabel ?? '行を追加'" @click="emit('addRow', group.id)" />
               <slot name="add-actions" />

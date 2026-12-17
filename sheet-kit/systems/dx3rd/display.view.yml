@@ -47,10 +47,11 @@
     - type: parameters
       title: 経験点計算
       fields:
-        - { key: abilityExperience, label: 能力値, input: number, colSpan: 3, readonly: true }
-        - { key: skillExperience, label: 技能, input: number, colSpan: 3, readonly: true }
-        - { key: effectExperience, label: エフェクト, input: number, colSpan: 3, readonly: true }
-        - { key: inventoryExperience, label: 装備・アイテム, input: number, colSpan: 3, readonly: true }
+        - { key: abilityExperience, label: 能力値, input: number, colSpan: 2, readonly: true }
+        - { key: skillExperience, label: 技能, input: number, colSpan: 2, readonly: true }
+        - { key: effectExperience, label: エフェクト, input: number, colSpan: 2, readonly: true }
+        - { key: inventoryExperience, label: 装備・アイテム, input: number, colSpan: 2, readonly: true }
+        - { key: memoryExperience, label: メモリー, input: number, colSpan: 4, readonly: true }
         - { key: experienceBudget, label: 割り振り可能, input: number, colSpan: 4, readonly: true }
         - { key: totalExperienceUsed, label: 消費合計, input: number, colSpan: 4, readonly: true }
         - { key: remainingExperience, label: 残り, input: number, colSpan: 4, readonly: true }
@@ -185,6 +186,18 @@
           summary: true
           fields:
             - { key: baseErosion, label: 侵蝕率基本値, input: number, colSpan: 3, colStart: 4, unit: '%', readonly: true }
+    - type: parameters
+      fields:
+        - { key: erosionFixed, label: 侵蝕率を固定, input: number, colSpan: 4, toggle: true }
+        - { key: mutatedImpulse, label: 変異暴走, input: number, colSpan: 4, toggle: true }
+    - type: parameters
+      visibleWhen: { key: erosionFixed, value: 1 }
+      fields:
+        - { key: fixedErosion, label: 固定する侵蝕率, input: number, colSpan: 4, unit: '%' }
+    - type: parameters
+      visibleWhen: { key: mutatedImpulse, value: 1 }
+      fields:
+        - { key: mutatedImpulseEffect, label: 変異暴走の効果, input: text, colSpan: 12 }
 - type: section
   title: 技能
   collapsible: true
@@ -254,6 +267,24 @@
         - { key: positive, label: ポジティブ, input: text, emphasizeWhen: { key: primaryEmotion, value: P } }
         - { key: negative, label: ネガティブ, input: text, emphasizeWhen: { key: primaryEmotion, value: N } }
         - { key: detail, label: 備考, input: textarea }
+- type: section
+  title: メモリー
+  collapsible: true
+  density: compact
+  children:
+    - type: table
+      key: memories
+      label: メモリー
+      presentation: sheet
+      embedded: true
+      maxRows: 3
+      addLabel: メモリーを追加
+      rowActionMenu: true
+      columns:
+        - { key: relationship, label: 関係, input: text, width: 8rem }
+        - { key: name, label: 名前, input: text, width: 10rem }
+        - { key: emotion, label: 感情, input: text, width: 7rem }
+        - { key: detail, label: 備考, input: textarea, fill: true }
 - type: section
   title: 装備・アイテム
   collapsible: true

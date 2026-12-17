@@ -85,10 +85,14 @@ export function experienceTotals(data: SheetData) {
   const skillExperience = construction ? Math.max(0, skill - constructionLimits.skill * 2) : skill
   const initialEffectExperience = constructionLimits.effects * 15 + constructionLimits.effectLevels * 5
   const effectExperience = construction ? Math.max(0, effect.experience - initialEffectExperience) : effect.experience
-  const totalExperienceUsed = abilityExperience + skillExperience + effectExperience + items
+  const memories = Array.isArray(data.memories) ? data.memories : []
+  const memoryExperience = memories.filter(row =>
+    [row.relationship, row.name].some(value => typeof value === 'string' && value.trim()),
+  ).length * 15
+  const totalExperienceUsed = abilityExperience + skillExperience + effectExperience + items + memoryExperience
   const experienceBudget = (construction ? 0 : 130) + integer(data.spentExperience)
   return {
-    abilityExperience, skillExperience, effectExperience,
+    abilityExperience, skillExperience, effectExperience, memoryExperience,
     constructionAbilityPoints: usedQuota(ability.points, constructionLimits.ability),
     constructionSkillPoints: usedQuota(skill / 2, constructionLimits.skill),
     constructionEffectCount: usedQuota(effect.acquisitions, constructionLimits.effects),

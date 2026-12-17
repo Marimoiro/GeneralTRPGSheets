@@ -123,7 +123,10 @@ function changeCell(row: SheetTableRow, key: string, value: Cell) {
   setMembers(row, members.map(cells => ({ ...cells, [key]: value })))
 }
 
+const canAdd = computed(() => props.node.maxRows === undefined || props.rows.length < props.node.maxRows)
+
 function addRow(overrides: TableRow = {}) {
+  if (!canAdd.value) return
   const cells: TableRow = Object.fromEntries([...props.node.columns, ...(props.node.detailColumns ?? [])].map(column => [
     column.key, column.defaultValue ?? (column.input === 'number' ? 0 : ''),
   ]))
@@ -160,7 +163,7 @@ function changeDetail(row: SheetTableRow, value: Cell) {
 
 <template>
   <SheetTable :title="node.label" :embedded="node.embedded" :striped="node.striped" :columns="columns" :groups="groups" :row-actions="!readonly" :row-action-menu="node.rowActionMenu"
-    :add-label="node.addLabel" :row-label-key="node.rowLabelKey" :collapsible-details="readonly && (collapsibleDetails ?? true)" @add-row="addRow()" @remove-row="removeRow" @move-row="moveRow">
+    :can-add="canAdd" :add-label="node.addLabel" :row-label-key="node.rowLabelKey" :collapsible-details="readonly && (collapsibleDetails ?? true)" @add-row="addRow()" @remove-row="removeRow" @move-row="moveRow">
     <template v-if="$slots['add-actions']" #add-actions>
       <slot name="add-actions" :add-row="addRow" />
     </template>

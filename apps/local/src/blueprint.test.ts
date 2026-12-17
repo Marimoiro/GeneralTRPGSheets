@@ -28,6 +28,24 @@ describe('付属の Blueprint', () => {
     expect(boundKeys(system.editView).sort()).toEqual(boundKeys(system.displayView).sort())
   })
 
+  it('DX3rd のメモリーと侵蝕率固定・変異暴走を保存して集計できる', () => {
+    const system = systems.find(entry => entry.id === 'dx3rd')!
+    const data: SheetData = {
+      ...structuredClone(system.initialData),
+      memories: [
+        { relationship: '家族', name: '', emotion: '感謝', detail: '' },
+        { relationship: '', name: '', emotion: '後悔', detail: '' },
+      ],
+      awakening: '死', impulse: '解放', erosionFixed: 1, fixedErosion: 50,
+      mutatedImpulse: 1, mutatedImpulseEffect: '検証効果',
+    }
+    expect(createValidator(system)({ systemId: system.id, blueprintVersion: system.version, data })).toEqual([])
+    expect(withDx3rdSheetData(data)).toMatchObject({ baseErosion: 50, memoryExperience: 15 })
+    updateDx3rdSheetData(data, 'erosionFixed', 0)
+    expect(data.baseErosion).toBe(36)
+    expect(withDx3rdSheetData(data).mutatedImpulseEffect).toBe('検証効果')
+  })
+
   it('DX3rd は追加したプロフィール項目を持たない保存データを読み込める', () => {
     const system = systems.find(system => system.id === 'dx3rd')!
     const data = { ...system.initialData }
