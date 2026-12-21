@@ -213,6 +213,7 @@
 - type: table
   key: effects
   label: エフェクト
+  striped: true
   presentation: sheet
   detailKey: detail
   columns:
@@ -293,6 +294,7 @@
     - type: table
       key: weapons
       label: 武器
+      striped: true
       presentation: sheet
       columns:
         - { key: name, label: 名称, input: text }
@@ -308,6 +310,7 @@
     - type: table
       key: armor
       label: 防具
+      striped: true
       presentation: sheet
       columns:
         - { key: name, label: 名称, input: text }
@@ -321,6 +324,7 @@
     - type: table
       key: vehicles
       label: ヴィークル
+      striped: true
       presentation: sheet
       columns:
         - { key: name, label: 名称, input: text }
@@ -336,6 +340,7 @@
     - type: table
       key: items
       label: 一般アイテム
+      striped: true
       presentation: sheet
       columns:
         - { key: name, label: 名称, input: text }

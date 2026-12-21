@@ -7,13 +7,13 @@ defineProps<{
 
 <template>
   <div v-if="$slots.toolbar" class="toolbar-band sticky top-0 z-10">
-    <div class="mx-auto px-4 sm:px-8" :class="wide ? 'max-w-6xl' : 'max-w-4xl'">
+    <div class="mx-auto px-4 sm:px-8" :class="wide ? 'max-w-7xl' : 'max-w-4xl'">
       <slot name="toolbar" />
     </div>
   </div>
   <div class="mx-auto grid gap-5 p-4 sm:p-8"
     :class="[
-      wide ? 'max-w-6xl' : 'max-w-4xl',
+      wide ? 'max-w-7xl' : 'max-w-4xl',
       { 'sheet-paper-edge bg-[var(--paper)]': paper },
     ]">
     <main class="grid min-w-0 gap-5">

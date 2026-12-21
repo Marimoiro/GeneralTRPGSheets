@@ -2,7 +2,7 @@
 import { computed, ref, useTemplateRef } from 'vue'
 import { SheetView, createValidator, type Blueprint, type Sheet, type SheetData } from '@general-trpg-sheets/sheet-kit'
 import { initializeEffects, initializeInventory, initializeLoisSlots, resolveDx3rdTable, updateDx3rdSheetData, withDx3rdSheetData } from '@general-trpg-sheets/sheet-kit/systems'
-import { browserSheetRepository } from '../browserSheetRepository'
+import { localSheetRepository } from '../localSheetRepository'
 import { checkSheet, maxSheetFileBytes, parseSheetFile, serializeSheetFile } from '../sheetFile'
 import SheetImportDialog from './SheetImportDialog.vue'
 import SheetToolbar from './SheetToolbar.vue'
@@ -17,7 +17,7 @@ const validate = createValidator(props.blueprint)
 const validators = new Map([[props.blueprint.id, validate]])
 const problems = computed(() => validate(props.sheet))
 const viewData = computed(() => props.blueprint.id === 'dx3rd' ? withDx3rdSheetData(props.sheet.data) : props.sheet.data)
-const repository = browserSheetRepository(props.blueprint.id, props.blueprint.version, props.sheetId)
+const repository = localSheetRepository(props.blueprint.id, props.blueprint.version, props.sheetId)
 const status = ref('')
 const busy = ref(false)
 const importDialog = useTemplateRef<InstanceType<typeof SheetImportDialog>>('importDialog')

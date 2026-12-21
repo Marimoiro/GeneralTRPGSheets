@@ -180,7 +180,7 @@ function detailId(groupIndex: number, rowIndex: number) {
           </tr>
           <tr v-if="!group.rows.length"><td :colspan="columnCount">項目なし</td></tr>
           <template v-for="(row, rowIndex) in group.rows" :key="row.id">
-            <tr :data-surface="row.surface" :class="{
+            <tr class="sheet-table__item" :data-surface="row.surface" :class="{
                 'sheet-table__stripe': striped && rowIndex % 2 === 1,
                 'sheet-table__emphasized': row.emphasized,
                 'sheet-table__clickable': collapsibleDetails && !detailColumn && hasDetail(row),
@@ -291,12 +291,16 @@ function detailId(groupIndex: number, rowIndex: number) {
   border-inline-end: 1px solid var(--sheet-column-divider, #95857c);
 }
 .sheet-table tr > :last-child { border-inline-end: 0; }
+.sheet-table__item > td { border-block-start-color: var(--sheet-column-divider, #95857c); }
+.sheet-table__detail > td { border-block-start-style: dotted; }
 .sheet-table thead { background: var(--sheet-label, #f6f0eb); }
 .sheet-table thead th { text-align: start; white-space: nowrap; }
 .sheet-table__fill-column { width: 100%; }
 .sheet-table__group th { background: var(--sheet-heading, #eee6e3); text-align: start; }
 .sheet-table__detail td { color: var(--sheet-muted, #635651); white-space: pre-wrap; overflow-wrap: anywhere; }
-.sheet-table__stripe { background: var(--sheet-label, #f6f0eb); }
+.sheet-table__stripe {
+  background: color-mix(in srgb, var(--sheet-stripe-tint, var(--sheet-foreground, #342d2b)) 12%, var(--sheet-surface, #fffdf9));
+}
 .sheet-table__emphasized { background: var(--sheet-label, #f6f0eb); font-weight: 650; }
 .sheet-table tr[data-surface="highlight"] { background: var(--highlight-surface, #ddf4e7); }
 .sheet-table tr[data-surface="inactive"] { background: var(--inactive-surface, #e7e8ed); }

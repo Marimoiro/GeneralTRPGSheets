@@ -319,6 +319,7 @@
     - type: table
       key: weapons
       label: 武器
+      striped: true
       presentation: sheet
       rowActionMenu: true
       addLabel: 武器を追加
@@ -336,6 +337,7 @@
     - type: table
       key: armor
       label: 防具
+      striped: true
       presentation: sheet
       rowActionMenu: true
       addLabel: 防具を追加
@@ -351,6 +353,7 @@
     - type: table
       key: vehicles
       label: ヴィークル
+      striped: true
       presentation: sheet
       rowActionMenu: true
       addLabel: ヴィークルを追加
@@ -368,6 +371,7 @@
     - type: table
       key: items
       label: 一般アイテム
+      striped: true
       presentation: sheet
       rowActionMenu: true
       addLabel: 一般アイテムを追加

@@ -11,6 +11,7 @@
   --sheet-border: var(--rule);
   --sheet-divider: var(--rule-light);
   --sheet-column-divider: var(--rule-strong);
+  --sheet-stripe-tint: color-mix(in oklab, var(--ink) 65%, var(--accent));
   --sheet-focus: var(--accent);
   --sheet-heading: var(--heading);
   --sheet-label: var(--subheading);

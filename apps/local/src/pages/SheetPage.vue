@@ -5,7 +5,7 @@ import { createValidator, type Sheet } from '@general-trpg-sheets/sheet-kit'
 import { initializeEffects, initializeInventory, initializeLoisSlots } from '@general-trpg-sheets/sheet-kit/systems'
 import SheetEditor from '../components/SheetEditor.vue'
 import { catalog, sheetName, systemLinks } from '../catalog'
-import { browserSheetRepository } from '../browserSheetRepository'
+import { localSheetRepository } from '../localSheetRepository'
 import CatalogLayout from '../layouts/CatalogLayout.vue'
 import SheetLayout from '../layouts/SheetLayout.vue'
 import { checkSheet } from '../sheetFile'
@@ -35,7 +35,7 @@ watch(() => route.path, async (_path, _previous, onCleanup) => {
   const blueprint = entry.system
   const sample = entry.sheets.find(item => item.id === id)
   try {
-    const stored = await browserSheetRepository(blueprint.id, blueprint.version, id, Boolean(sample && sample === entry.sheets[0])).load()
+    const stored = await localSheetRepository(blueprint.id, blueprint.version, id, Boolean(sample && sample === entry.sheets[0])).load()
     if (!active) return
     if (stored) draft.value = checkSheet(stored, validators)
     else if (sample) draft.value = { systemId: blueprint.id, blueprintVersion: blueprint.version, data: structuredClone(blueprint.initialData) }

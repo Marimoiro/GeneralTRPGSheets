@@ -6,14 +6,14 @@ import { createValidator, type Blueprint, type Sheet, type SheetData } from '@ge
 import { initializeEffects, initializeInventory, initializeLoisSlots, initializeSecondaryAbilities } from '@general-trpg-sheets/sheet-kit/systems'
 import CatalogLayout from '../layouts/CatalogLayout.vue'
 import { catalog, sheetName } from '../catalog'
-import { browserSheetRepository, listBrowserSheets } from '../browserSheetRepository'
+import { localSheetRepository, listLocalSheets } from '../localSheetRepository'
 import { checkSheet } from '../sheetFile'
 
 const route = useRoute()
 const router = useRouter()
 const validators = new Map(catalog.map(({ system }) => [system.id, createValidator(system)]))
 const system = computed(() => catalog.find(entry => entry.system.id === route.params.systemId))
-const saved = ref<Awaited<ReturnType<typeof listBrowserSheets>>>([])
+const saved = ref<Awaited<ReturnType<typeof listLocalSheets>>>([])
 const search = ref('')
 const loading = ref(false)
 const creating = ref(false)
@@ -51,7 +51,7 @@ watch(() => route.path, async (_path, _previous, onCleanup) => {
   search.value = ''
   loading.value = true
   try {
-    const records = await listBrowserSheets()
+    const records = await listLocalSheets()
     if (active) saved.value = records
   } catch {
     if (active) error.value = '保存済みシートの一覧を読み込めませんでした。'
@@ -81,7 +81,7 @@ async function createSheet() {
   error.value = ''
   const id = crypto.randomUUID()
   try {
-    await browserSheetRepository(blueprint.id, blueprint.version, id).save(newSheet(blueprint))
+    await localSheetRepository(blueprint.id, blueprint.version, id).save(newSheet(blueprint))
     await router.push({ name: 'sheet-edit', params: { systemId: blueprint.id, sheetId: id } })
   } catch {
     error.value = '新規シートを保存できませんでした。'
