@@ -1,6 +1,7 @@
 {
   "id": "profile",
   "name": "汎用プロフィール",
+  "category": "その他",
   "version": 1,
   "initialData": {
     "name": "榛名 透",

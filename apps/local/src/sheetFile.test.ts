@@ -11,6 +11,12 @@ describe('シートファイル', () => {
   it('JSON の往復で日本語と入力値を保つ', () => {
     expect(parseSheetFile(serializeSheetFile(sheet), validators)).toEqual(sheet)
   })
+  it('プロフィール画像を複数枚保存して元の順序で読み込む', () => {
+    const src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6ZkAAAAASUVORK5CYII='
+    const withImages = { ...sheet, images: [{ name: '立ち絵.png', src }, { name: '差分.png', src }] }
+    expect(parseSheetFile(serializeSheetFile(withImages), validators)).toEqual(withImages)
+    expect(() => parseSheetFile(serializeSheetFile({ ...sheet, images: [{ name: '外部画像', src: 'https://example.com/image.png' }] }), validators)).toThrow(/画像/)
+  })
   it('壊れた JSON とシート以外の JSON を拒否する', () => {
     expect(() => parseSheetFile('{', validators)).toThrow(/JSON/)
     expect(() => parseSheetFile('[]', validators)).toThrow(/シート/)

@@ -23,6 +23,7 @@ function update(key: string, value: SheetData[string]) {
 <template>
   <SheetView :nodes="editing ? blueprint.editView : blueprint.displayView" :data="viewData"
     :readonly="!editing" :resolve-table="isDx3rd ? resolveDx3rdTable : undefined" @change="update">
+    <template v-if="$slots.images" #images><slot name="images" /></template>
     <template #creation>
       <CocCreation v-if="edition" :edition="edition" :data="sheet.data" :editing="editing" @change="update" />
     </template>

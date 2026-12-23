@@ -1,6 +1,7 @@
 {
   "id": "adventurer",
   "name": "冒険者サンプル",
+  "category": "開発用",
   "version": 1,
   "initialData": {
     "name": "サンプル冒険者",

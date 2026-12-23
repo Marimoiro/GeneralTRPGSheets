@@ -20,6 +20,7 @@ const span = computed(() => Math.min(12, Math.max(1, Math.trunc(props.colSpan) |
 
 <style scoped>
 .parameter {
+  position: relative;
   grid-column: span var(--parameter-span);
   display: flex;
   min-width: 0;
@@ -52,10 +53,12 @@ const span = computed(() => Math.min(12, Math.max(1, Math.trunc(props.colSpan) |
 }
 
 .parameter__title.sr-only {
+  inset-block-start: 0;
+  inset-inline-start: 0;
   inline-size: 1px;
   block-size: 1px;
-  border: 0;
   padding: 0;
+  border: 0;
 }
 
 .parameter__value {

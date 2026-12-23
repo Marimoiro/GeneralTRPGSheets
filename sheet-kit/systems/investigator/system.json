@@ -1,6 +1,7 @@
 {
   "id": "investigator",
   "name": "調査員サンプル",
+  "category": "開発用",
   "version": 1,
   "initialData": {
     "name": "サンプル調査員",

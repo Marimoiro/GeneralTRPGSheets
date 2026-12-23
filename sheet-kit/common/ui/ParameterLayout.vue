@@ -1,11 +1,12 @@
 <script setup lang="ts">
-defineSlots<{ default(): unknown }>()
+defineSlots<{ default(): unknown; aside?(): unknown }>()
 </script>
 
 <template>
   <div class="parameter-layout">
-    <div class="parameter-layout__grid">
+    <div class="parameter-layout__grid" :class="{ 'parameter-layout__grid--aside': $slots.aside }">
       <slot />
+      <slot name="aside" />
     </div>
   </div>
 </template>
@@ -22,8 +23,11 @@ defineSlots<{ default(): unknown }>()
 }
 
 @container (min-width: 48rem) {
-  .parameter-layout__grid {
+  .parameter-layout__grid:not(.parameter-layout__grid--aside) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+@container (min-width: 36rem) {
+  .parameter-layout__grid--aside { grid-template-columns: minmax(0, 1fr) minmax(9rem, 28%); }
 }
 </style>

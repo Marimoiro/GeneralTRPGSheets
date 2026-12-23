@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import Parameter from '../../../sheet-kit/common/ui/Parameter.vue'
 import ParameterBox from '../../../sheet-kit/common/ui/ParameterBox.vue'
 import ParameterLayout from '../../../sheet-kit/common/ui/ParameterLayout.vue'
-import { StatusLabel } from '@general-trpg-sheets/sheet-kit'
+import { SheetSurface, StatusLabel } from '@general-trpg-sheets/sheet-kit'
 
 import { paletteProperties, palettes, type ColorMode, type PaletteName } from '../src/layouts/sheet-palettes'
 import '../src/css/sheet-theme.css'
@@ -35,7 +35,7 @@ const lois = [
 
 <template>
   <div class="sheet-theme preview-canvas" :data-mode="mode" :style="theme">
-    <div class="theme-preview sheet-paper-edge">
+    <SheetSurface class="theme-preview" width="wide">
       <div class="theme-controls">
         <label>配色
           <select v-model="palette">
@@ -111,7 +111,7 @@ const lois = [
           </div>
         </ParameterLayout>
       </main>
-    </div>
+    </SheetSurface>
     <dialog ref="profileDialog" class="profile-sheet" aria-label="雨宮 凪のプロフィール">
       <header class="profile-heading">
         <h2>雨宮 凪のプロフィール</h2>
@@ -148,6 +148,7 @@ const lois = [
   box-sizing: border-box;
   max-width: 66rem;
   margin: auto;
+  gap: 0;
   padding: clamp(0.625rem, 3vw, 1.5rem);
   background: var(--paper);
   color: var(--ink);

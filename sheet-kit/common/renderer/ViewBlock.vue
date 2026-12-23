@@ -4,6 +4,7 @@ import type { Cell, Column, ParameterField, SheetData, TableRow, ViewNode } from
 import CellInput from '../ui/CellInput.vue'
 import ParameterLayout from '../ui/ParameterLayout.vue'
 import Section from '../ui/Section.vue'
+import SheetField from '../ui/SheetField.vue'
 import ViewNoteSections from './ViewNoteSections.vue'
 import ViewParameters from './ViewParameters.vue'
 import { readCell, parameterText } from './parameter-value'
@@ -59,7 +60,9 @@ function remove(index: number) {
 <template>
   <ParameterLayout v-if="node.type === 'layout'">
     <ViewBlock v-for="(child, index) in node.children" :key="index" :node="child" :data="data"
-      :readonly="readonly" @change="(key, next) => emit('change', key, next)" />
+      :readonly="readonly" @change="(key, next) => emit('change', key, next)">
+      <template v-if="$slots.images" #images><slot name="images" /></template>
+    </ViewBlock>
   </ParameterLayout>
   <ViewProfile v-else-if="node.type === 'profile'" :title="node.title">
     <ViewBlock v-for="(child, index) in node.children" :key="index" :node="child" :data="data"
@@ -114,24 +117,26 @@ function remove(index: number) {
       </div>
     </div>
   </div>
-  <Section v-else-if="node.type === 'section'" :title="node.title" :collapsible="node.collapsible" :density="node.density">
-    <ViewBlock v-for="(child, index) in node.children" :key="index" :node="child" :data="data"
-      :readonly="readonly" @change="(key, next) => emit('change', key, next)" />
-  </Section>
+  <component v-else-if="node.type === 'section'" :is="node.imageGallery && $slots.images ? ParameterLayout : 'div'"
+    :class="{ contents: !node.imageGallery || !$slots.images }">
+    <template #default>
+      <Section :title="node.title" :collapsible="node.collapsible" :density="node.density">
+        <ViewBlock v-for="(child, index) in node.children" :key="index" :node="child" :data="data"
+          :readonly="readonly" @change="(key, next) => emit('change', key, next)">
+          <template v-if="$slots.images && !node.imageGallery" #images><slot name="images" /></template>
+        </ViewBlock>
+      </Section>
+    </template>
+    <template v-if="node.imageGallery && $slots.images" #aside><slot name="images" /></template>
+  </component>
   <section v-else-if="'children' in node" :class="node.type === 'row' ? 'flex flex-wrap gap-3 [&>*]:min-w-36 [&>*]:flex-1' : 'grid gap-3'">
     <ViewBlock v-for="(child, index) in node.children" :key="index" :node="child" :data="data"
-      :readonly="readonly" @change="(key, next) => emit('change', key, next)" />
+      :readonly="readonly" @change="(key, next) => emit('change', key, next)">
+      <template v-if="$slots.images" #images><slot name="images" /></template>
+    </ViewBlock>
   </section>
-  <div v-else-if="node.type === 'field'" class="grid gap-1">
-    <label v-if="!readonly" class="grid gap-1 text-sm font-medium">
-      {{ node.label }}
-      <CellInput :kind="node.input" :label="node.label" :value="value" @change="editField" />
-    </label>
-    <dl v-else>
-      <dt class="text-sm text-[var(--sheet-muted,#475569)]">{{ node.label }}</dt>
-      <dd class="whitespace-pre-wrap wrap-break-word font-medium">{{ value === '' || value === null ? '未入力' : value }}</dd>
-    </dl>
-  </div>
+  <SheetField v-else-if="node.type === 'field'" :label="node.label" :kind="node.input" :value="value"
+    :readonly="readonly" @change="editField" />
   <component v-else-if="node.type === 'table' && node.presentation === 'sheet'" :is="customTable ?? ViewTable" :key="node.key"
     :node="node" v-bind="customTable ? { data } : {}" :rows="rows" :readonly="readonly" @change="emit('change', node.key, $event)" />
   <ViewSkillGrid v-else-if="node.type === 'skillGrid'" :node="node" :data="data" :rows="rows"

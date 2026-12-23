@@ -3,6 +3,7 @@ import { serializeSheetFile } from './sheetFile'
 
 const database = 'GeneralTRPGSheets.local'
 const store = 'sheets'
+const legacyDraftId = 'legacy-draft'
 
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -13,7 +14,7 @@ function openDB(): Promise<IDBDatabase> {
   })
 }
 
-export function browserSheetRepository(systemId: string, version: number, sheetId: string, legacySystemDraft = false): SheetRepository {
+export function browserSheetRepository(systemId: string, version: number, sheetId: string): SheetRepository {
   const key: IDBValidKey = [systemId, sheetId, version]
   async function transact<T>(mode: IDBTransactionMode, run: (data: IDBObjectStore) => IDBRequest<T>): Promise<T> {
     const db = await openDB()
@@ -39,7 +40,7 @@ export function browserSheetRepository(systemId: string, version: number, sheetI
       if (legacy !== null) return JSON.parse(legacy) as Sheet
 
       // The first demo used one draft per system, not per character.
-      return legacySystemDraft
+      return sheetId === legacyDraftId
         ? (await transact<Sheet | undefined>('readonly', data => data.get([systemId, version]))) ?? null
         : null
     },
@@ -56,7 +57,7 @@ export function browserSheetRepository(systemId: string, version: number, sheetI
 export async function listBrowserSheets(): Promise<{ id: string; sheet: Sheet }[]> {
   const db = await openDB()
   try {
-    return await new Promise((resolve, reject) => {
+    const records = await new Promise<{ id: string; sheet: Sheet }[]>((resolve, reject) => {
       const results: { id: string; sheet: Sheet }[] = []
       const transaction = db.transaction(store, 'readonly')
       const request = transaction.objectStore(store).openCursor()
@@ -68,10 +69,26 @@ export async function listBrowserSheets(): Promise<{ id: string; sheet: Sheet }[
         const key = cursor.key
         if (Array.isArray(key) && key.length === 3 && typeof key[1] === 'string') {
           results.push({ id: key[1], sheet: cursor.value as Sheet })
+        } else if (Array.isArray(key) && key.length === 2 && typeof key[0] === 'string' && typeof key[1] === 'number') {
+          results.push({ id: legacyDraftId, sheet: cursor.value as Sheet })
         }
         cursor.continue()
       }
     })
+    const recordKey = ({ id, sheet }: { id: string; sheet: Sheet }) => JSON.stringify([sheet.systemId, id, sheet.blueprintVersion])
+    const byKey = new Map(records.map(record => [recordKey(record), record]))
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index)
+      if (!key?.startsWith('["GeneralTRPGSheets.sheet",')) continue
+      try {
+        const [, systemId, id, version] = JSON.parse(key)
+        const sheet: Sheet = JSON.parse(localStorage.getItem(key) ?? 'null')
+        if (typeof id !== 'string' || sheet?.systemId !== systemId || sheet.blueprintVersion !== version) continue
+        const record = { id, sheet }
+        if (!byKey.has(recordKey(record))) byKey.set(recordKey(record), record)
+      } catch { /* Ignore malformed entries from older versions. */ }
+    }
+    return [...byKey.values()]
   } finally {
     db.close()
   }

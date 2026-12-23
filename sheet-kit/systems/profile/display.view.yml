@@ -1,5 +1,6 @@
 - type: section
   title: プロフィール
+  imageGallery: true
   children:
     - { type: field, key: name, label: 名前, input: text }
     - { type: field, key: concept, label: ひとことで表すと, input: text }

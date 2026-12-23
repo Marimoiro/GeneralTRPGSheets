@@ -1,5 +1,6 @@
 - type: section
   title: プロフィール
+  imageGallery: true
   collapsible: true
   density: compact
   children:

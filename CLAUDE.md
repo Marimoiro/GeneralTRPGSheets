@@ -15,13 +15,20 @@ TRPG システムの作者が、Vue の実装を書かずに YAML・JSON の定�
 
 - まずシステムの定義ファイルだけで実現できるか試す。汎用部品が足りない場合も、共通側にゲーム固有の分岐を足さない。
 - スキーマはデータの形、ビューはレイアウトを表す。編集と表示は同じデータを使う。ビュー定義から任意の HTML・JavaScript は実行しない。
-- `sheet-kit/` は別ホストへフォルダ単位で移せるように保つ。ホスト固有の保存 API・認証・ブラウザ API を描画部品に持ち込まない。保存先は `SheetRepository` の実装で差し替える。画像は `AssetRepository` の型のみで未実装。
-- 保存形式は `{ systemId, blueprintVersion, data }`。互換性を壊す定義変更では版と既存の JSON／IndexedDB データの扱いを明示する。不正な読み込みで現在のシートを上書きしない。
+- `sheet-kit/` は別ホストへフォルダ単位で移せるように保つ。ホスト固有の保存 API・認証・ブラウザ API を描画部品に持ち込まない。保存先はホストが渡す `SheetRuntime.storage` で切り替える。
+- 保存形式は `{ systemId, blueprintVersion, data }` に、必要な場合はプロフィール画像を含む。互換性を壊す定義変更では版と既存の JSON／IndexedDB データの扱いを明示する。不正な読み込みで現在のシートを上書きしない。
 - ローカル版と Pages デモはシートをサーバーへ送信しない。認証・Web API・サーバー保存は別ホストの責務。明示された依頼がなければデプロイや push は行わない。
+
+## GeneralTRPGSheetsService との分担
+
+- このリポジトリでシステム定義・シートの表示と編集・共通 UI・配色を開発する。Service 側はメニュー、上部ツールバーの枠、ホームとシステム別のシート一覧、サーバー機能を担当する。シート固有の操作は General のエディタが提供する。
+- Service は General の `apps/local/src/pages/SheetPage.vue` と `sheet-kit` を使う。システム一覧は `sheet-kit/systems/` から自動検出されるため、新しいシステムを追加するたびに Service 側の一覧やシート画面を編集する必要はない。新しい定義は General で検証する。
+- ホストは `provideSheetRuntime` で認証・認可・保存の実装を渡す。General 単体は匿名でローカル保存を使い、Service は `createHttpSheetStorage()` で `/api/sheets` を使う。API 側でも所有者の確認を行う。
+- 開発中は隣にある `GeneralTRPGSheetsService` からこの作業ツリーを相対パスで参照する。今後は Service が General のコミットを固定し、ビルド時に自動取得する構成にする。現時点では参照固定と自動取得は未実装。
 
 ## 確認方法
 
-ルートで Node.js 22 と npm を使う。Windows PowerShell で必要なら `npm.cmd` に置き換える。
+ルートで Node.js 24 と npm を使う。Windows PowerShell で必要なら `npm.cmd` に置き換える。
 
 ```sh
 npm ci

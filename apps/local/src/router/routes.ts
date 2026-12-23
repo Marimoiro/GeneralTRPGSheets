@@ -5,6 +5,7 @@ const sheet = () => import('../pages/SheetPage.vue')
 
 const routes: RouteRecordRaw[] = [
   { path: '/', name: 'index', component: catalog },
+  { path: '/settings', name: 'settings', component: () => import('../pages/SettingsPage.vue') },
   { path: '/systems/:systemId', name: 'system', component: catalog },
   { path: '/systems/:systemId/sheets/:sheetId/edit', name: 'sheet-edit', component: sheet },
   { path: '/systems/:systemId/sheets/:sheetId', name: 'sheet', component: sheet },

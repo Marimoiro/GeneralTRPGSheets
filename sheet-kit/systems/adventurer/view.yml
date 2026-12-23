@@ -1,0 +1,28 @@
+- type: section
+  title: プロフィール
+  density: compact
+  imageGallery: true
+  children:
+    - type: parameters
+      presentation: form
+      fields:
+        - { key: name, label: 名前, input: text, colSpan: 12 }
+        - { key: hp, label: HP, input: number, colSpan: 6 }
+        - { key: mp, label: MP, input: number, colSpan: 6 }
+- type: layout
+  children:
+    - type: table
+      key: skills
+      label: スキル
+      presentation: sheet
+      striped: true
+      rowActionMenu: true
+      rowLabelKey: name
+      columns:
+        - { key: name, label: スキル名, input: text, fill: true }
+        - { key: level, label: レベル, input: number, align: end, width: 5rem }
+    - type: section
+      title: 記録
+      density: compact
+      children:
+        - { type: field, key: notes, label: 冒険メモ, input: textarea }

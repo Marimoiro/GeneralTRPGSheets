@@ -24,7 +24,7 @@ export const systems: Blueprint[] = Object.keys(modules)
   .sort()
   .map(path => {
     const dir = path.slice(0, -'system.json'.length)
-    const meta = modules[path] as Pick<Blueprint, 'id' | 'name' | 'version' | 'initialData'>
+    const meta = modules[path] as Pick<Blueprint, 'id' | 'name' | 'category' | 'version' | 'initialData'>
     const yaml = definitions[dir + 'schema.yml']
     const schema = yaml === undefined ? modules[dir + 'schema.json'] : parse(yaml)
     const viewYaml = definitions[dir + 'view.yml']

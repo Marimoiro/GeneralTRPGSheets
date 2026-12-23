@@ -7,6 +7,7 @@ export default defineConfig(() => {
 
   return {
     css: ['app.css'],
+    framework: { iconSet: 'svg-material-icons', lang: 'ja' },
     build: {
       typescript: { strict: true, vueShim: true },
       publicPath,

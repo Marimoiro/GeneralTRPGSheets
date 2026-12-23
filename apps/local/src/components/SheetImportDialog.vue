@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue'
 import { ConfirmDialog, SheetButton } from '@general-trpg-sheets/sheet-kit'
-import { maxSheetFileBytes } from '../sheetFile'
+import { maxSheetFileBytes, maxSheetFileMiB } from '../sheetFile'
 
 defineProps<{ dx3rd: boolean; error: string }>()
 const emit = defineEmits<{ submit: [json: string]; input: [] }>()
@@ -34,7 +34,7 @@ async function readFiles(files?: FileList | null) {
   }
   const file = files[0]
   if (file.size > maxSheetFileBytes) {
-    fileError.value = '読み込める JSON は 2 MiB までです。'
+    fileError.value = `読み込める JSON は ${maxSheetFileMiB} MiB までです。`
     return
   }
   reading.value = true

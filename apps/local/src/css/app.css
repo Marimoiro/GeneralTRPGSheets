@@ -18,3 +18,4 @@
 
 :root { font-family: system-ui,sans-serif; background:#f1f5f9; color:#0f172a; }
 button:not(:disabled) { cursor:pointer; }
+.catalog-panel { min-width: 0; border: 1px solid var(--rule); border-radius: 0.25rem; background: var(--surface); }

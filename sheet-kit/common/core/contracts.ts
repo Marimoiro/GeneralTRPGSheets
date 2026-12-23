@@ -24,10 +24,16 @@ export interface SheetTableGroup {
   rows: readonly SheetTableRow[]
 }
 export type SheetData = Record<string, Cell | TableRow[]>
+export interface SheetImage {
+  name: string
+  src: string
+}
 export interface Sheet {
   systemId: string
   blueprintVersion: number
   data: SheetData
+  /** 先頭の画像をプロフィールのメイン画像として表示する。 */
+  images?: SheetImage[]
 }
 export interface SheetRepository {
   load(): Promise<Sheet | null>
@@ -101,7 +107,7 @@ export interface SkillGridView {
 }
 export type SectionDensity = 'normal' | 'compact'
 export type ViewNode =
-  | { type: 'section'; title: string; collapsible?: boolean; density?: SectionDensity; children: readonly ViewNode[] }
+  | { type: 'section'; title: string; collapsible?: boolean; density?: SectionDensity; imageGallery?: boolean; children: readonly ViewNode[] }
   | { type: 'row' | 'col' | 'layout'; children: readonly ViewNode[] }
   | { type: 'profile'; title: string; children: readonly ViewNode[] }
   | { type: 'field'; key: string; label: string; input: Input }
@@ -114,6 +120,7 @@ export type ViewNode =
   | SkillGridView
   | TableView
 export interface Blueprint {
+  category?: 'F.E.A.R.' | '開発用' | 'その他'
   id: string
   name: string
   version: number

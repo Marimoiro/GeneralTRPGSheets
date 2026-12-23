@@ -3,7 +3,7 @@ import { browserSheetRepository, listBrowserSheets } from './browserSheetReposit
 import { serializeSheetFile } from './sheetFile'
 
 const endpoint = '/__local_sheets'
-const usesFiles = import.meta.env.DEV && ['127.0.0.1', 'localhost'].includes(window.location.hostname)
+export const usesFileStorage = import.meta.env.DEV && ['127.0.0.1', 'localhost'].includes(window.location.hostname)
 const key = (systemId: string, version: number, id: string) => [systemId, id, version].join('.')
 
 function request(path: string, method = 'GET', sheet?: Sheet) {
@@ -19,9 +19,9 @@ async function copyBrowserSheet(path: string, sheet: Sheet) {
   if (!response.ok && response.status !== 409) throw new Error('ブラウザのシートを移行できませんでした。')
 }
 
-export function localSheetRepository(systemId: string, version: number, id: string, legacy = false): SheetRepository {
-  const browser = browserSheetRepository(systemId, version, id, legacy)
-  if (!usesFiles) return browser
+export function localSheetRepository(systemId: string, version: number, id: string): SheetRepository {
+  const browser = browserSheetRepository(systemId, version, id)
+  if (!usesFileStorage) return browser
   const path = '/' + key(systemId, version, id)
   return {
     async load() {
@@ -42,7 +42,7 @@ export function localSheetRepository(systemId: string, version: number, id: stri
 }
 
 export async function listLocalSheets(): ReturnType<typeof listBrowserSheets> {
-  if (!usesFiles) return listBrowserSheets()
+  if (!usesFileStorage) return listBrowserSheets()
   const response = await request('')
   if (!response.ok) throw new Error('シートファイルの一覧を読み込めませんでした。')
   const records: Awaited<ReturnType<typeof listBrowserSheets>> = await response.json()

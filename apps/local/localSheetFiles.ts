@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { link, mkdir, readFile, readdir, rename, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
+import { maxSheetFileBytes } from './sheetFileLimits'
 
 const apiPath = '/__local_sheets'
 const sheetKey = /^([a-z0-9-]{1,96})\.([a-z0-9-]{1,96})\.(\d{1,10})$/
-const maxBytes = 2 * 1024 * 1024
 
 export function localSheetFiles(directory: string): Plugin {
   return {
@@ -52,7 +52,7 @@ export function localSheetFiles(directory: string): Plugin {
           let bytes = 0
           for await (const chunk of request.iterator({ destroyOnReturn: false })) {
             bytes += chunk.length
-            if (bytes > maxBytes) {
+            if (bytes > maxSheetFileBytes) {
               request.resume()
               return send(413)
             }

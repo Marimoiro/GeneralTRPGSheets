@@ -13,8 +13,10 @@ const emit = defineEmits<{ change: [key: string, value: SheetData[string]] }>()
   <div class="grid gap-4">
     <template v-for="(node, index) in nodes" :key="index">
       <slot v-if="node.type === 'slot'" :name="node.key" />
-      <ViewBlock v-else :node="node" :data="data" :readonly="readonly"
-        @change="(key, value) => emit('change', key, value)" />
+      <ViewBlock v-else :node="node" :data="data"
+        :readonly="readonly" @change="(key, value) => emit('change', key, value)">
+        <template v-if="$slots.images" #images><slot name="images" /></template>
+      </ViewBlock>
     </template>
   </div>
 </template>
