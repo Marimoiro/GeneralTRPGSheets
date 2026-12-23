@@ -5,7 +5,12 @@
   "type": "module",
   "exports": {
     ".": "./common/index.ts",
-    "./systems": "./systems/index.ts"
+    "./systems": "./systems/index.ts",
+    "./contracts": "./common/core/contracts.ts",
+    "./schema": "./systems/schema.ts",
+    "./layout": "./systems/layout.ts",
+    "./theme.css": "./common/ui/sheet-theme.css",
+    "./quasar.css": "./common/ui/quasar-sheet.css"
   },
   "dependencies": {
     "ajv": "^8.17.1",

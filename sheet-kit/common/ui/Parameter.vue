@@ -51,6 +51,13 @@ const span = computed(() => Math.min(12, Math.max(1, Math.trunc(props.colSpan) |
   color: var(--sheet-muted, #635651);
 }
 
+.parameter__title.sr-only {
+  inline-size: 1px;
+  block-size: 1px;
+  border: 0;
+  padding: 0;
+}
+
 .parameter__value {
   box-sizing: border-box;
   width: 100%;

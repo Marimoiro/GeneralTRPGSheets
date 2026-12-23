@@ -1,0 +1,65 @@
+type: object
+required: [name, skills, weapons, equipment]
+additionalProperties: false
+properties:
+  name: { type: string, minLength: 1 }
+  occupationFormula: { enum: [edu, str, con, siz, dex, app, int, pow] }
+  nameReading: { type: string }
+  gender: { type: string }
+  era: { type: string }
+  residence: { type: string }
+  origin: { type: string }
+  occupation: { type: string }
+  cash: { type: string }
+  assets: { type: string }
+  appearance: { type: string }
+  notes: { type: string }
+  income: { type: string }
+  age: { type: [integer, 'null'], minimum: 0 }
+  str: { type: [integer, 'null'], minimum: 0 }
+  con: { type: [integer, 'null'], minimum: 0 }
+  siz: { type: [integer, 'null'], minimum: 0 }
+  dex: { type: [integer, 'null'], minimum: 0 }
+  app: { type: [integer, 'null'], minimum: 0 }
+  int: { type: [integer, 'null'], minimum: 0 }
+  pow: { type: [integer, 'null'], minimum: 0 }
+  edu: { type: [integer, 'null'], minimum: 0 }
+  occupationBudget: { type: [integer, 'null'], minimum: 0 }
+  interestBudget: { type: [integer, 'null'], minimum: 0 }
+  skills:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, name, base]
+      properties:
+        id: { type: string, minLength: 1 }
+        name: { type: string }
+        base: { type: [integer, 'null'], minimum: 0 }
+        occupation: { type: [integer, 'null'], minimum: 0 }
+        interest: { type: [integer, 'null'], minimum: 0 }
+        growth: { type: [integer, 'null'], minimum: 0 }
+        adjustment: { type: [integer, 'null'] }
+        custom: { const: 1 }
+  weapons:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        skill: { type: string }
+        damage: { type: string }
+        range: { type: string }
+        attacks: { type: string }
+        ammo: { type: string }
+        malfunction: { type: string }
+  equipment:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        quantity: { type: [integer, 'null'], minimum: 0 }
+        notes: { type: string }

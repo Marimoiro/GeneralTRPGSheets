@@ -106,6 +106,7 @@ export type ViewNode =
   | { type: 'profile'; title: string; children: readonly ViewNode[] }
   | { type: 'field'; key: string; label: string; input: Input }
   | { type: 'noteSections'; key: string }
+  | { type: 'slot'; key: string }
   | { type: 'parameters'; title?: string; presentation?: 'form'; visibleWhen?: { key: string; value: Cell }; fields: readonly ParameterField[] }
   | { type: 'fieldRow'; label: string; labelValueKey?: string; selection?: Omit<ParameterField, 'colSpan'>; fields: readonly ParameterField[]; summary?: boolean; exclusive?: boolean }
   | { type: 'fieldRowHeader'; columns: readonly { label: string; colSpan: number }[] }

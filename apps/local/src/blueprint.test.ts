@@ -9,14 +9,14 @@ function boundKeys(nodes: readonly ViewNode[]): string[] {
     if (node.type === 'fieldRow' && node.selection) return [node.selection.key, ...node.fields.map(field => field.key)]
     if ('fields' in node) return node.fields.flatMap(field => [field.key, field.adjustmentKey, field.baseKey]
       .filter((key): key is string => key !== undefined))
-    if (node.type === 'fieldRowHeader') return []
+    if (node.type === 'fieldRowHeader' || node.type === 'slot') return []
     return [node.key]
   })
 }
 
 describe('付属の Blueprint', () => {
   it('別々のデータ構造を同じ入口から読み込む', () => {
-    expect(systems.map(system => system.id)).toEqual(['adventurer', 'dx3rd', 'investigator', 'profile'])
+    expect(systems.map(system => system.id)).toEqual(['adventurer', 'coc6', 'coc7', 'dx3rd', 'investigator', 'profile'])
     expect(systems.find(system => system.id === 'adventurer')?.initialData).toHaveProperty('skills')
     expect(systems.find(system => system.id === 'dx3rd')?.initialData).toHaveProperty('effects')
     expect(systems.find(system => system.id === 'investigator')?.initialData).toHaveProperty('clues')

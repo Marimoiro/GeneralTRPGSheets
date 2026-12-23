@@ -1,6 +1,7 @@
 export * from './core/contracts'
 export { createValidator } from './core/validation'
 export { default as SheetView } from './renderer/SheetView.vue'
+export { default as SheetContent } from './renderer/SheetContent.vue'
 export { default as SheetTable } from './ui/SheetTable.vue'
 export { default as SheetButton } from './ui/SheetButton.vue'
 export { default as StatusLabel } from './ui/StatusLabel.vue'

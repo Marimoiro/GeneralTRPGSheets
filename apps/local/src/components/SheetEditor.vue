@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
-import { SheetView, createValidator, type Blueprint, type Sheet, type SheetData } from '@general-trpg-sheets/sheet-kit'
-import { initializeEffects, initializeInventory, initializeLoisSlots, resolveDx3rdTable, updateDx3rdSheetData, withDx3rdSheetData } from '@general-trpg-sheets/sheet-kit/systems'
+import { SheetContent, createValidator, type Blueprint, type Sheet } from '@general-trpg-sheets/sheet-kit'
+import { prepareSheet } from '@general-trpg-sheets/sheet-kit/systems'
 import { localSheetRepository } from '../localSheetRepository'
 import { checkSheet, maxSheetFileBytes, parseSheetFile, serializeSheetFile } from '../sheetFile'
 import SheetImportDialog from './SheetImportDialog.vue'
@@ -16,7 +16,6 @@ const props = defineProps<{
 const validate = createValidator(props.blueprint)
 const validators = new Map([[props.blueprint.id, validate]])
 const problems = computed(() => validate(props.sheet))
-const viewData = computed(() => props.blueprint.id === 'dx3rd' ? withDx3rdSheetData(props.sheet.data) : props.sheet.data)
 const repository = localSheetRepository(props.blueprint.id, props.blueprint.version, props.sheetId)
 const status = ref('')
 const busy = ref(false)
@@ -56,11 +55,7 @@ function importJSON(raw: string) {
   importError.value = ''
   try {
     const incoming = parseSheetFile(raw, validators, props.blueprint)
-    if (props.blueprint.id === 'dx3rd') {
-      initializeEffects(incoming.data)
-      initializeInventory(incoming.data)
-      initializeLoisSlots(incoming.data)
-    }
+    prepareSheet(incoming, { editing: true })
     props.sheet.data = checkSheet(incoming, validators).data
     importDialog.value?.close()
     status.value = 'JSON を読み込みました。残すには「保存」を押してください。'
@@ -69,14 +64,6 @@ function importJSON(raw: string) {
   }
 }
 
-function update(key: string, value: SheetData[string]) {
-  status.value = ''
-  if (props.blueprint.id === 'dx3rd') {
-    updateDx3rdSheetData(props.sheet.data, key, value)
-  } else {
-    props.sheet.data[key] = value
-  }
-}
 </script>
 
 <template>
@@ -88,6 +75,5 @@ function update(key: string, value: SheetData[string]) {
   <ul v-if="problems.length" class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm" aria-label="スキーマエラー">
     <li v-for="problem in problems" :key="problem">{{ problem }}</li>
   </ul>
-  <SheetView :nodes="editing ? blueprint.editView : blueprint.displayView" :data="viewData"
-    :readonly="!editing" :resolve-table="blueprint.id === 'dx3rd' ? resolveDx3rdTable : undefined" @change="update" />
+  <SheetContent :blueprint="blueprint" :sheet="sheet" :editing="editing" @change="status = ''" />
 </template>

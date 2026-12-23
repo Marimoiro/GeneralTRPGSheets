@@ -2,8 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { QBtn, QInput, QTable, type QTableColumn } from 'quasar'
-import { createValidator, type Blueprint, type Sheet, type SheetData } from '@general-trpg-sheets/sheet-kit'
-import { initializeEffects, initializeInventory, initializeLoisSlots, initializeSecondaryAbilities } from '@general-trpg-sheets/sheet-kit/systems'
+import { createValidator } from '@general-trpg-sheets/sheet-kit'
+import { createBlankSheet } from '@general-trpg-sheets/sheet-kit/systems'
 import CatalogLayout from '../layouts/CatalogLayout.vue'
 import { catalog, sheetName } from '../catalog'
 import { localSheetRepository, listLocalSheets } from '../localSheetRepository'
@@ -60,20 +60,6 @@ watch(() => route.path, async (_path, _previous, onCleanup) => {
   }
 }, { immediate: true })
 
-function newSheet(blueprint: Blueprint): Sheet {
-  const data: SheetData = Object.fromEntries(Object.entries(blueprint.initialData).map(([key, value]) => [
-    key, Array.isArray(value) ? [] : typeof value === 'string' ? '' : typeof value === 'number' ? 0 : value,
-  ]))
-  data.name = '新規シート'
-  if (blueprint.id === 'dx3rd') {
-    initializeEffects(data, { includeConcentrate: true })
-    initializeInventory(data)
-    initializeLoisSlots(data)
-    initializeSecondaryAbilities(data)
-  }
-  return checkSheet({ systemId: blueprint.id, blueprintVersion: blueprint.version, data }, validators)
-}
-
 async function createSheet() {
   const blueprint = system.value?.system
   if (!blueprint || creating.value) return
@@ -81,7 +67,7 @@ async function createSheet() {
   error.value = ''
   const id = crypto.randomUUID()
   try {
-    await localSheetRepository(blueprint.id, blueprint.version, id).save(newSheet(blueprint))
+    await localSheetRepository(blueprint.id, blueprint.version, id).save(checkSheet(createBlankSheet(blueprint), validators))
     await router.push({ name: 'sheet-edit', params: { systemId: blueprint.id, sheetId: id } })
   } catch {
     error.value = '新規シートを保存できませんでした。'

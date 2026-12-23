@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { createValidator, type Sheet } from '@general-trpg-sheets/sheet-kit'
-import { initializeEffects, initializeInventory, initializeLoisSlots } from '@general-trpg-sheets/sheet-kit/systems'
+import { prepareSheet } from '@general-trpg-sheets/sheet-kit/systems'
 import SheetEditor from '../components/SheetEditor.vue'
 import { catalog, sheetName, systemLinks } from '../catalog'
 import { localSheetRepository } from '../localSheetRepository'
@@ -39,11 +39,7 @@ watch(() => route.path, async (_path, _previous, onCleanup) => {
     if (!active) return
     if (stored) draft.value = checkSheet(stored, validators)
     else if (sample) draft.value = { systemId: blueprint.id, blueprintVersion: blueprint.version, data: structuredClone(blueprint.initialData) }
-    if (draft.value && blueprint.id === 'dx3rd') {
-      initializeEffects(draft.value.data, { includeConcentrate: !stored })
-      initializeInventory(draft.value.data)
-      initializeLoisSlots(draft.value.data, { fillSlots: edit })
-    }
+    if (draft.value) prepareSheet(draft.value, { editing: edit, includeConcentrate: !stored })
   } catch {
     if (active) error.value = '保存したシートを読み込めませんでした。'
   } finally {

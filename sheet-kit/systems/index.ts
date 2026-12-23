@@ -2,6 +2,8 @@ import { parse } from 'yaml'
 import type { Blueprint, ViewNode } from '../common/core/contracts'
 import { configureLifePathFields } from './dx3rd/life-path'
 import { configureSyndromeFields } from './dx3rd/abilities'
+import { cocEdition } from './cthulhu/rules'
+import { defaultSkills } from './cthulhu/skills'
 export { convertYtSheetDx3rd } from './dx3rd/ytsheet-import'
 export { resolveDx3rdTable } from './dx3rd/table-renderer'
 export { updateLifePathErosion } from './dx3rd/life-path'
@@ -10,6 +12,7 @@ export { updateSyndromeSelection, withSyndromeAbilities } from './dx3rd/abilitie
 export { ensureEffectIds, initializeEffects } from './dx3rd/effects'
 export { initializeInventory } from './dx3rd/inventory'
 export { initializeSecondaryAbilities, updateDx3rdSheetData, withDx3rdSheetData } from './dx3rd/secondary-abilities'
+export { createBlankSheet, prepareSheet } from './sheet-data'
 
 const modules = import.meta.glob('./*/*.json', { eager: true, import: 'default' })
 const definitions = import.meta.glob<string>(
@@ -34,8 +37,10 @@ export const systems: Blueprint[] = Object.keys(modules)
       throw new Error(`Blueprint が揃っていません: ${dir}`)
     }
     const editNodes = editView as ViewNode[]
+    const edition = cocEdition(meta.id)
     return {
       ...meta,
+      initialData: edition ? { ...meta.initialData, skills: defaultSkills(edition) } : meta.initialData,
       schema,
       editView: meta.id === 'dx3rd' ? configureSyndromeFields(configureLifePathFields(editNodes)) : editNodes,
       displayView: displayView as ViewNode[],

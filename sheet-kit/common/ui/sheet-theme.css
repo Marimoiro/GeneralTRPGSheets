@@ -1,0 +1,42 @@
+.sheet-theme {
+  --rule: color-mix(in srgb, var(--ink) 42%, var(--paper));
+  --rule-light: color-mix(in srgb, var(--ink) 28%, var(--paper));
+  --rule-strong: color-mix(in srgb, var(--ink) 58%, var(--paper));
+  --muted: color-mix(in srgb, var(--ink) 82%, var(--paper));
+  --surface: color-mix(in srgb, var(--paper) 52%, white);
+  --overlay-surface: color-mix(in srgb, var(--paper) 50%, var(--surface));
+  --subheading: color-mix(in srgb, var(--heading) 52%, var(--surface));
+  --sheet-surface: var(--surface);
+  --sheet-foreground: var(--ink);
+  --sheet-border: var(--rule);
+  --sheet-divider: var(--rule-light);
+  --sheet-column-divider: var(--rule-strong);
+  --sheet-stripe-tint: color-mix(in oklab, var(--ink) 65%, var(--accent));
+  --sheet-focus: var(--accent);
+  --sheet-heading: var(--heading);
+  --sheet-label: var(--subheading);
+  --sheet-muted: var(--muted);
+  color-scheme: light;
+}
+
+.sheet-theme[data-mode="dark"] {
+  color-scheme: dark;
+  --surface: color-mix(in srgb, var(--paper) 72%, var(--heading));
+}
+
+.sheet-paper-edge {
+  --corner-fold: 0.625rem;
+  position: relative;
+  clip-path: polygon(0 0, calc(100% - var(--corner-fold)) 0, 100% var(--corner-fold), 100% 100%, 0 100%);
+}
+
+.sheet-paper-edge::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: var(--corner-fold);
+  height: var(--corner-fold);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  background: color-mix(in srgb, var(--accent) 24%, var(--paper));
+  pointer-events: none;
+}

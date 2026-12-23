@@ -1,0 +1,63 @@
+- type: section
+  title: 探索者プロフィール（6版）
+  collapsible: true
+  density: compact
+  children:
+    - type: parameters
+      presentation: form
+      fields:
+        - { key: name, label: 探索者名, input: text, colSpan: 6 }
+        - { key: nameReading, label: フリガナ, input: text, colSpan: 6 }
+        - { key: age, label: 年齢, input: number, colSpan: 3, unit: 歳 }
+        - { key: gender, label: 性別, input: text, colSpan: 3 }
+        - { key: era, label: 時代・舞台, input: text, colSpan: 6 }
+        - { key: residence, label: 居住地, input: text, colSpan: 6 }
+        - { key: origin, label: 出身, input: text, colSpan: 6 }
+- { type: slot, key: creation }
+- type: section
+  title: 武器・装備と所持品
+  collapsible: true
+  density: compact
+  children:
+    - type: table
+      key: weapons
+      label: 武器
+      presentation: sheet
+      embedded: true
+      addLabel: 武器を追加
+      columns:
+        - { key: name, label: 名称, input: text, fill: true }
+        - { key: skill, label: 使用技能, input: text }
+        - { key: damage, label: ダメージ, input: text }
+        - { key: range, label: 射程, input: text }
+        - { key: attacks, label: 攻撃回数, input: text }
+        - { key: ammo, label: 装弾数, input: text }
+        - { key: malfunction, label: 故障, input: text }
+    - type: table
+      key: equipment
+      label: 装備と所持品
+      presentation: sheet
+      embedded: true
+      addLabel: 所持品を追加
+      columns:
+        - { key: name, label: 名称, input: text, fill: true }
+        - { key: quantity, label: 数量, input: number, defaultValue: 1 }
+        - { key: notes, label: 備考, input: text, fill: true }
+- type: section
+  title: 収入と財産
+  collapsible: true
+  density: compact
+  children:
+    - type: parameters
+      presentation: form
+      fields:
+        - { key: cash, label: 所持金, input: text, colSpan: 6 }
+        - { key: assets, label: 資産, input: text, colSpan: 6 }
+        - { key: income, label: 収入, input: text, colSpan: 12 }
+- type: section
+  title: 人物像・メモ
+  collapsible: true
+  density: compact
+  children:
+    - { type: field, key: appearance, label: 容姿, input: textarea }
+    - { type: field, key: notes, label: メモ, input: textarea }
