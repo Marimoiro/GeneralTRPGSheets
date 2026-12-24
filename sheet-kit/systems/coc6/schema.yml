@@ -24,6 +24,11 @@ properties:
   int: { type: [integer, 'null'], minimum: 0 }
   pow: { type: [integer, 'null'], minimum: 0 }
   edu: { type: [integer, 'null'], minimum: 0 }
+  hpAdjustment: { type: [integer, 'null'] }
+  mpAdjustment: { type: [integer, 'null'] }
+  currentHp: { type: [integer, 'null'], minimum: 0 }
+  currentMp: { type: [integer, 'null'], minimum: 0 }
+  currentSan: { type: [integer, 'null'], minimum: 0 }
   occupationBudget: { type: [integer, 'null'], minimum: 0 }
   interestBudget: { type: [integer, 'null'], minimum: 0 }
   skills:

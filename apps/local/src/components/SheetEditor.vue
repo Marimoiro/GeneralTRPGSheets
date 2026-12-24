@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
-import { SheetContent, createValidator, useSheetRuntime, type Blueprint, type Sheet, type SheetImage } from '@general-trpg-sheets/sheet-kit'
+import { SheetContent, SheetProfileFields, SheetTransferDialog, createValidator, useSheetRuntime, type Blueprint, type Sheet, type SheetImage, type SheetProfile } from '@general-trpg-sheets/sheet-kit'
+import { parseSheetProfile } from '@general-trpg-sheets/sheet-kit/profile'
 import { prepareSheet } from '@general-trpg-sheets/sheet-kit/systems'
-import { checkSheet, maxSheetFileBytes, maxSheetFileMiB, parseSheetFile, serializeSheetFile } from '../sheetFile'
+import { rememberSheetEdit } from '../recentSheets'
+import { checkSheet, maxSheetFileBytes, maxSheetFileMiB, parseSheetFile, serializeSheetFile, sheetFileFormats } from '../sheetFile'
 import SheetImageGallery from './SheetImageGallery.vue'
-import SheetImportDialog from './SheetImportDialog.vue'
 import SheetToolbar from './SheetToolbar.vue'
 
 const props = defineProps<{
@@ -22,12 +23,21 @@ const { storage } = useSheetRuntime()
 const status = ref('')
 const busy = ref(false)
 const readingImages = ref(false)
-const importDialog = useTemplateRef<InstanceType<typeof SheetImportDialog>>('importDialog')
-const importError = ref('')
+const transferDialog = useTemplateRef<InstanceType<typeof SheetTransferDialog>>('transferDialog')
+const transferError = ref('')
+const transferDirection = ref<'import' | 'export'>('import')
+const formats = computed(() => sheetFileFormats(props.blueprint.id, transferDirection.value))
+const exportText = ref('')
+const copying = ref(false)
 let savedSnapshot = serializeSheetFile(props.sheet)
 
 async function save(snapshot = serializeSheetFile(props.sheet)) {
   if (!props.canEdit || !props.editing || busy.value || readingImages.value) return false
+  const profile = parseSheetProfile(props.sheet.profile)
+  if (!profile?.title) {
+    status.value = profile === null ? 'タイトルとプレイヤー名の入力を確認してください。' : 'タイトルを入力してください。'
+    return false
+  }
   if (problems.value.length) {
     status.value = '入力エラーを修正してから保存してください。'
     return false
@@ -35,7 +45,9 @@ async function save(snapshot = serializeSheetFile(props.sheet)) {
   busy.value = true
   try {
     const snapshotSheet = JSON.parse(snapshot) as Sheet
+    snapshotSheet.profile = profile
     await storage.save({ systemId: props.blueprint.id, version: props.blueprint.version, id: props.sheetId }, snapshotSheet)
+    rememberSheetEdit(props.blueprint.id, props.sheetId)
     savedSnapshot = snapshot
     status.value = '保存しました'
     return true
@@ -62,36 +74,71 @@ async function saveBeforeLeaving() {
 onBeforeRouteLeave(saveBeforeLeaving)
 onBeforeRouteUpdate((to, from) => to.path === from.path || saveBeforeLeaving())
 
-function downloadJSON() {
-  if (busy.value || problems.value.length) return
-  const blob = new Blob([serializeSheetFile(props.sheet)], { type: 'application/json' })
+function openTransfer(direction: 'import' | 'export') {
+  if (copying.value) return
+  transferDirection.value = direction
+  transferError.value = ''
+  exportText.value = ''
+  transferDialog.value?.open(direction)
+}
+
+async function downloadJSON(formatId: string) {
+  if (busy.value || copying.value || problems.value.length) return
+  const format = formats.value.find(item => item.id === formatId)
+  if (!format) return
+  let json: string
+  try {
+    json = format.serialize(props.sheet)
+  } catch (cause) {
+    transferError.value = cause instanceof Error ? cause.message : 'シートを書き出せませんでした。'
+    return
+  }
+  if ('exportAction' in format) {
+    copying.value = true
+    try {
+      await navigator.clipboard.writeText(json)
+      transferDialog.value?.close()
+      status.value = 'コマをコピーしました'
+    } catch {
+      exportText.value = json
+      transferError.value = '自動でコピーできませんでした。JSONを選択してコピーしてください。'
+    } finally {
+      copying.value = false
+    }
+    return
+  }
+  const blob = new Blob([json], { type: 'application/json' })
   if (blob.size > maxSheetFileBytes) {
-    status.value = `JSON に書き出せるサイズは ${maxSheetFileMiB} MiB までです。`
+    transferError.value = `JSON に書き出せるサイズは ${maxSheetFileMiB} MiB までです。`
     return
   }
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = props.sheetId + '.sheet.json'
+  anchor.download = props.sheetId + format.suffix
   document.body.append(anchor)
   anchor.click()
   anchor.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+  transferDialog.value?.close()
 }
 
-function importJSON(raw: string) {
+function importJSON(raw: string, formatId: string) {
   if (!props.editing || busy.value) return
-  importError.value = ''
+  const format = formats.value.find(item => item.id === formatId)
+  if (!format) return
+  transferError.value = ''
   try {
-    const incoming = parseSheetFile(raw, validators, props.blueprint)
+    const incoming = parseSheetFile(raw, validators, props.blueprint, format.id)
     prepareSheet(incoming, { editing: true })
     const checked = checkSheet(incoming, validators)
     props.sheet.data = checked.data
+    if (checked.profile) props.sheet.profile = checked.profile
     props.sheet.images = checked.images
-    importDialog.value?.close()
+    transferDialog.value?.close()
     status.value = 'JSONを読み込みました。移動時に保存します。'
   } catch (cause) {
-    importError.value = cause instanceof Error ? cause.message : 'ファイルを読み込めませんでした。'
+    transferError.value = cause instanceof Error ? cause.message : 'ファイルを読み込めませんでした。'
   }
 }
 
@@ -100,18 +147,25 @@ function updateImages(images: SheetImage[]) {
   status.value = '画像を変更しました。移動時に保存します。'
 }
 
+function updateProfile(field: keyof SheetProfile, value: string) {
+  props.sheet.profile = { ...props.sheet.profile, [field]: value }
+  status.value = ''
+}
+
 </script>
 
 <template>
   <SheetToolbar :system-id="blueprint.id" :sheet-id="sheetId" :editing="editing"
     :can-edit="canEdit"
     :busy="busy || readingImages" :invalid="problems.length > 0" :status="status"
-    @save="save" @download="downloadJSON" @import="importError = ''; importDialog?.open()" />
-  <SheetImportDialog v-if="editing" ref="importDialog" :dx3rd="blueprint.id === 'dx3rd'" :error="importError"
-    @submit="importJSON" @input="importError = ''" />
+    @save="save" @download="openTransfer('export')" @import="openTransfer('import')" />
+  <SheetTransferDialog ref="transferDialog" :formats="formats" :error="transferError" :max-bytes="maxSheetFileBytes"
+    :export-text="exportText" :exporting="copying"
+    @submit="importJSON" @download="downloadJSON" @input="transferError = ''; exportText = ''" />
   <ul v-if="problems.length" class="rounded-lg border border-(--status-accent) bg-(--overlay-surface) p-3 text-sm text-(--status-accent)" aria-label="スキーマエラー">
     <li v-for="problem in problems" :key="problem">{{ problem }}</li>
   </ul>
+  <SheetProfileFields :profile="sheet.profile" :editing="editing" @change="updateProfile" />
   <SheetContent :blueprint="blueprint" :sheet="sheet" :editing="editing" @change="status = ''">
     <template v-if="editing || sheet.images?.length" #images>
       <SheetImageGallery :sheet="sheet" :editing="editing" @change="updateImages" @reading="readingImages = $event" />

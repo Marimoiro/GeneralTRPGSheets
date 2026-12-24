@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { createValidator } from '@general-trpg-sheets/sheet-kit'
-import { createBlankSheet, systems } from '@general-trpg-sheets/sheet-kit/systems'
+import { createBlankSheet, prepareSheet, systems } from '@general-trpg-sheets/sheet-kit/systems'
 import { derivedStats, rollAbility, skillBase, skillBudgets, skillValue, thresholds } from '../../../sheet-kit/systems/cthulhu/rules'
 
 it('saves independent CoC editions with their own starting skills', () => {
@@ -39,4 +39,29 @@ it('calculates both occupation formulas and keeps blank abilities distinct from 
   expect(skillBase(6, dodge, { dex: 11 })).toBe(22)
   expect(skillValue(7, dodge, { dex: 55 })).toBe(38)
   expect(skillValue(7, dodge, { dex: null })).toBeNull()
+})
+
+it.each([6, 7] as const)('saves signed HP and MP adjustments for CoC %s', edition => {
+  const blueprint = systems.find(system => system.id === `coc${edition}`)!
+  const sheet = createBlankSheet(blueprint)
+  Object.assign(sheet.data, edition === 6 ? { con: 11, siz: 14, pow: 10 } : { con: 55, siz: 70, pow: 50 })
+  Object.assign(sheet.data, { hpAdjustment: 3, mpAdjustment: -2 })
+  expect(createValidator(blueprint)(sheet)).toEqual([])
+  const stats = Object.fromEntries(derivedStats(edition, sheet.data).map(row => [row.key, row.value]))
+  expect(stats).toMatchObject({ hp: edition === 6 ? 16 : 15, mp: 8 })
+  expect(derivedStats(edition, { hpAdjustment: 3 })[0].value).toBeNull()
+})
+
+it('fills missing 7e skills once while preserving allocated points and custom rows', () => {
+  const sheet = createBlankSheet(systems.find(system => system.id === 'coc7')!)
+  const custom = { id: 'custom', name: '乗馬', base: 5, interest: 10, custom: 1 }
+  sheet.data.skills = [{ id: 'listen', name: '聞き耳', base: 25, occupation: 30 }, custom]
+  prepareSheet(sheet, { editing: true })
+  expect(sheet.data.skills).toContainEqual({ id: 'listen', name: '聞き耳', base: 20, occupation: 30 })
+  expect(sheet.data.skills).toContainEqual(custom)
+  expect(sheet.data.skills).toContainEqual({ id: 'rifle-shotgun', name: '射撃（ライフル／ショットガン）', base: 25 })
+  expect(sheet.data.skills).not.toContainEqual(expect.objectContaining({ id: 'ride' }))
+  const completed = sheet.data.skills
+  prepareSheet(sheet, { editing: false })
+  expect(sheet.data.skills).toEqual(completed)
 })

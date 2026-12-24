@@ -7,6 +7,7 @@ import { createBlankSheet } from '@general-trpg-sheets/sheet-kit/systems'
 import { catalog, categorizedSystems, sheetName } from '../catalog'
 import { appearance } from '../layouts/sheet-appearance'
 import { recentSheets } from '../recentSheets'
+import SystemCatalogTable from '../components/SystemCatalogTable.vue'
 import CatalogPanel from '../components/CatalogPanel.vue'
 import { checkSheet } from '../sheetFile'
 
@@ -31,14 +32,14 @@ function sheetLinks(entry: typeof catalog[number]) {
     .filter(({ id, sheet }) => sheet?.systemId === systemId && sheet.blueprintVersion === version && sheet.data &&
       authorization.allows(session.value, { action: 'read', target: { systemId, version, id } }))
     .map(({ id, sheet }) => ({
-      id, name: sheetName(sheet, '新規シート'),
+      id, name: sheetName(sheet, '新規シート'), playerName: sheet.profile?.playerName ?? '',
       canEdit: authorization.allows(session.value, { action: 'write', target: { systemId, version, id } }),
     }))
 }
 
-const systemsList = computed(() => categorizedSystems.map(entry => ({
-  id: entry.system.id, name: entry.system.name, category: entry.category, count: sheetLinks(entry).length,
-})))
+const systemCounts = computed(() => Object.fromEntries(categorizedSystems.map(entry => [
+  entry.system.id, sheetLinks(entry).length,
+])))
 const sheetsList = computed(() => system.value ? sheetLinks(system.value) : [])
 const recent = computed(() => recentSheets().flatMap(({ systemId, id }) => {
   const entry = catalog.find(({ system }) => system.id === systemId)
@@ -49,13 +50,9 @@ const heading = computed(() => {
   if (route.name === 'index') return 'システム一覧'
   return system.value?.system.name ?? 'ページが見つかりません'
 })
-const systemsColumns: QTableColumn[] = [
-  { name: 'name', label: 'システム', field: 'name', align: 'left', sortable: true },
-  { name: 'category', label: 'カテゴリ', field: 'category', align: 'left' },
-  { name: 'count', label: 'シート数', field: 'count', align: 'right', sortable: true },
-]
 const sheetsColumns: QTableColumn[] = [
-  { name: 'name', label: 'シート名', field: 'name', align: 'left', sortable: true },
+  { name: 'name', label: 'タイトル', field: 'name', align: 'left', sortable: true },
+  { name: 'playerName', label: 'プレイヤー名', field: 'playerName', align: 'left', sortable: true },
   { name: 'edit', label: '操作', field: 'id', align: 'right' },
 ]
 
@@ -110,13 +107,7 @@ async function createSheet() {
 
     <template v-if="route.name === 'index'">
       <CatalogPanel title="システム一覧">
-        <QTable dense flat row-key="id" :rows="systemsList" :columns="systemsColumns" :loading="loading"
-          :dark="appearance.mode === 'dark'" :rows-per-page-options="[0]" class="catalog-table" hide-pagination>
-          <template #body-cell-name="slot">
-            <QTd :props="slot"><RouterLink class="catalog-row-link"
-              :to="{ name: 'system', params: { systemId: slot.row.id } }">{{ slot.row.name }}</RouterLink></QTd>
-          </template>
-        </QTable>
+        <SystemCatalogTable :counts="systemCounts" :loading="loading" :dark="appearance.mode === 'dark'" />
       </CatalogPanel>
       <CatalogPanel title="最近開いたシート">
         <p v-if="!recent.length" class="p-4 text-sm">シートを開くと、ここに表示されます。</p>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createValidator } from '@general-trpg-sheets/sheet-kit'
 import { systems } from '@general-trpg-sheets/sheet-kit/systems'
-import { parseSheetFile, serializeSheetFile } from './sheetFile'
+import { parseSheetFile, serializeSheetFile, sheetFileFormats } from './sheetFile'
 
 const validators = new Map(systems.map(system => [system.id, createValidator(system)]))
 const [system] = systems
@@ -42,7 +42,7 @@ describe('ゆとシート DX3rd JSON', () => {
       effect1Name: '検証効果', effect1Lv: '2', effect1Type: 'easy', effect1Note: '1行目<br>2行目',
       combo1Name: '検証コンボ', combo1Combo: '《検証効果》', combo1Skill: '白兵', combo1Condition1: '100%未満',
       combo1Dice1: '7', combo1Fixed1: '3', combo1Crit1: '8', combo1Atk1: '14',
-      combo1Dice2: '5', combo1Fixed2: '2',
+      combo1Condition2: '100%以上', combo1Dice2: '5', combo1Fixed2: '2',
       lois1Name: '検証用ロイス', lois1Relation: 'D', lois1State: 'ロイス',
       memory1Relation: '家族', memory1Emo: '感謝', memory1Note: '備考',
       weapon1Name: '検証用装備', weapon1Stock: '2', weapon1Atk: 'Lv+3',
@@ -56,7 +56,7 @@ describe('ゆとシート DX3rd JSON', () => {
         name: '検証キャラクター', spentExperience: 12, syndromeOne: '自由記入', firstBody: 2, body: 5, adjustBody: 0,
         baseErosion: 45, erosionFixed: 1, mutatedImpulse: 1,
         effects: [{ name: '検証効果', level: 2, acquisition: 'イージー', detail: '1行目\n2行目' }],
-        combos: [{ condition: '100%未満', check: '7DX+3', critical: '8', attack: '14' }],
+        combos: [{ condition: '100%未満', check: '7DX+3', critical: '8', attack: '14' }, { condition: '100%以上', check: '5DX+2' }],
         memories: [{ relationship: '家族', emotion: '感謝' }],
         weapons: [{ name: '検証用装備', stock: 2, attack: 'Lv+3' }],
         noteSections: [{ title: '履歴', text: '履歴の記録' }],
@@ -67,11 +67,61 @@ describe('ゆとシート DX3rd JSON', () => {
       { ability: '社会', name: '情報：UGN', level: 2, modifier: 0 },
     ]))
     expect(parseSheetFile(serializeSheetFile(imported), validators, blueprint)).toEqual(imported)
+    const format = sheetFileFormats(blueprint.id).find(item => item.id === 'ytsheet-dx3rd')!
+    const output = format.serialize(imported)
+    expect(JSON.parse(output)).toMatchObject({
+      characterName: '検証キャラクター', combo1Dice1: '7', combo1Fixed1: '3',
+      combo1DiceAdd1: '7', comboNum: 1, effectNum: 1, skillInfoNum: 1, weaponNum: 1,
+      effect1Type: 'easy', lois1Relation: 'Dロイス', weapon1Atk: 'Lv+3',
+    })
+    expect(parseSheetFile(output, validators, blueprint, format.id).data).toMatchObject({
+      name: '検証キャラクター',
+      combos: [{ check: '7DX+3' }, { check: '5DX+2' }],
+      effects: [{ detail: '1行目\n2行目' }],
+    })
   })
 
   it('他システムと、DX3rdの項目を持たないJSONをゆとシートとして扱わない', () => {
     const input = JSON.stringify({ name: '検証用', syndrome1: 'キュマイラ' })
     expect(() => parseSheetFile(input, validators, system)).toThrow(/形式/)
     expect(() => parseSheetFile('{"name":"検証用"}', validators, blueprint)).toThrow(/形式/)
+  })
+
+  it('システムごとの形式を選べ、選択と異なるJSONは取り込まない', () => {
+    expect(sheetFileFormats('coc6').map(format => format.id)).toEqual(['native'])
+    expect(sheetFileFormats('coc7').map(format => format.id)).toEqual(['native'])
+    expect(sheetFileFormats('dx3rd').map(format => format.id)).toEqual(['native', 'ytsheet-dx3rd'])
+    const dxSheet = { systemId: blueprint.id, blueprintVersion: blueprint.version, data: blueprint.initialData }
+    expect(() => parseSheetFile(serializeSheetFile(dxSheet), validators, blueprint, 'ytsheet-dx3rd')).toThrow(/選択した形式/)
+    expect(() => parseSheetFile('{"characterName":"検証","syndrome1":"キュマイラ"}', validators, blueprint, 'native')).toThrow(/形式/)
+  })
+
+  it('ココフォリア駒は書き出し専用で、CoCの現在値と最大値を分ける', () => {
+    const format = sheetFileFormats('coc7', 'export').find(item => item.id === 'ccfolia')!
+    const token = JSON.parse(format.serialize({
+      systemId: 'coc7', blueprintVersion: 1,
+      data: { name: '探索者', con: 50, siz: 60, pow: 45, hpAdjustment: 2, currentHp: 0, currentSan: 37 },
+    }))
+    expect(token).toMatchObject({ kind: 'character', data: { name: '探索者', status: [
+      { label: 'HP', value: 0, max: 13 }, { label: 'MP', value: 9, max: 9 }, { label: 'SAN', value: 37, max: 99 },
+    ] } })
+    expect(token.data.commands).toContain('CC<=20 聞き耳')
+    expect(token.data).not.toHaveProperty('iconUrl')
+    expect(sheetFileFormats('coc7', 'import').map(item => item.id)).toEqual(['native'])
+  })
+
+  it('DX3rdのココフォリア駒に行動値、基本侵蝕率、技能判定を含める', () => {
+    const format = sheetFileFormats('dx3rd', 'export').find(item => item.id === 'ccfolia')!
+    const token = JSON.parse(format.serialize({
+      systemId: 'dx3rd', blueprintVersion: 1,
+      data: {
+        name: 'オーヴァード', body: 3, mind: 2, sense: 4, social: 1, initiativeAdjustment: 1,
+        erosionFixed: 1, fixedErosion: 35, skills: [{ name: '白兵', ability: '肉体', level: 2, modifier: -1 }],
+      },
+    }))
+    expect(token.data).toMatchObject({
+      initiative: 11, status: [{ label: 'HP', value: 28, max: 28 }, { label: '侵蝕率', value: 35, max: 0 }],
+      commands: '3DX+1 白兵',
+    })
   })
 })

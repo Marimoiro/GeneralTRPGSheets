@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { Cell, SheetData, TableRow } from '../../common/core/contracts'
+import type { Cell, SheetData, TableRow, ViewNode } from '../../common/core/contracts'
+import ViewParameters from '../../common/renderer/ViewParameters.vue'
 import CellInput from '../../common/ui/CellInput.vue'
 import Section from '../../common/ui/Section.vue'
 import SheetButton from '../../common/ui/SheetButton.vue'
 import { occupationGroups, occupationNames } from './occupations'
+import { completeSkills, orderedSkills } from './skills'
 import {
   abilities, derivedStats, numberOf, occupationFormulas, rollAbility, skillBase, skillBudgets,
   skillPointFields, skillValue, thresholds, type CocEdition,
@@ -14,12 +16,34 @@ const props = defineProps<{ edition: CocEdition; data: SheetData; editing: boole
 const emit = defineEmits<{ change: [key: string, value: SheetData[string]] }>()
 
 const custom = ref(false)
-const ordering = ref('category')
+const ordering = ref<'category' | 'kana'>('category')
 const occupation = computed(() => typeof props.data.occupation === 'string' ? props.data.occupation : '')
 const customOccupation = computed(() => custom.value || Boolean(occupation.value && !occupationNames.includes(occupation.value)))
 const abilityRows = computed(() => props.edition === 7 ? [...abilities, { key: 'luck', name: '幸運' } as const] : abilities)
 const derived = computed(() => derivedStats(props.edition, props.data))
-const skills = computed(() => Array.isArray(props.data.skills) ? props.data.skills : [])
+const derivedParameters = computed<Extract<ViewNode, { type: 'parameters' }>>(() => ({
+  type: 'parameters',
+  fields: derived.value.map(({ key, label, adjustment }) => ({
+    key, label, input: 'number', readonly: true,
+    colSpan: adjustment ? 6 : 4,
+    baseKey: adjustment ? `${key}Base` : undefined,
+    adjustmentKey: adjustment,
+  })),
+}))
+const derivedValues = computed<SheetData>(() => ({
+  ...props.data,
+  ...Object.fromEntries(derived.value.flatMap(({ key, value, base }) => [[key, value], [`${key}Base`, base ?? null]])),
+}))
+const currentParameters: Extract<ViewNode, { type: 'parameters' }> = {
+  type: 'parameters',
+  fields: [
+    { key: 'currentHp', label: '現在HP', input: 'number', colSpan: 4 },
+    { key: 'currentMp', label: '現在MP', input: 'number', colSpan: 4 },
+    { key: 'currentSan', label: '現在SAN', input: 'number', colSpan: 4 },
+  ],
+}
+const skills = computed(() => completeSkills(props.edition, Array.isArray(props.data.skills) ? props.data.skills : []))
+const displayedSkills = computed(() => orderedSkills(props.edition, skills.value, ordering.value))
 const budgets = computed(() => skillBudgets(props.edition, props.data))
 const choices = computed(() => occupationFormulas(props.edition))
 const allocations = [
@@ -43,16 +67,16 @@ function rollAll() {
   for (const { key } of abilityRows.value) emit('change', key, rollAbility(props.edition, key))
 }
 
-function updateSkill(index: number, key: string, value: Cell) {
-  emit('change', 'skills', skills.value.map((row, position) => position === index ? { ...row, [key]: value } : row))
+function updateSkill(id: Cell, key: string, value: Cell) {
+  emit('change', 'skills', skills.value.map(row => row.id === id ? { ...row, [key]: value } : row))
 }
 
 function addSkill() {
   emit('change', 'skills', [...skills.value, { id: crypto.randomUUID(), name: '', base: 0, custom: 1 }])
 }
 
-function removeSkill(index: number) {
-  emit('change', 'skills', skills.value.filter((_, position) => position !== index))
+function removeSkill(id: Cell) {
+  emit('change', 'skills', skills.value.filter(row => row.id !== id))
 }
 
 function totalSkill(row: TableRow) {
@@ -72,7 +96,6 @@ function totalSkill(row: TableRow) {
           <th scope="col">{{ edition === 7 ? '通常値' : '能力値' }}</th>
           <th v-if="edition === 7" scope="col">1/2</th>
           <th v-if="edition === 7" scope="col">1/5</th>
-          <th v-if="editing" scope="col">ダイス</th>
         </tr></thead>
         <tbody><tr v-for="{ key, name } in abilityRows" :key="key">
           <th scope="row">{{ name }} <span v-if="key !== 'luck'" class="ability-code">{{ key.toUpperCase() }}</span></th>
@@ -82,22 +105,27 @@ function totalSkill(row: TableRow) {
             <td>{{ key === 'luck' ? '—' : thresholds(numberOf(data[key]))[0] ?? '—' }}</td>
             <td>{{ key === 'luck' ? '—' : thresholds(numberOf(data[key]))[1] ?? '—' }}</td>
           </template>
-          <td v-if="editing"><SheetButton label="振る" :aria-label="name + 'を振る'" @click="emit('change', key, rollAbility(edition, key))" /></td>
         </tr></tbody>
       </table>
     </div>
-    <dl class="coc-derived">
-      <div v-for="stat in derived" :key="stat.key"><dt>{{ stat.label }}</dt><dd>{{ stat.value ?? '—' }}</dd></div>
-    </dl>
+    <ViewParameters :node="derivedParameters" :data="derivedValues" :readonly="!editing"
+      @change="(key, value) => emit('change', key, value)" />
+  </Section>
+
+  <Section title="現在値" density="compact">
+    <ViewParameters :node="currentParameters" :data="data" :readonly="!editing"
+      @change="(key, value) => emit('change', key, value)" />
   </Section>
 
   <Section title="職業・技能" density="compact" collapsible>
-    <div v-if="editing" class="coc-occupation">
-      <label class="coc-select">表示順
+    <div class="coc-occupation">
+      <label class="coc-select">{{ editing ? '職業候補・技能の表示順' : '技能の表示順' }}
         <select v-model="ordering">
           <option value="category">カテゴリ順</option><option value="kana">五十音順</option>
         </select>
       </label>
+    </div>
+    <div v-if="editing" class="coc-occupation">
       <label class="coc-select">職業
         <select :value="customOccupation ? '__custom' : occupation" @change="chooseOccupation">
           <option value="">未選択</option>
@@ -140,29 +168,35 @@ function totalSkill(row: TableRow) {
           <th v-if="edition === 7" scope="col">1/2</th><th v-if="edition === 7" scope="col">1/5</th>
           <th v-if="editing" scope="col">操作</th>
         </tr></thead>
-        <tbody><tr v-for="(row, index) in skills" :key="String(row.id)">
+        <tbody>
+          <template v-for="({ row, category, label }, index) in displayedSkills" :key="String(row.id)">
+          <tr v-if="ordering === 'category' && category !== displayedSkills[index - 1]?.category" class="coc-skill-category">
+            <th :colspan="7 + (edition === 7 ? 2 : 0) + (editing ? 1 : 0)">{{ label }}</th>
+          </tr>
+          <tr>
           <th scope="row">
             <CellInput v-if="editing && row.custom" kind="text" compact :label="`技能 ${index + 1} の名前`"
-              :value="row.name" @change="updateSkill(index, 'name', $event)" />
+              :value="row.name" @change="updateSkill(row.id, 'name', $event)" />
             <template v-else>{{ row.name || '—' }}</template>
           </th>
           <td>
             <CellInput v-if="editing && row.custom" kind="number" compact :label="`${row.name || '追加技能'}の初期値`"
-              :value="numberOf(row.base)" @change="updateSkill(index, 'base', $event)" />
+              :value="numberOf(row.base)" @change="updateSkill(row.id, 'base', $event)" />
             <template v-else>{{ skillBase(edition, row, data) ?? '—' }}</template>
           </td>
           <td v-for="field in skillPointFields" :key="field.key">
             <CellInput v-if="editing" kind="number" compact :label="`${row.name || '追加技能'}の${field.name}`"
-              :value="numberOf(row[field.key])" @change="updateSkill(index, field.key, $event)" />
+              :value="numberOf(row[field.key])" @change="updateSkill(row.id, field.key, $event)" />
             <template v-else>{{ row[field.key] ?? '—' }}</template>
           </td>
           <td class="skill-total">{{ totalSkill(row) ?? '—' }}</td>
           <td v-if="edition === 7">{{ thresholds(totalSkill(row))[0] ?? '—' }}</td>
           <td v-if="edition === 7">{{ thresholds(totalSkill(row))[1] ?? '—' }}</td>
           <td v-if="editing">
-            <SheetButton v-if="row.custom" label="削除" :aria-label="`${row.name || '追加技能'}を削除`" @click="removeSkill(index)" />
+            <SheetButton v-if="row.custom" label="削除" :aria-label="`${row.name || '追加技能'}を削除`" @click="removeSkill(row.id)" />
           </td>
-        </tr></tbody>
+          </tr></template>
+        </tbody>
       </table>
     </div>
     <div v-if="editing" class="coc-actions"><SheetButton label="技能を追加" @click="addSkill" /></div>
@@ -188,10 +222,8 @@ function totalSkill(row: TableRow) {
 .ability-table th:first-child { width: 38%; }
 .skill-table thead th:not(:first-child) { width: 4rem; }
 .ability-code { margin-inline-start: 0.25rem; color: var(--sheet-muted, #475569); font-size: 0.75rem; }
-.coc-derived { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0.25rem; }
-.coc-derived > div { padding: 0.25rem 0.375rem; background: var(--sheet-label, #f1f5f9); border-radius: 0.25rem; }
-.coc-derived dt, .coc-select, .coc-budget { font-size: 0.8125rem; }
-.coc-derived dd { font-weight: 650; font-variant-numeric: tabular-nums; }
+.coc-select, .coc-budget { font-size: 0.8125rem; }
+.coc-skill-category th { text-align: start; background: var(--sheet-heading, #f1f5f9); }
 .coc-select { display: grid; gap: 0.125rem; }
 .coc-select select { min-height: 1.75rem; padding: 0 0.375rem; border: 1px solid var(--sheet-border, #94a3b8); border-radius: 0.25rem; background: var(--sheet-surface, white); }
 .coc-budget { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.5rem; padding: 0.25rem; font-variant-numeric: tabular-nums; }

@@ -1,7 +1,9 @@
-import type { SheetData, TableRow } from '../../common/core/contracts'
+import type { Cell, Sheet, SheetData, TableRow } from '../../common/core/contracts'
 import { withSyndromeAbilities } from './abilities'
-import { comboConditionBase } from './combo-conditions'
+import { comboCheckParts, comboConditionBase, comboLevelAdjustment, groupComboConditions, maximumComboConditions } from './combo-conditions'
+import { automaticComboValues, combinationEffects, formatCombination } from './effect-formula'
 import { lifePathErosion } from './life-path'
+import { withDx3rdSheetData } from './secondary-abilities'
 
 type Source = Record<string, unknown>
 
@@ -222,4 +224,139 @@ export function convertYtSheetDx3rd(source: Source): SheetData | undefined {
   Object.assign(data, lifePathErosion(data))
   data.combos = readCombos(source, data)
   return data
+}
+
+export function exportYtSheetDx3rd(sheet: Sheet) {
+  const data = withDx3rdSheetData(sheet.data)
+  if (typeof data.name !== 'string' || !data.name.trim()) throw new Error('キャラクター名を入力してください。')
+  const result: Record<string, string | number> = {}
+  function write(key: string, value: SheetData[string] | undefined) {
+    if (typeof value === 'number') result[key] = value
+    if (typeof value === 'string' && value !== '') {
+      result[key] = value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    }
+  }
+  function fields(prefix: string, row: SheetData, mapping: Record<string, string>) {
+    for (const [key, suffix] of Object.entries(mapping)) write(prefix + suffix, row[key])
+  }
+  function rows(key: string): TableRow[] {
+    const value = data[key]
+    return Array.isArray(value) ? value : []
+  }
+  fields('', data, {
+    name: 'characterName', nameReading: 'characterNameRuby', codeName: 'aka', codeNameReading: 'akaRuby',
+    spentExperience: 'expSpent', creationNotes: 'history0Note', stage: 'stage', works: 'works', cover: 'cover',
+    age: 'age', gender: 'gender', zodiac: 'sign', height: 'height', weight: 'weight', bloodType: 'blood',
+    syndromeOne: 'syndrome1', syndromeTwo: 'syndrome2', optionalSyndrome: 'syndrome3',
+    lifePathOrigin: 'lifepathOrigin', lifePathOriginNotes: 'lifepathOriginNote',
+    lifePathExperience: 'lifepathExperience', lifePathExperienceNotes: 'lifepathExperienceNote',
+    lifePathEncounter: 'lifepathEncounter', lifePathEncounterNotes: 'lifepathEncounterNote',
+    awakening: 'lifepathAwaken', awakeningNotes: 'lifepathAwakenNote',
+    impulse: 'lifepathUrge', impulseNotes: 'lifepathUrgeNote',
+    erosionAdjustment: 'lifepathOtherEncroach', erosionAdjustmentNotes: 'lifepathOtherNote',
+    erosionFixed: 'encroachFixed', fixedErosion: 'encroachFixedValue', baseErosion: 'baseEncroach',
+    mutatedImpulse: 'lifepathUrgeCheck', mutatedImpulseEffect: 'lifepathUrgeNote',
+    maxHp: 'maxHpTotal', stock: 'stockTotal', savings: 'savingTotal', initiative: 'initiativeTotal',
+    combatMove: 'moveTotal', fullMove: 'dashTotal',
+    maxHpAdjustment: 'maxHpAdd', stockAdjustment: 'stockAdd',
+    initiativeAdjustment: 'initiativeAdd', combatMoveAdjustment: 'moveAdd',
+  })
+  write('playerName', sheet.profile?.playerName)
+  write('createType', data.creationRegulation === 'コンストラクション' ? 'C' : 'F')
+  for (const ability of abilities) {
+    const category = ability.toLowerCase()
+    write('sttSyn1' + ability, data['first' + ability])
+    write('sttSyn2' + ability, data['second' + ability])
+    write('sttGrow' + ability, data['growth' + ability])
+    write('sttAdd' + ability, data['adjust' + ability])
+    write('sttTotal' + ability, data[category])
+    if (data['works' + ability] === 1) write('sttWorks', category)
+  }
+  const writeSkill = (suffix: string, row: TableRow) => {
+    write('skill' + suffix, row.level)
+    write('skillAdd' + suffix, row.modifier)
+  }
+  const skills = rows('skills')
+  const skillName = (value: Cell) => String(value ?? '').normalize('NFKC').trim()
+  for (const [suffix, , name] of fixedSkills) {
+    const row = skills.find(row => skillName(row.name) === skillName(name))
+    if (row) writeSkill(suffix, row)
+  }
+  for (const [suffix, , category] of additionalSkills) {
+    const additional = skills.filter(row => skillName(row.name).startsWith(category + ':'))
+    write('skill' + suffix + 'Num', additional.length)
+    additional.forEach((row, i) => {
+      const key = suffix + (i + 1)
+      writeSkill(key, row)
+      write('skill' + key + 'Name', String(row.name).replace(/^[^:：]+[:：]/, '').trim())
+    })
+  }
+  const effects = rows('effects')
+  const namedEffects = effects.filter(row => row.name)
+  write('effectNum', namedEffects.length)
+  namedEffects.forEach((row, i) => {
+    const prefix = 'effect' + (i + 1)
+    fields(prefix, row, { name: 'Name', timing: 'Timing', skill: 'Skill', difficulty: 'Dfclty', target: 'Target',
+      range: 'Range', cost: 'Encroach', restriction: 'Restrict', detail: 'Note', level: 'Lv', experienceAdjustment: 'Exp' })
+    write(prefix + 'Type', Object.keys(acquisition).find(key => acquisition[key] === row.acquisition))
+  })
+  const combos = groupComboConditions(rows('combos')).filter(group => group[0].name || group[0].combination || group[0].effectIds)
+  write('comboNum', combos.length)
+  combos.forEach((group, i) => {
+    const row = group[0]
+    const prefix = 'combo' + (i + 1)
+    const ids = new Set(String(row.effectIds ?? '').split(' '))
+    const combination = row.combination || formatCombination(effects.filter(effect => ids.has(String(effect.effectId))))
+    const matched = combinationEffects(String(combination), effects)
+    const common = automaticComboValues(matched)
+    fields(prefix, Object.fromEntries(Object.entries({ ...common, ...row, combination }).map(([key, value]) =>
+      [key, value === '' || value == null ? common[key] : value])), {
+      name: 'Name', combination: 'Combo', timing: 'Timing', skill: 'Skill', difficulty: 'Dfclty', target: 'Target',
+      range: 'Range', cost: 'Encroach', description: 'Note',
+    })
+    write(prefix + 'Manual', 1)
+    const base = comboConditionBase(data, row.skill || common.skill)
+    group.slice(0, maximumComboConditions).forEach((condition, j) => {
+      const n = j + 1
+      const auto = automaticComboValues(matched, comboLevelAdjustment(condition))
+      const { ability, bonus } = comboCheckParts(condition, base, auto)
+      const expression = String(bonus ?? '')
+      const dx = expression.match(/^(?:\(([^)]*)\)|(-?\d+))DX(?:\+)?(.*)$/i)
+      write(prefix + 'Condition' + n, condition.condition)
+      write(prefix + 'Crit' + n, condition.critical || auto.critical)
+      write(prefix + 'Atk' + n, condition.attack || auto.attack)
+      const dice = addTerm(ability, dx?.[1] ?? dx?.[2])
+      const fixed = dx?.[3] ?? expression
+      write(prefix + 'Dice' + n, dice)
+      write(prefix + 'DiceAdd' + n, dice)
+      write(prefix + 'Fixed' + n, fixed)
+      write(prefix + 'FixedAdd' + n, fixed)
+    })
+  })
+  rows('lois').slice(0, 7).forEach((row, i) => {
+    const prefix = 'lois' + (i + 1)
+    fields(prefix, row, { name: 'Name', positive: 'EmoPosi', negative: 'EmoNega', detail: 'Note', state: 'State' })
+    if (row.state === 'Dロイス' || row.state === 'Eロイス') write(prefix + 'Relation', row.state)
+    if (row.state === 'Sロイス') write(prefix + 'S', 1)
+    if (row.primaryEmotion === 'P') write(prefix + 'EmoPosiCheck', 1)
+    if (row.primaryEmotion === 'N') write(prefix + 'EmoNegaCheck', 1)
+  })
+  function writeItems(items: TableRow[], prefix: string, mapping: Record<string, string>) {
+    const namedItems = items.filter(row => row.name)
+    write(prefix + 'Num', namedItems.length)
+    namedItems.forEach((row, i) => fields(prefix + (i + 1), row, {
+      name: 'Name', kind: 'Type', detail: 'Note', stock: 'Stock', experience: 'Exp', ...mapping,
+    }))
+  }
+  writeItems(rows('weapons'), 'weapon', { skill: 'Skill', accuracy: 'Acc', attack: 'Atk', guard: 'Guard', range: 'Range' })
+  writeItems(rows('armor'), 'armor', { initiative: 'Initiative', dodge: 'Dodge', armor: 'Armor' })
+  writeItems(rows('vehicles'), 'vehicle', { skill: 'Skill', initiative: 'Initiative', attack: 'Atk', armor: 'Armor', dash: 'Dash' })
+  writeItems([...rows('items'), ...rows('equipment')], 'item', { skill: 'Skill' })
+  rows('memories').slice(0, 3).forEach((row, i) =>
+    fields('memory' + (i + 1), row, { relationship: 'Relation', name: 'Name', emotion: 'Emo', detail: 'Note' }))
+  const notes = rows('noteSections')
+  write('freeHistory', notes.filter(row => row.title === '履歴').map(row => row.text).filter(Boolean).join('\n\n'))
+  write('freeNote', notes.filter(row => row.title !== '履歴' && row.text)
+    .map(row => row.title === 'メモ' ? row.text : `${row.title}\n${row.text}`).join('\n\n'))
+  return result
 }

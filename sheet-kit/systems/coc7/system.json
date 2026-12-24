@@ -1,6 +1,7 @@
 {
   "id": "coc7",
   "name": "新クトゥルフ神話TRPG（7版）",
+  "category": "BRP系",
   "version": 1,
   "initialData": {
     "name": "新規探索者",
@@ -29,6 +30,11 @@
     "int": null,
     "pow": null,
     "edu": null,
+    "hpAdjustment": 0,
+    "mpAdjustment": 0,
+    "currentHp": null,
+    "currentMp": null,
+    "currentSan": null,
     "occupationBudget": null,
     "interestBudget": null,
     "luck": null,

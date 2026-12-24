@@ -20,16 +20,16 @@ const emit = defineEmits<{ save: []; download: []; import: [] }>()
     <div class="sheet-toolbar" role="group" aria-label="シート操作">
       <button v-if="editing" class="catalog-primary" type="button" title="保存" aria-label="保存"
         :disabled="busy || invalid" @click="emit('save')"><QIcon :name="matSave" size="1.125rem" /></button>
-      <button type="button" title="JSON書き出し" aria-label="JSON書き出し"
+      <button type="button" title="エクスポート" aria-label="エクスポート"
         :disabled="busy || invalid" @click="emit('download')"><QIcon :name="matFileDownload" size="1.125rem" /></button>
-      <button v-if="editing" type="button" title="JSON読み込み" aria-label="JSON読み込み"
+      <button v-if="editing" type="button" title="インポート" aria-label="インポート"
         :disabled="busy" @click="emit('import')"><QIcon :name="matFileUpload" size="1.125rem" /></button>
       <RouterLink v-if="editing || canEdit" class="sheet-route-link"
         :title="editing ? '閲覧' : '編集'" :aria-label="editing ? '閲覧' : '編集'"
         :to="{ name: editing ? 'sheet' : 'sheet-edit', params: { systemId, sheetId } }">
         <QIcon :name="editing ? matVisibility : matEdit" size="1.125rem" />
       </RouterLink>
-      <span role="status" class="sheet-toolbar-status">{{ status }}</span>
+      <span role="status" class="sheet-toolbar-status" :title="status">{{ status }}</span>
     </div>
   </Teleport>
 </template>
@@ -43,7 +43,6 @@ const emit = defineEmits<{ save: []; download: []; import: [] }>()
   justify-content: flex-end;
   gap: 0.375rem;
   min-width: 0;
-  flex-wrap: wrap;
   padding: 0.25rem 0.5rem;
   color: var(--sheet-foreground, #0f172a);
 }
@@ -67,6 +66,7 @@ const emit = defineEmits<{ save: []; download: []; import: [] }>()
   font-weight: 650;
 }
 .sheet-toolbar button:disabled { opacity: 0.5; }
-.sheet-toolbar-status { margin-inline-start: auto; font-size: 0.75rem; }
+.sheet-toolbar-status { font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-toolbar-status:empty { display: none; }
 .sheet-toolbar button:focus-visible { outline: 2px solid var(--sheet-focus, #2563eb); outline-offset: -2px; }
 </style>

@@ -70,18 +70,23 @@ export function skillValue(edition: CocEdition, row: TableRow, data: SheetData) 
     skillPointFields.reduce((total, { key }) => total + (numberOf(row[key]) ?? 0), base))
 }
 
-export function derivedStats(edition: CocEdition, data: SheetData): { key: string; label: string; value: Cell }[] {
+type DerivedStat = { key: string; label: string; value: Cell; base?: number | null; adjustment?: 'hpAdjustment' | 'mpAdjustment' }
+
+export function derivedStats(edition: CocEdition, data: SheetData): DerivedStat[] {
   const { str, con, siz, dex, int, pow, edu, age } = data
-  const maxHp = calculate([numberOf(con), numberOf(siz)], (body, size) =>
+  const hpBase = calculate([numberOf(con), numberOf(siz)], (body, size) =>
     edition === 6 ? Math.ceil((body + size) / 2) : Math.floor((body + size) / 10))
-  const maxMp = calculate([numberOf(pow)], power => edition === 6 ? power : Math.floor(power / 5))
+  const mpBase = calculate([numberOf(pow)], power => edition === 6 ? power : Math.floor(power / 5))
+  const adjusted = (base: number | null, adjustment: SheetData[string]) =>
+    base === null ? null : base + (numberOf(adjustment) ?? 0)
   const startingSan = calculate([numberOf(pow)], power => edition === 6 ? power * 5 : power)
   const skills = Array.isArray(data.skills) ? data.skills : []
   const mythos = skills.find(row => row.id === 'mythos')
   const maxSan = Math.max(0, 99 - (mythos ? skillValue(edition, mythos, data) ?? 0 : 0))
   const total = calculate([numberOf(str), numberOf(siz)], (strength, size) => strength + size)
-  const result: { key: string; label: string; value: Cell }[] = [
-    { key: 'hp', label: '最大耐久力', value: maxHp }, { key: 'mp', label: '最大MP', value: maxMp },
+  const result: DerivedStat[] = [
+    { key: 'hp', label: '最大耐久力', value: adjusted(hpBase, data.hpAdjustment), base: hpBase, adjustment: 'hpAdjustment' },
+    { key: 'mp', label: '最大MP', value: adjusted(mpBase, data.mpAdjustment), base: mpBase, adjustment: 'mpAdjustment' },
     { key: 'san', label: '初期正気度', value: startingSan }, { key: 'maxSan', label: '最大正気度', value: maxSan },
   ]
   if (edition === 6) {

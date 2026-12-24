@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import type { SectionDensity } from '../core/contracts'
 
-defineProps<{ title: string; collapsible?: boolean; density?: SectionDensity }>()
+defineProps<{ title: string; collapsible?: boolean; density?: SectionDensity; hideTitle?: boolean }>()
 </script>
 
 <template>
   <component :is="collapsible ? 'details' : 'section'" class="sheet-section"
+    :class="{ 'sheet-section--untitled': hideTitle && !collapsible }"
+    :aria-label="hideTitle && !collapsible ? title : undefined"
     :data-density="density ?? 'normal'" :open="collapsible || undefined">
     <summary v-if="collapsible" class="sheet-section__title">
       <h2>{{ title }}</h2>
     </summary>
-    <div v-else-if="$slots.heading" class="sheet-section__title"><slot name="heading" /></div>
-    <h2 v-else class="sheet-section__title">{{ title }}</h2>
+    <template v-else-if="!hideTitle">
+      <div v-if="$slots.heading" class="sheet-section__title"><slot name="heading" /></div>
+      <h2 v-else class="sheet-section__title">{{ title }}</h2>
+    </template>
     <div class="sheet-section__content">
       <slot />
     </div>
@@ -50,6 +54,8 @@ summary.sheet-section__title:focus-visible {
   border-top: 1px solid var(--sheet-border, #cbd5e1);
   padding: var(--section-content-spacing, 0.75rem);
 }
+
+.sheet-section--untitled > .sheet-section__content { border-top: 0; }
 
 .sheet-section[data-density="normal"] {
   --section-title-padding: initial;

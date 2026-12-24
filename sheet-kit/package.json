@@ -7,6 +7,7 @@
     ".": "./common/index.ts",
     "./systems": "./systems/index.ts",
     "./contracts": "./common/core/contracts.ts",
+    "./profile": "./common/core/sheet-profile.ts",
     "./schema": "./systems/schema.ts",
     "./layout": "./systems/layout.ts",
     "./theme.css": "./common/ui/sheet-theme.css",

@@ -28,10 +28,15 @@ export interface SheetImage {
   name: string
   src: string
 }
+export interface SheetProfile {
+  title?: string
+  playerName?: string
+}
 export interface Sheet {
   systemId: string
   blueprintVersion: number
   data: SheetData
+  profile?: SheetProfile
   /** 先頭の画像をプロフィールのメイン画像として表示する。 */
   images?: SheetImage[]
 }
@@ -120,7 +125,7 @@ export type ViewNode =
   | SkillGridView
   | TableView
 export interface Blueprint {
-  category?: 'F.E.A.R.' | '開発用' | 'その他'
+  category?: 'F.E.A.R.' | 'BRP系' | '開発用' | 'その他'
   id: string
   name: string
   version: number
