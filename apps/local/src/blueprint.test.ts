@@ -16,7 +16,7 @@ function boundKeys(nodes: readonly ViewNode[]): string[] {
 
 describe('付属の Blueprint', () => {
   it('別々のデータ構造を同じ入口から読み込む', () => {
-    expect(systems.map(system => system.id)).toEqual(['adventurer', 'coc6', 'coc7', 'dx3rd', 'investigator', 'profile'])
+    expect(systems.map(system => system.id)).toEqual(['adventurer', 'coc6', 'coc7', 'dx3rd', 'investigator', 'profile', 'session'])
     expect(systems.find(system => system.id === 'adventurer')?.initialData).toHaveProperty('skills')
     expect(systems.find(system => system.id === 'dx3rd')?.initialData).toHaveProperty('effects')
     expect(systems.find(system => system.id === 'investigator')?.initialData).toHaveProperty('clues')

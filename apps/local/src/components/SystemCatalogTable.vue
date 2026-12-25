@@ -14,7 +14,7 @@ const groups = computed(() => systemGroups.map(({ category, entries }) => ({
   rows: entries.map(({ system }) => ({ id: system.id, name: system.name, count: props.counts[system.id] ?? '—' })),
 })))
 const columns: QTableColumn[] = [
-  { name: 'name', label: 'システム', field: 'name', align: 'left', sortable: true },
+  { name: 'name', label: 'システム', field: 'name', align: 'left' },
   { name: 'count', label: 'シート数', field: 'count', align: 'right', sortable: true },
 ]
 </script>

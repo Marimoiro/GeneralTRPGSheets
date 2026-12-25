@@ -43,6 +43,7 @@ export interface SheetRuntime {
   authentication: SheetAuthentication
   authorization: SheetAuthorization
   storage: SheetStorage
+  resolveParticipant?(url: string, signal: AbortSignal): Promise<{ characterName: string; playerName: string } | null>
 }
 
 const runtimeKey: InjectionKey<SheetRuntime> = Symbol('sheet-runtime')

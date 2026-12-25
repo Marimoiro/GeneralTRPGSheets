@@ -1,0 +1,16 @@
+type: object
+required: [name, participants]
+additionalProperties: false
+properties:
+  name: { type: string, minLength: 1 }
+  participants:
+    type: array
+    items:
+      type: object
+      required: [id, url, characterName, playerName]
+      additionalProperties: false
+      properties:
+        id: { type: string, minLength: 1 }
+        url: { type: string }
+        characterName: { type: string }
+        playerName: { type: string }

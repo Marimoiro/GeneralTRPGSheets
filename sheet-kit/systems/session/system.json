@@ -1,0 +1,7 @@
+{
+  "id": "session",
+  "name": "セッションシート",
+  "category": "その他",
+  "version": 1,
+  "initialData": { "name": "新規セッション", "participants": [] }
+}
