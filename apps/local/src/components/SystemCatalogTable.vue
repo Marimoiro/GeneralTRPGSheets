@@ -15,7 +15,7 @@ const groups = computed(() => systemGroups.map(({ category, entries }) => ({
 })))
 const columns: QTableColumn[] = [
   { name: 'name', label: 'システム', field: 'name', align: 'left' },
-  { name: 'count', label: 'シート数', field: 'count', align: 'right', sortable: true },
+  { name: 'count', label: 'シート数', field: 'count', align: 'right' },
 ]
 </script>
 
@@ -23,10 +23,13 @@ const columns: QTableColumn[] = [
   <div v-for="group in groups" :key="group.category" class="system-catalog-group">
     <h3 class="system-catalog-category">{{ group.category }}</h3>
     <QTable dense flat row-key="id" :rows="group.rows" :columns="columns" :loading="loading"
-      :dark="dark" :rows-per-page-options="[0]" class="catalog-table" hide-pagination>
+      :dark="dark" :rows-per-page-options="[0]" class="catalog-table" hide-header hide-pagination>
       <template #body-cell-name="slot">
         <QTd :props="slot"><RouterLink class="catalog-row-link"
           :to="{ name: 'system', params: { systemId: slot.row.id } }">{{ slot.row.name }}</RouterLink></QTd>
+      </template>
+      <template #body-cell-count="slot">
+        <QTd :props="slot" :aria-label="'シート数 ' + slot.value">{{ slot.value }}</QTd>
       </template>
     </QTable>
   </div>
@@ -42,5 +45,5 @@ const columns: QTableColumn[] = [
   font-weight: 650;
   line-height: 1.5;
 }
-.catalog-table :deep(th:first-child), .catalog-table :deep(td:first-child) { width: 100%; }
+.catalog-table :deep(td:first-child) { width: 100%; }
 </style>
