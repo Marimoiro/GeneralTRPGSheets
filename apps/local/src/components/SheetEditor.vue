@@ -29,9 +29,12 @@ const transferDirection = ref<'import' | 'export'>('import')
 const formats = computed(() => sheetFileFormats(props.blueprint.id, transferDirection.value))
 const exportText = ref('')
 const copying = ref(false)
-let savedSnapshot = serializeSheetFile(props.sheet)
+const draftSnapshot = computed(() => serializeSheetFile(props.sheet))
+const savedSnapshot = ref(draftSnapshot.value)
+const saveState = computed(() => busy.value ? 'saving' :
+  draftSnapshot.value === savedSnapshot.value ? 'saved' : 'unsaved')
 
-async function save(snapshot = serializeSheetFile(props.sheet)) {
+async function save(snapshot = draftSnapshot.value) {
   if (!props.canEdit || !props.editing || busy.value || readingImages.value) return false
   const profile = parseSheetProfile(props.sheet.profile)
   if (!profile?.title) {
@@ -43,13 +46,13 @@ async function save(snapshot = serializeSheetFile(props.sheet)) {
     return false
   }
   busy.value = true
+  status.value = ''
   try {
     const snapshotSheet = JSON.parse(snapshot) as Sheet
     snapshotSheet.profile = profile
     await storage.save({ systemId: props.blueprint.id, version: props.blueprint.version, id: props.sheetId }, snapshotSheet)
     rememberSheetEdit(props.blueprint.id, props.sheetId)
-    savedSnapshot = snapshot
-    status.value = '保存しました'
+    savedSnapshot.value = snapshot
     return true
   } catch {
     status.value = '保存できませんでした。JSON 書き出しをお試しください。'
@@ -63,10 +66,10 @@ async function saveBeforeLeaving() {
     status.value = '処理が完了してから移動してください。'
     return false
   }
-  const snapshot = serializeSheetFile(props.sheet)
-  if (snapshot === savedSnapshot) return true
+  const snapshot = draftSnapshot.value
+  if (snapshot === savedSnapshot.value) return true
   if (!await save(snapshot)) return false
-  if (serializeSheetFile(props.sheet) === savedSnapshot) return true
+  if (draftSnapshot.value === savedSnapshot.value) return true
   status.value = '保存中に変更されました。もう一度移動してください。'
   return false
 }
@@ -157,7 +160,7 @@ function updateProfile(field: keyof SheetProfile, value: string) {
 <template>
   <SheetToolbar :system-id="blueprint.id" :sheet-id="sheetId" :editing="editing"
     :can-edit="canEdit"
-    :busy="busy || readingImages" :invalid="problems.length > 0" :status="status"
+    :busy="busy || readingImages" :invalid="problems.length > 0" :save-state="saveState" :status="status"
     @save="save" @download="openTransfer('export')" @import="openTransfer('import')" />
   <SheetTransferDialog ref="transferDialog" :formats="formats" :error="transferError" :max-bytes="maxSheetFileBytes"
     :export-text="exportText" :exporting="copying"

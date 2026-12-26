@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { QIcon } from 'quasar'
-import { matSave, matFileDownload, matFileUpload, matVisibility, matEdit } from '@quasar/extras/material-icons'
+import { QIcon, QTooltip } from 'quasar'
+import { matCheck, matEdit, matFileDownload, matFileUpload, matSchedule, matSave, matVisibility } from '@quasar/extras/material-icons'
 
 defineProps<{
   systemId: string
@@ -9,8 +9,15 @@ defineProps<{
   canEdit: boolean
   busy: boolean
   invalid: boolean
+  saveState: 'saved' | 'saving' | 'unsaved'
   status: string
 }>()
+
+const saveStates = {
+  saved: { icon: matCheck, label: '保存済み' },
+  saving: { icon: matSchedule, label: '保存中…' },
+  unsaved: { icon: matEdit, label: '未保存' },
+}
 
 const emit = defineEmits<{ save: []; download: []; import: [] }>()
 </script>
@@ -18,17 +25,28 @@ const emit = defineEmits<{ save: []; download: []; import: [] }>()
 <template>
   <Teleport defer to="#sheet-toolbar">
     <div class="sheet-toolbar" role="group" aria-label="シート操作">
-      <button v-if="editing" class="catalog-primary" type="button" title="保存" aria-label="保存"
-        :disabled="busy || invalid" @click="emit('save')"><QIcon :name="matSave" size="1.125rem" /></button>
-      <button type="button" title="エクスポート" aria-label="エクスポート"
-        :disabled="busy || invalid" @click="emit('download')"><QIcon :name="matFileDownload" size="1.125rem" /></button>
-      <button v-if="editing" type="button" title="インポート" aria-label="インポート"
-        :disabled="busy" @click="emit('import')"><QIcon :name="matFileUpload" size="1.125rem" /></button>
+      <button v-if="editing" class="catalog-primary" type="button"
+        :disabled="busy || invalid" @click="emit('save')">
+        <QIcon :name="matSave" size="var(--sheet-action-icon-size)" /><span>保存</span>
+      </button>
+      <button type="button" :disabled="busy || invalid" @click="emit('download')">
+        <QIcon :name="matFileDownload" size="var(--sheet-action-icon-size)" /><span>出力</span>
+      </button>
+      <button v-if="editing" class="sheet-import-action" type="button" aria-label="読み込み"
+        :disabled="busy" @click="emit('import')">
+        <QIcon :name="matFileUpload" size="var(--sheet-action-icon-size)" />
+        <span class="sheet-import-label">読み込み</span>
+        <QTooltip :delay="350">読み込み</QTooltip>
+      </button>
       <RouterLink v-if="editing || canEdit" class="sheet-route-link"
-        :title="editing ? '閲覧' : '編集'" :aria-label="editing ? '閲覧' : '編集'"
         :to="{ name: editing ? 'sheet' : 'sheet-edit', params: { systemId, sheetId } }">
-        <QIcon :name="editing ? matVisibility : matEdit" size="1.125rem" />
+        <QIcon :name="editing ? matVisibility : matEdit" size="var(--sheet-action-icon-size)" />
+        <span>{{ editing ? '閲覧' : '編集' }}</span>
       </RouterLink>
+      <span v-if="editing" class="sheet-save-state" role="status">
+        <QIcon :name="saveStates[saveState].icon" size="1rem" />
+        {{ saveStates[saveState].label }}
+      </span>
       <span role="status" class="sheet-toolbar-status" :title="status">{{ status }}</span>
     </div>
   </Teleport>
@@ -36,22 +54,27 @@ const emit = defineEmits<{ save: []; download: []; import: [] }>()
 
 <style scoped>
 .sheet-toolbar {
-  --toolbar-divider: var(--sheet-divider, #cbd5e1);
+  --sheet-action-icon-size: 1.125rem;
   --toolbar-selected: var(--sheet-heading, #dbeafe);
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.375rem;
+  flex-wrap: wrap;
+  gap: 0.25rem;
   min-width: 0;
   padding: 0.25rem 0.5rem;
   color: var(--sheet-foreground, #0f172a);
 }
 .sheet-toolbar :is(button, .sheet-route-link) {
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
   flex: none;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.5rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
   border: 1px solid transparent;
   border-radius: 0.1875rem;
 }
@@ -66,7 +89,26 @@ const emit = defineEmits<{ save: []; download: []; import: [] }>()
   font-weight: 650;
 }
 .sheet-toolbar button:disabled { opacity: 0.5; }
-.sheet-toolbar-status { font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-inline: 0.25rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.sheet-toolbar-status { font-size: 0.75rem; overflow-wrap: anywhere; }
 .sheet-toolbar-status:empty { display: none; }
 .sheet-toolbar button:focus-visible { outline: 2px solid var(--sheet-focus, #2563eb); outline-offset: -2px; }
+@media (max-width: 44rem) {
+  .sheet-toolbar { --sheet-action-icon-size: 1rem; padding-inline: 0; gap: 0.125rem; }
+  .sheet-toolbar :is(button, .sheet-route-link) {
+    padding-inline: 0.1875rem;
+    gap: 0.125rem;
+    font-size: 0.75rem;
+  }
+  .sheet-save-state { gap: 0.125rem; padding-inline: 0; }
+  .sheet-toolbar .sheet-import-action { min-inline-size: 1.875rem; }
+  .sheet-import-label { display: none; }
+}
 </style>
