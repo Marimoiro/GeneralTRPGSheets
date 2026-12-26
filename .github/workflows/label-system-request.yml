@@ -1,0 +1,38 @@
+name: Label system requests
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: system-request-labels-${{ github.event.issue.number }}
+
+jobs:
+  label:
+    if: contains(github.event.issue.labels.*.name, 'リクエスト')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const issue = { ...context.repo, issue_number: context.issue.number }
+            const { data } = await github.rest.issues.get(issue)
+            const labels = data.labels.map(({ name }) => name)
+            if (!labels.includes('リクエスト')) return
+
+            // GitHub places each issue-form answer under its field label.
+            const answer = data.body?.match(/^### シート作成者へのルール提供[ \t]*\r?\n[ \t]*\r?\n(提供できる|提供できない)[ \t]*(?:\r?\n|$)/m)?.[1]
+            if (!answer) return
+
+            const canProvide = answer === '提供できる'
+            const nextLabel = canProvide ? 'ルール提供' : 'ルール提供なし'
+            const previousLabel = canProvide ? 'ルール提供なし' : 'ルール提供'
+            if (!labels.includes(nextLabel)) {
+              await github.rest.issues.addLabels({ ...issue, labels: [nextLabel] })
+            }
+            if (labels.includes(previousLabel)) {
+              await github.rest.issues.removeLabel({ ...issue, name: previousLabel })
+            }

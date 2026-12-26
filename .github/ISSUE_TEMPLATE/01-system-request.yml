@@ -1,0 +1,38 @@
+name: シートの追加をリクエスト
+description: Libシートで使いたいTRPGシステムの追加を提案します。
+title: "[シート追加] "
+labels: [リクエスト]
+body:
+  - type: input
+    id: system-name
+    attributes:
+      label: システム名
+      description: 版やエディションがある場合は、あわせて記入できます。
+    validations:
+      required: true
+  - type: dropdown
+    id: published-rules
+    attributes:
+      label: ルールの公開状況
+      options:
+        - 公開されている
+        - 一部が公開されている
+        - 公開されていない
+        - わからない
+    validations:
+      required: true
+  - type: dropdown
+    id: can-provide-rules
+    attributes:
+      label: シート作成者へのルール提供
+      description: ルールの権利者が認める範囲で、シート作成者に資料を共有できますか？
+      options:
+        - 提供できる
+        - 提供できない
+    validations:
+      required: true
+  - type: input
+    id: reference-url
+    attributes:
+      label: 公式サイト・公開ルールのURL
+      description: 公開されている資料のリンクがあれば記入できます。
