@@ -30,7 +30,7 @@ npm run build
 
 ## 新しいシステムを書く
 
-[シートの追加フォーム](https://github.com/Marimoiro/GeneralTRPGSheets/issues/new?template=01-system-request.yml) から、追加リクエストや作成宣言を送れます。自作シートの PR は [参加ガイド](CONTRIBUTING.md) を参照してください。
+[シートの追加フォーム](https://github.com/Marimoiro/GeneralTRPGSheets/issues/new?template=01-system-request.yml) から、追加リクエストや作成宣言を送れます。自作シートの PR は [参加ガイド](CONTRIBUTING.md)、掲載内容と AI 利用の確認事項は [Sheet Kit のガイドライン](sheet-kit/README.md) を参照してください。
 
 `sheet-kit/systems/adventurer/` を別名のフォルダにコピーして、次のファイルを編集します。フォルダは自動検出されます。
 
