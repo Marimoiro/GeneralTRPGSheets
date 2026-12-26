@@ -103,3 +103,7 @@ HTTP で保存するホストは、`createHttpSheetStorage('/api/sheets')` を `
 リポジトリの Settings → Pages で Source を GitHub Actions に設定し、Actions の **Deploy demo to GitHub Pages** を main で手動実行します。push だけでは公開しません。配信パスは `/GeneralTRPGSheets/` で、シートを開く URL は `#` 付きになります。fork や別名のリポジトリでは `.github/workflows/pages.yml` の `VITE_BASE_PATH` を変更してください。
 
 シートの保存はブラウザ内だけで行い、サーバーには送信しません。
+
+## ライセンス
+
+このリポジトリは [MIT ライセンス](LICENSE) で公開しています。
