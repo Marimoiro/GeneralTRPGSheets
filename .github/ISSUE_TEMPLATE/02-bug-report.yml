@@ -1,0 +1,21 @@
+name: バグを報告
+description: Libシートで起きた問題を報告します。
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 起きたこと
+      description: 実際の動きと、期待していた動きを記入してください。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 問題が起きた手順
+      description: どの画面で何をしたか、わかる範囲で記入できます。
+  - type: input
+    id: environment
+    attributes:
+      label: システム名・利用環境
+      placeholder: 例）DX3rd、Windows 11、Chrome

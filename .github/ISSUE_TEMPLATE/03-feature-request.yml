@@ -1,0 +1,19 @@
+name: 機能の追加・改善を提案
+description: Libシートの新機能や既存機能の改善を提案します。
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: システムの追加には [シートの追加フォーム](https://github.com/Marimoiro/GeneralTRPGSheets/issues/new?template=01-system-request.yml) をご利用ください。
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 提案内容
+      description: 追加・改善してほしい機能を記入してください。
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 使いたい場面
+      description: どんな場面で使いたいか、今困っていることがあれば記入できます。

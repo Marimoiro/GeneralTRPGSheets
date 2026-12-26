@@ -1,8 +1,15 @@
-name: シートの追加をリクエスト
-description: Libシートで使いたいTRPGシステムの追加を提案します。
+name: シートの追加
+description: シートの追加をリクエストするか、自作シートの作成を宣言します。
 title: "[シート追加] "
-labels: [リクエスト]
 body:
+  - type: input
+    id: addition-kind
+    attributes:
+      label: 追加方法
+      description: 「リクエスト」または「作成宣言」を入力してください。
+      value: リクエスト
+    validations:
+      required: true
   - type: input
     id: system-name
     attributes:
@@ -10,6 +17,17 @@ body:
       description: 版やエディションがある場合は、あわせて記入できます。
     validations:
       required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 詳細
+      description: リクエストならシートに欲しい項目など、作成宣言なら作る予定の範囲などを記入できます。
+  - type: markdown
+    attributes:
+      value: |
+        リクエストの場合は、わかる範囲でルールの公開状況と提供可否を記入してください。
+
+        作成宣言の場合は、[Sheet Kit への追加手順と AI 利用ガイドライン](https://github.com/Marimoiro/GeneralTRPGSheets/blob/main/CONTRIBUTING.md#シートを自分で作る)を参照できます。`npm ci` の後、`npm run dev` でプレビュー、`npm test` で自動テストを実行できます。PR を開いたら、この Issue へのリンクを添えてください。
   - type: dropdown
     id: published-rules
     attributes:
@@ -19,8 +37,6 @@ body:
         - 一部が公開されている
         - 公開されていない
         - わからない
-    validations:
-      required: true
   - type: dropdown
     id: can-provide-rules
     attributes:
@@ -29,8 +45,6 @@ body:
       options:
         - 提供できる
         - 提供できない
-    validations:
-      required: true
   - type: input
     id: reference-url
     attributes:

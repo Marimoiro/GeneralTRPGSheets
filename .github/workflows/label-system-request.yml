@@ -1,4 +1,4 @@
-name: Label system requests
+name: Label sheet additions
 
 on:
   issues:
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   label:
-    if: contains(github.event.issue.labels.*.name, 'リクエスト')
+    if: contains(github.event.issue.body, '### 追加方法') || contains(github.event.issue.labels.*.name, 'リクエスト')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@v8
@@ -21,18 +21,25 @@ jobs:
             const issue = { ...context.repo, issue_number: context.issue.number }
             const { data } = await github.rest.issues.get(issue)
             const labels = data.labels.map(({ name }) => name)
-            if (!labels.includes('リクエスト')) return
-
             // GitHub places each issue-form answer under its field label.
-            const answer = data.body?.match(/^### シート作成者へのルール提供[ \t]*\r?\n[ \t]*\r?\n(提供できる|提供できない)[ \t]*(?:\r?\n|$)/m)?.[1]
-            if (!answer) return
+            const body = data.body ?? ''
+            const hasAdditionKind = /^### 追加方法[ \t]*\r?$/m.test(body)
+            const additionKind = body.match(/^### 追加方法[ \t]*\r?\n[ \t]*\r?\n[ \t]*(リクエスト|作成宣言)[ \t]*(?:\r?\n|$)/m)?.[1]
+            if (!additionKind && (hasAdditionKind || !labels.includes('リクエスト'))) return
 
-            const canProvide = answer === '提供できる'
-            const nextLabel = canProvide ? 'ルール提供' : 'ルール提供なし'
-            const previousLabel = canProvide ? 'ルール提供なし' : 'ルール提供'
-            if (!labels.includes(nextLabel)) {
-              await github.rest.issues.addLabels({ ...issue, labels: [nextLabel] })
+            const desired = new Set([additionKind ?? 'リクエスト'])
+            if (desired.has('リクエスト')) {
+              const answer = body.match(/^### シート作成者へのルール提供[ \t]*\r?\n[ \t]*\r?\n(提供できる|提供できない)[ \t]*(?:\r?\n|$)/m)?.[1]
+              if (answer === '提供できる') desired.add('ルール提供')
+              if (answer === '提供できない') desired.add('ルール提供なし')
+              if (!hasAdditionKind && !answer) return
             }
-            if (labels.includes(previousLabel)) {
-              await github.rest.issues.removeLabel({ ...issue, name: previousLabel })
+            const missing = [...desired].filter(name => !labels.includes(name))
+            if (missing.length) {
+              await github.rest.issues.addLabels({ ...issue, labels: missing })
+            }
+            for (const name of ['リクエスト', '作成宣言', 'ルール提供', 'ルール提供なし']) {
+              if (labels.includes(name) && !desired.has(name)) {
+                await github.rest.issues.removeLabel({ ...issue, name })
+              }
             }

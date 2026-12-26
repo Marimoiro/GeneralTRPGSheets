@@ -2,6 +2,11 @@
 
 TRPG ごとに JSON Schema・編集ビュー・表示ビューを定義できる、汎用キャラクターシートの開発環境です。
 
+## 報告・要望
+
+- [バグを報告](https://github.com/Marimoiro/GeneralTRPGSheets/issues/new?template=02-bug-report.yml)
+- [機能の追加・改善を提案](https://github.com/Marimoiro/GeneralTRPGSheets/issues/new?template=03-feature-request.yml)
+
 ## ローカルで試す
 
 Node.js 22.22 以降の 22 LTS と npm を用意し、リポジトリのルートから実行します。
@@ -25,7 +30,7 @@ npm run build
 
 ## 新しいシステムを書く
 
-追加リクエストや自作シートの PR は、[シートの追加に参加する](CONTRIBUTING.md) を参照してください。
+[シートの追加フォーム](https://github.com/Marimoiro/GeneralTRPGSheets/issues/new?template=01-system-request.yml) から、追加リクエストや作成宣言を送れます。自作シートの PR は [参加ガイド](CONTRIBUTING.md) を参照してください。
 
 `sheet-kit/systems/adventurer/` を別名のフォルダにコピーして、次のファイルを編集します。フォルダは自動検出されます。
 
