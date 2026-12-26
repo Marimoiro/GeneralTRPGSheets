@@ -2,6 +2,14 @@ name: バグを報告
 description: Libシートで起きた問題を報告します。
 labels: [bug]
 body:
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 対象
+      description: 個別のシートの問題は「システム」、サイト共通の機能の問題は「サイト」を選びます。
+      options: [システム, サイト]
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:

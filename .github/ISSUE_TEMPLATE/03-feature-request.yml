@@ -5,6 +5,19 @@ body:
   - type: markdown
     attributes:
       value: システムの追加には [シートの追加フォーム](https://github.com/Marimoiro/GeneralTRPGSheets/issues/new?template=01-system-request.yml) をご利用ください。
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 対象
+      description: 個別のシートへの提案は「システム」、サイト共通の機能への提案は「サイト」を選びます。
+      options: [システム, サイト]
+    validations:
+      required: true
+  - type: input
+    id: system-name
+    attributes:
+      label: システム名
+      description: 個別のシートへの提案の場合は、対象のシステム名を記入できます。
   - type: textarea
     id: proposal
     attributes:

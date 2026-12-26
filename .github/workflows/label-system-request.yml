@@ -1,4 +1,4 @@
-name: Label sheet additions
+name: Label intake issues
 
 on:
   issues:
@@ -8,11 +8,15 @@ permissions:
   issues: write
 
 concurrency:
-  group: system-request-labels-${{ github.event.issue.number }}
+  group: intake-labels-${{ github.event.issue.number }}
 
 jobs:
   label:
-    if: contains(github.event.issue.body, '### 追加方法') || contains(github.event.issue.labels.*.name, 'リクエスト')
+    if: >-
+      contains(github.event.issue.body, '### 追加方法') ||
+      contains(github.event.issue.labels.*.name, 'リクエスト') ||
+      (contains(github.event.issue.body, '### 対象') &&
+      (contains(github.event.issue.labels.*.name, 'bug') || contains(github.event.issue.labels.*.name, 'enhancement')))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@v8
@@ -23,7 +27,24 @@ jobs:
             const labels = data.labels.map(({ name }) => name)
             // GitHub places each issue-form answer under its field label.
             const body = data.body ?? ''
+            async function syncLabels(managed, desired) {
+              const missing = [...desired].filter(name => !labels.includes(name))
+              if (missing.length) {
+                await github.rest.issues.addLabels({ ...issue, labels: missing })
+              }
+              for (const name of managed) {
+                if (labels.includes(name) && !desired.has(name)) {
+                  await github.rest.issues.removeLabel({ ...issue, name })
+                }
+              }
+            }
+
             const hasAdditionKind = /^### 追加方法[ \t]*\r?$/m.test(body)
+            if (!hasAdditionKind && (labels.includes('bug') || labels.includes('enhancement'))) {
+              const scope = body.match(/^### 対象[ \t]*\r?\n[ \t]*\r?\n(システム|サイト)[ \t]*(?:\r?\n|$)/m)?.[1]
+              if (scope) await syncLabels(['システム', 'サイト'], new Set([scope]))
+            }
+
             const additionKind = body.match(/^### 追加方法[ \t]*\r?\n[ \t]*\r?\n[ \t]*(リクエスト|作成宣言)[ \t]*(?:\r?\n|$)/m)?.[1]
             if (!additionKind && (hasAdditionKind || !labels.includes('リクエスト'))) return
 
@@ -34,12 +55,4 @@ jobs:
               if (answer === '提供できない') desired.add('ルール提供なし')
               if (!hasAdditionKind && !answer) return
             }
-            const missing = [...desired].filter(name => !labels.includes(name))
-            if (missing.length) {
-              await github.rest.issues.addLabels({ ...issue, labels: missing })
-            }
-            for (const name of ['リクエスト', '作成宣言', 'ルール提供', 'ルール提供なし']) {
-              if (labels.includes(name) && !desired.has(name)) {
-                await github.rest.issues.removeLabel({ ...issue, name })
-              }
-            }
+            await syncLabels(['リクエスト', '作成宣言', 'ルール提供', 'ルール提供なし'], desired)
