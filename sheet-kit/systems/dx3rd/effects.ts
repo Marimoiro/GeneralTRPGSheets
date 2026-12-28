@@ -84,7 +84,7 @@ export function initializeEffects(data: SheetData, { includeConcentrate = false 
     remaining.unshift(existing ?? { ...concentrate })
   }
   data.effects = [...pinned, ...remaining].map(row => {
-    const effect = { ...row, acquisition: effectType(row) }
+    const effect: TableRow = { ...row, acquisition: effectType(row) }
     if (isConcentrate(row) && row.detail === previousConcentrateDetail) effect.detail = concentrate.detail
     return effect
   })
