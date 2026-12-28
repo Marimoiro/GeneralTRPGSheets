@@ -36,6 +36,7 @@ describe('ゆとシート DX3rd JSON', () => {
   it('番号付きのデータを編集できるシートに変換し、独自形式で往復できる', () => {
     const ytsheet = {
       name: '検証キャラクター', aka: '検証用', createType: 'F', expSpent: '12',
+      age: '外見は10代', height: '約160 cm', weight: '不明',
       syndrome1: '自由記入', sttSyn1Body: '2', sttTotalBody: '5', sttWorks: 'body', sttGrowBody: '0',
       encroachFixed: '1', encroachFixedValue: '45', lifepathUrgeCheck: 'on', lifepathUrgeNote: '変異暴走の効果',
       skillMelee: '3', skillAddMelee: '-1', skillInfo1Name: 'UGN', skillInfo1: '2',
@@ -54,6 +55,7 @@ describe('ゆとシート DX3rd JSON', () => {
       blueprintVersion: blueprint.version,
       data: {
         name: '検証キャラクター', spentExperience: 12, syndromeOne: '自由記入', firstBody: 2, body: 5, adjustBody: 0,
+        age: '外見は10代', height: '約160 cm', weight: '不明',
         baseErosion: 45, erosionFixed: 1, mutatedImpulse: 1,
         effects: [{ name: '検証効果', level: 2, acquisition: 'イージー', detail: '1行目\n2行目' }],
         combos: [{ condition: '100%未満', check: '7DX+3', critical: '8', attack: '14' }, { condition: '100%以上', check: '5DX+2' }],
@@ -71,6 +73,7 @@ describe('ゆとシート DX3rd JSON', () => {
     const output = format.serialize(imported)
     expect(JSON.parse(output)).toMatchObject({
       characterName: '検証キャラクター', combo1Dice1: '7', combo1Fixed1: '3',
+      age: '外見は10代', height: '約160 cm', weight: '不明',
       combo1DiceAdd1: '7', comboNum: 1, effectNum: 1, skillInfoNum: 1, weaponNum: 1,
       effect1Type: 'easy', lois1Relation: 'Dロイス', weapon1Atk: 'Lv+3',
     })
@@ -79,6 +82,14 @@ describe('ゆとシート DX3rd JSON', () => {
       combos: [{ check: '7DX+3' }, { check: '5DX+2' }],
       effects: [{ detail: '1行目\n2行目' }],
     })
+  })
+
+  it('既存の DX3rd JSON に数値と未入力のプロフィール値があっても読み込める', () => {
+    const saved = {
+      systemId: blueprint.id, blueprintVersion: blueprint.version,
+      data: { ...blueprint.initialData, age: 17, height: 163.5, weight: null },
+    }
+    expect(parseSheetFile(serializeSheetFile(saved), validators)).toEqual(saved)
   })
 
   it('他システムと、DX3rdの項目を持たないJSONをゆとシートとして扱わない', () => {

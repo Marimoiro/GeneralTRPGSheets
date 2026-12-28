@@ -23,10 +23,14 @@ properties:
   syndromeOne: *text
   syndromeTwo: *text
   optionalSyndrome: *text
-  age: &count { type: [integer, 'null'], minimum: 0 }
+  age:
+    anyOf:
+      - *text
+      - &count { type: [integer, 'null'], minimum: 0 }
   gender: *text
   zodiac: *text
-  height: &measure { type: [number, 'null'], minimum: 0 }
+  height: &measure
+    anyOf: [*text, { type: [number, 'null'], minimum: 0 }]
   weight: *measure
   bloodType: *text
   lifePathOrigin: *text

@@ -14,11 +14,11 @@
     - type: parameters
       presentation: form
       fields:
-        - { key: age, label: 年齢, input: number, colSpan: 4, unit: 歳 }
+        - { key: age, label: 年齢, input: text, colSpan: 4 }
         - { key: gender, label: 性別, input: text, colSpan: 4 }
         - { key: zodiac, label: 星座, input: text, colSpan: 4 }
-        - { key: height, label: 身長, input: number, colSpan: 4, unit: cm }
-        - { key: weight, label: 体重, input: number, colSpan: 4, unit: kg }
+        - { key: height, label: 身長, input: text, colSpan: 4 }
+        - { key: weight, label: 体重, input: text, colSpan: 4 }
         - { key: bloodType, label: 血液型, input: text, colSpan: 4 }
     - type: parameters
       presentation: form
