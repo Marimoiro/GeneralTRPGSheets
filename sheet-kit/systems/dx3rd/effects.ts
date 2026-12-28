@@ -18,8 +18,9 @@ const fixedEffects = [
 const concentrate = {
   name: 'コンセントレイト', level: 2, timing: 'メジャー', skill: 'シンドローム', difficulty: '―',
   target: '―', range: '―', cost: '2', restriction: '―', critical: '-Lv',
-  detail: 'C値をLv分下げる。下限は7。名称には取得したシンドロームを追記できる。',
+  detail: 'C値をLv分下げる。下限は7。',
 } satisfies TableRow
+const previousConcentrateDetail = concentrate.detail + '名称には取得したシンドロームを追記できる。'
 
 function effectName(row: TableRow) {
   return typeof row.name === 'string' ? row.name.normalize('NFKC').trim().replace(/^[《〈]|[》〉]$/gu, '').trim() : ''
@@ -82,7 +83,11 @@ export function initializeEffects(data: SheetData, { includeConcentrate = false 
     const existing = index >= 0 ? remaining.splice(index, 1)[0] : undefined
     remaining.unshift(existing ?? { ...concentrate })
   }
-  data.effects = [...pinned, ...remaining].map(row => ({ ...row, acquisition: effectType(row) }))
+  data.effects = [...pinned, ...remaining].map(row => {
+    const effect = { ...row, acquisition: effectType(row) }
+    if (isConcentrate(row) && row.detail === previousConcentrateDetail) effect.detail = concentrate.detail
+    return effect
+  })
   if (data.creationRegulation === 'コンストラクション') setConstructionConcentrate(data, true)
   ensureEffectIds(data)
 }

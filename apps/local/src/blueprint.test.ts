@@ -83,7 +83,7 @@ describe('付属の Blueprint', () => {
     expect(data.effects).toMatchObject([
       { name: 'ワーディング', level: 1, fixedEffect: 'warding' },
       { name: 'リザレクト', level: 1, fixedEffect: 'resurrect' },
-      { name: 'コンセントレイト', level: 2, critical: '-Lv' },
+      { name: 'コンセントレイト', level: 2, critical: '-Lv', detail: 'C値をLv分下げる。下限は7。' },
     ])
     expect(createValidator(system)({ systemId: system.id, blueprintVersion: system.version, data })).toEqual([])
   })
@@ -102,6 +102,15 @@ describe('付属の Blueprint', () => {
     const initialized = structuredClone(data.effects)
     initializeEffects(data)
     expect(data.effects).toEqual(initialized)
+  })
+
+  it('DX3rd のコンセントレイトは旧初期説明だけを更新する', () => {
+    const data: { effects: TableRow[] } = { effects: [
+      { name: 'コンセントレイト：キュマイラ', detail: 'C値をLv分下げる。下限は7。名称には取得したシンドロームを追記できる。' },
+      { name: 'コンセントレイト', detail: '独自の補足' },
+    ] }
+    initializeEffects(data)
+    expect(data.effects.slice(2).map(row => row.detail)).toEqual(['C値をLv分下げる。下限は7。', '独自の補足'])
   })
 
   it('DX3rd のロイスは初回に7枠を用意し、その後の削除を引き継ぐ', () => {
