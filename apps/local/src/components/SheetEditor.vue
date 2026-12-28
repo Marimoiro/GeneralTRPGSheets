@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
-import { SheetContent, SheetProfileFields, SheetTransferDialog, createValidator, useSheetRuntime, type Blueprint, type Sheet, type SheetImage, type SheetProfile } from '@general-trpg-sheets/sheet-kit'
+import { SheetContent, SheetProfileFields, SheetSaveConflictError, SheetTransferDialog, createValidator, useSheetRuntime, type Blueprint, type Sheet, type SheetImage, type SheetProfile } from '@general-trpg-sheets/sheet-kit'
 import { parseSheetProfile } from '@general-trpg-sheets/sheet-kit/profile'
 import { prepareSheet } from '@general-trpg-sheets/sheet-kit/systems'
 import { rememberSheetEdit } from '../recentSheets'
@@ -54,8 +54,8 @@ async function save(snapshot = draftSnapshot.value) {
     rememberSheetEdit(props.blueprint.id, props.sheetId)
     savedSnapshot.value = snapshot
     return true
-  } catch {
-    status.value = '保存できませんでした。JSON 書き出しをお試しください。'
+  } catch (error) {
+    status.value = error instanceof SheetSaveConflictError ? error.message : '保存できませんでした。JSON 書き出しをお試しください。'
     return false
   } finally { busy.value = false }
 }

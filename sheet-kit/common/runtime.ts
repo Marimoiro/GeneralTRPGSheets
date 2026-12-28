@@ -30,6 +30,17 @@ export interface SheetAuthorization {
 export interface SheetRecord {
   id: string
   sheet: Sheet
+  sizeBytes?: number
+}
+
+export interface SheetSummary {
+  id: string
+  systemId: string
+  blueprintVersion: number
+  name: string
+  playerName?: string
+  sizeBytes?: number
+  createdAt?: string
 }
 
 export interface SheetStorage {

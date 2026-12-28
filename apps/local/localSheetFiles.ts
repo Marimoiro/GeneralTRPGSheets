@@ -64,9 +64,12 @@ export function localSheetFiles(directory: string): Plugin {
           if (sheet?.systemId !== systemId || sheet.blueprintVersion !== Number(version) ||
             !sheet.data || typeof sheet.data !== 'object' || Array.isArray(sheet.data)) return send(400)
 
+          const compact = JSON.stringify(sheet)
+          if (Buffer.byteLength(compact) > maxSheetFileBytes) return send(413)
+          const formatted = JSON.stringify(sheet, null, 2) + '\n'
           const temporary = join(directory, `${randomUUID()}.tmp`)
           try {
-            await writeFile(temporary, JSON.stringify(sheet, null, 2) + '\n', { flag: 'wx' })
+            await writeFile(temporary, Buffer.byteLength(formatted) <= maxSheetFileBytes ? formatted : compact, { flag: 'wx' })
             if (request.method === 'POST') await link(temporary, file)
             else await rename(temporary, file)
           } finally {

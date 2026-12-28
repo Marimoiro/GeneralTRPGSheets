@@ -1,2 +1,1 @@
-export const maxSheetFileMiB = 16
-export const maxSheetFileBytes = maxSheetFileMiB * 1024 * 1024
+export { maxSheetFileBytes, maxSheetFileMiB } from '@general-trpg-sheets/sheet-kit/size'

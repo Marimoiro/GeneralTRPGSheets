@@ -1,6 +1,6 @@
 export * from './core/contracts'
 export * from './runtime'
-export { createHttpSheetStorage } from './httpSheetStorage'
+export { createHttpSheetStorage, SheetSaveConflictError } from './httpSheetStorage'
 export { createValidator } from './core/validation'
 export { default as SheetView } from './renderer/SheetView.vue'
 export { default as SheetContent } from './renderer/SheetContent.vue'

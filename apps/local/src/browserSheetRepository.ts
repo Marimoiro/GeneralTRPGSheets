@@ -1,4 +1,5 @@
 import type { Sheet, SheetRepository } from '@general-trpg-sheets/sheet-kit'
+import { maxSheetFileBytes, maxSheetFileMiB, sheetJsonSizeBytes } from '@general-trpg-sheets/sheet-kit/size'
 import { serializeSheetFile } from './sheetFile'
 
 const database = 'GeneralTRPGSheets.local'
@@ -49,6 +50,7 @@ export function browserSheetRepository(systemId: string, version: number, sheetI
         throw new Error('保存先とシートのシステムまたは版が一致しません。')
       }
       const plain = JSON.parse(serializeSheetFile(sheet))
+      if (sheetJsonSizeBytes(plain) > maxSheetFileBytes) throw new Error(`シートの JSON は ${maxSheetFileMiB} MiB まで保存できます。`)
       await transact('readwrite', data => data.put(plain, key))
     },
   }

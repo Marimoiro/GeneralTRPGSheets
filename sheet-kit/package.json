@@ -9,6 +9,7 @@
     "./contracts": "./common/core/contracts.ts",
     "./profile": "./common/core/sheet-profile.ts",
     "./schema": "./systems/schema.ts",
+    "./size": "./common/core/sheet-size.ts",
     "./layout": "./systems/layout.ts",
     "./theme.css": "./common/ui/sheet-theme.css",
     "./quasar.css": "./common/ui/quasar-sheet.css"
