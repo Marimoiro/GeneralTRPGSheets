@@ -1,5 +1,7 @@
 # GeneralTRPGSheets
 
+[Libシート](https://lib-sheets.com/) のシステム定義とキャラクターシートの編集・閲覧画面を管理するリポジトリです。
+
 TRPG ごとに JSON Schema・編集ビュー・表示ビューを定義できる、汎用キャラクターシートの開発環境です。
 
 ## 報告・要望
