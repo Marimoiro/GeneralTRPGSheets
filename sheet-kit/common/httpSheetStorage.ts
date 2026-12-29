@@ -3,8 +3,9 @@ import { jsonTextBytes, maxSheetFileBytes, maxSheetFileMiB } from './core/sheet-
 import type { SheetRecord, SheetStorage, SheetTarget } from './runtime'
 
 export class SheetSaveConflictError extends Error {
-  constructor() {
-    super('別の画面でシートが更新されました。JSON書き出しで編集中の内容を保存してから、シートを開き直してください。')
+  constructor(hasRevision = true) {
+    const reason = hasRevision ? '保存先のシートが更新されています。' : '保存に必要なシートのバージョンを確認できませんでした。'
+    super(reason + '編集中の内容をJSONに書き出してから、シートを開き直してください。')
   }
 }
 
@@ -62,7 +63,7 @@ export function createHttpSheetStorage(
         headers,
         body,
       })
-      if (response.status === 409) throw new SheetSaveConflictError()
+      if (response.status === 409) throw new SheetSaveConflictError(Boolean(revision))
       if (response.status === 413) throw new Error(sizeError)
       requireSuccess(response)
       const savedRevision = response.headers.get(revisionHeader)

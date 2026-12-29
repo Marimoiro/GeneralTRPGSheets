@@ -49,6 +49,14 @@ describe('HTTP シート保存', () => {
     await expect(createHttpSheetStorage(undefined, request).save(target, sheet)).rejects.toThrow(/5 MiB/)
   })
 
+  it('更新番号のない保存が409になったらシートの開き直しを案内する', async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 409 }))
+    const storage = createHttpSheetStorage(undefined, request)
+
+    await expect(storage.save(target, sheet)).rejects.toThrow('保存に必要なシートのバージョンを確認できませんでした。')
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+
   it('読み込んだ更新番号で保存し、競合時は再試行で上書きしない', async () => {
     const request = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(Response.json(sheet, { headers: { 'X-Sheet-Revision': '4' } }))

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
-import { SheetContent, SheetProfileFields, SheetSaveConflictError, SheetTransferDialog, createValidator, useSheetRuntime, type Blueprint, type Sheet, type SheetImage, type SheetProfile } from '@general-trpg-sheets/sheet-kit'
+import { ConfirmDialog, SheetContent, SheetProfileFields, SheetSaveConflictError, SheetTransferDialog, createValidator, useSheetRuntime, type Blueprint, type Sheet, type SheetImage, type SheetProfile } from '@general-trpg-sheets/sheet-kit'
 import { parseSheetProfile } from '@general-trpg-sheets/sheet-kit/profile'
 import { prepareSheet } from '@general-trpg-sheets/sheet-kit/systems'
 import { rememberSheetEdit } from '../recentSheets'
@@ -25,6 +25,8 @@ const { storage } = useSheetRuntime()
 const status = ref('')
 const busy = ref(false)
 const readingImages = ref(false)
+const saveError = ref('')
+const saveErrorDialog = useTemplateRef<InstanceType<typeof ConfirmDialog>>('saveErrorDialog')
 const transferDialog = useTemplateRef<InstanceType<typeof SheetTransferDialog>>('transferDialog')
 const transferError = ref('')
 const transferDirection = ref<'import' | 'export'>('import')
@@ -67,7 +69,10 @@ async function save(snapshot = draftSnapshot.value) {
     if (props.newSheet && draftSnapshot.value === snapshot) emit('created')
     return true
   } catch (error) {
-    status.value = error instanceof SheetSaveConflictError ? error.message : '保存できませんでした。JSON 書き出しをお試しください。'
+    saveError.value = error instanceof SheetSaveConflictError ? error.message
+      : '時間をおいてもう一度お試しください。編集中の内容はJSONに書き出せます。'
+    await nextTick()
+    saveErrorDialog.value?.open()
     return false
   } finally { busy.value = false }
 }
@@ -177,6 +182,8 @@ function updateProfile(field: keyof SheetProfile, value: string) {
     :can-edit="canEdit" :hide-sheet-link="newSheet"
     :busy="busy || readingImages" :invalid="problems.length > 0" :save-state="saveState" :status="status"
     @save="save" @download="openTransfer('export')" @import="openTransfer('import')" />
+  <ConfirmDialog ref="saveErrorDialog" title="保存できませんでした" :message="saveError"
+    cancel-label="閉じる" confirm-label="JSONを書き出す" neutral @confirm="openTransfer('export')" />
   <SheetTransferDialog ref="transferDialog" :formats="formats" :error="transferError" :max-bytes="maxSheetFileBytes"
     :export-text="exportText" :exporting="copying"
     @submit="importJSON" @download="downloadJSON" @input="transferError = ''; exportText = ''" />
