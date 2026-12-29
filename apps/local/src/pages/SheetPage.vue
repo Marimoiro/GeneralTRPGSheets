@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { createValidator, useSheetRuntime, type Sheet } from '@general-trpg-sheets/sheet-kit'
+import { createValidator, useSheetRuntime, type Blueprint, type Sheet } from '@general-trpg-sheets/sheet-kit'
 import { prepareSheet } from '@general-trpg-sheets/sheet-kit/systems'
 import SheetEditor from '../components/SheetEditor.vue'
 import { catalog, sheetName } from '../catalog'
@@ -9,11 +9,13 @@ import SheetLayout from '../layouts/SheetLayout.vue'
 import { rememberSheet } from '../recentSheets'
 import { checkSheet } from '../sheetFile'
 
+const props = defineProps<{ createDraft?: (blueprint: Blueprint) => Sheet }>()
+const emit = defineEmits<{ created: [] }>()
 const route = useRoute()
 const { authentication: { session }, authorization, storage } = useSheetRuntime()
 const validators = new Map(catalog.map(({ system }) => [system.id, createValidator(system)]))
 const system = computed(() => catalog.find(entry => entry.system.id === route.params.systemId))
-const editing = computed(() => route.name === 'sheet-edit')
+const editing = computed(() => route.name === 'sheet-edit' || Boolean(props.createDraft))
 const requestedVersion = computed(() => {
   const raw = route.query.version
   const version = Number(raw)
@@ -44,6 +46,10 @@ watch([() => route.fullPath, session, canRead, canEdit], async (_current, _previ
   error.value = ''
   loading.value = false
   if (!entry || !address) return
+  if (props.createDraft && !authorization.allows(session.value, { action: 'create', systemId: address.systemId })) {
+    error.value = 'ログインすると新規シートを作成できます。'
+    return
+  }
   if (!canRead.value || (edit && !canEdit.value)) {
     error.value = 'このシートを開く権限がありません。'
     return
@@ -51,6 +57,12 @@ watch([() => route.fullPath, session, canRead, canEdit], async (_current, _previ
   loading.value = true
   const blueprint = entry.system
   try {
+    if (props.createDraft) {
+      const checked = checkSheet(props.createDraft(blueprint), validators)
+      prepareSheet(checked, { editing: true })
+      draft.value = checked
+      return
+    }
     const stored = await storage.load(address)
     if (!active) return
     if (!stored || stored.systemId !== blueprint.id) return
@@ -78,7 +90,8 @@ watch([() => route.fullPath, session, canRead, canEdit], async (_current, _previ
 <template>
   <SheetLayout v-if="system && draft" :key="route.fullPath" :title="heading" :layout="system.layout">
     <p v-if="legacy" class="px-3 py-2 text-sm text-(--muted)">定義 v{{ legacy.blueprintVersion }} のシートを閲覧しています。</p>
-    <SheetEditor :blueprint="system.system" :sheet="draft" :sheet-id="sheetId" :editing="editing && !legacy" :can-edit="canEdit && !legacy" />
+    <SheetEditor :blueprint="system.system" :sheet="draft" :sheet-id="sheetId" :editing="editing && !legacy"
+      :can-edit="canEdit && !legacy" :new-sheet="Boolean(createDraft)" @created="emit('created')" />
   </SheetLayout>
 
   <div v-else class="catalog-content">

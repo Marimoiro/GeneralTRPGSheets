@@ -7,6 +7,7 @@ defineProps<{
   sheetId: string
   editing: boolean
   canEdit: boolean
+  hideSheetLink?: boolean
   busy: boolean
   invalid: boolean
   saveState: 'saved' | 'saving' | 'unsaved'
@@ -38,7 +39,7 @@ const emit = defineEmits<{ save: []; download: []; import: [] }>()
         <span class="sheet-import-label">読み込み</span>
         <QTooltip :delay="350">読み込み</QTooltip>
       </button>
-      <RouterLink v-if="editing || canEdit" class="sheet-route-link"
+      <RouterLink v-if="!hideSheetLink && (editing || canEdit)" class="sheet-route-link"
         :to="{ name: editing ? 'sheet' : 'sheet-edit', params: { systemId, sheetId } }">
         <QIcon :name="editing ? matVisibility : matEdit" size="var(--sheet-action-icon-size)" />
         <span>{{ editing ? '閲覧' : '編集' }}</span>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { SheetContent, SheetProfileFields, SheetSaveConflictError, SheetTransferDialog, createValidator, useSheetRuntime, type Blueprint, type Sheet, type SheetImage, type SheetProfile } from '@general-trpg-sheets/sheet-kit'
 import { parseSheetProfile } from '@general-trpg-sheets/sheet-kit/profile'
@@ -15,7 +15,9 @@ const props = defineProps<{
   sheetId: string
   editing: boolean
   canEdit: boolean
+  newSheet?: boolean
 }>()
+const emit = defineEmits<{ created: [] }>()
 const validate = createValidator(props.blueprint)
 const validators = new Map([[props.blueprint.id, validate]])
 const problems = computed(() => validate(props.sheet))
@@ -30,9 +32,18 @@ const formats = computed(() => sheetFileFormats(props.blueprint.id, transferDire
 const exportText = ref('')
 const copying = ref(false)
 const draftSnapshot = computed(() => serializeSheetFile(props.sheet))
-const savedSnapshot = ref(draftSnapshot.value)
+const initialSnapshot = draftSnapshot.value
+const savedSnapshot = ref(props.newSheet ? undefined : initialSnapshot)
 const saveState = computed(() => busy.value ? 'saving' :
   draftSnapshot.value === savedSnapshot.value ? 'saved' : 'unsaved')
+const unsavedNewSheet = computed(() => props.newSheet && !savedSnapshot.value)
+
+watch(() => unsavedNewSheet.value && draftSnapshot.value !== initialSnapshot, (dirty, _previous, onCleanup) => {
+  if (!dirty) return
+  const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true }
+  window.addEventListener('beforeunload', warn)
+  onCleanup(() => window.removeEventListener('beforeunload', warn))
+})
 
 async function save(snapshot = draftSnapshot.value) {
   if (!props.canEdit || !props.editing || busy.value || readingImages.value) return false
@@ -53,6 +64,7 @@ async function save(snapshot = draftSnapshot.value) {
     await storage.save({ systemId: props.blueprint.id, version: props.blueprint.version, id: props.sheetId }, snapshotSheet)
     rememberSheetEdit(props.blueprint.id, props.sheetId)
     savedSnapshot.value = snapshot
+    if (props.newSheet && draftSnapshot.value === snapshot) emit('created')
     return true
   } catch (error) {
     status.value = error instanceof SheetSaveConflictError ? error.message : '保存できませんでした。JSON 書き出しをお試しください。'
@@ -67,6 +79,9 @@ async function saveBeforeLeaving() {
     return false
   }
   const snapshot = draftSnapshot.value
+  if (unsavedNewSheet.value) {
+    return snapshot === initialSnapshot || window.confirm('未保存のシートを破棄しますか？')
+  }
   if (snapshot === savedSnapshot.value) return true
   if (!await save(snapshot)) return false
   if (draftSnapshot.value === savedSnapshot.value) return true
@@ -139,7 +154,7 @@ function importJSON(raw: string, formatId: string) {
     if (checked.profile) props.sheet.profile = checked.profile
     props.sheet.images = checked.images
     transferDialog.value?.close()
-    status.value = 'JSONを読み込みました。移動時に保存します。'
+    status.value = unsavedNewSheet.value ? 'JSONを読み込みました。保存ボタンでシートを作成できます。' : 'JSONを読み込みました。移動時に保存します。'
   } catch (cause) {
     transferError.value = cause instanceof Error ? cause.message : 'ファイルを読み込めませんでした。'
   }
@@ -147,7 +162,7 @@ function importJSON(raw: string, formatId: string) {
 
 function updateImages(images: SheetImage[]) {
   props.sheet.images = images.length ? images : undefined
-  status.value = '画像を変更しました。移動時に保存します。'
+  status.value = unsavedNewSheet.value ? '画像を変更しました。保存ボタンでシートを作成できます。' : '画像を変更しました。移動時に保存します。'
 }
 
 function updateProfile(field: keyof SheetProfile, value: string) {
@@ -159,7 +174,7 @@ function updateProfile(field: keyof SheetProfile, value: string) {
 
 <template>
   <SheetToolbar :system-id="blueprint.id" :sheet-id="sheetId" :editing="editing"
-    :can-edit="canEdit"
+    :can-edit="canEdit" :hide-sheet-link="newSheet"
     :busy="busy || readingImages" :invalid="problems.length > 0" :save-state="saveState" :status="status"
     @save="save" @download="openTransfer('export')" @import="openTransfer('import')" />
   <SheetTransferDialog ref="transferDialog" :formats="formats" :error="transferError" :max-bytes="maxSheetFileBytes"
