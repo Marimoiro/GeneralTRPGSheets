@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { createValidator, useSheetRuntime, type Blueprint, type Sheet } from '@general-trpg-sheets/sheet-kit'
 import { prepareSheet } from '@general-trpg-sheets/sheet-kit/systems'
@@ -13,7 +13,6 @@ const props = defineProps<{ createDraft?: (blueprint: Blueprint) => Sheet }>()
 const emit = defineEmits<{ created: [] }>()
 const route = useRoute()
 const { authentication: { session }, authorization, storage } = useSheetRuntime()
-const validators = new Map(catalog.map(({ system }) => [system.id, createValidator(system)]))
 const system = computed(() => catalog.find(entry => entry.system.id === route.params.systemId))
 const editing = computed(() => route.name === 'sheet-edit' || Boolean(props.createDraft))
 const requestedVersion = computed(() => {
@@ -27,6 +26,7 @@ const target = computed(() => system.value && sheetId.value ? {
 } : undefined)
 const canRead = computed(() => Boolean(target.value && authorization.allows(session.value, { action: 'read', target: target.value })))
 const canEdit = computed(() => Boolean(target.value && authorization.allows(session.value, { action: 'write', target: target.value })))
+const loaded = shallowRef<Awaited<ReturnType<typeof catalog[number]["load"]>>>()
 const draft = ref<Sheet>()
 const legacy = ref<Sheet>()
 const loading = ref(false)
@@ -55,8 +55,12 @@ watch([() => route.fullPath, session, canRead, canEdit], async (_current, _previ
     return
   }
   loading.value = true
-  const blueprint = entry.system
   try {
+    const result = await entry.load()
+    if (!active) return
+    loaded.value = result
+    const { blueprint } = result
+    const validators = new Map([[blueprint.id, createValidator(blueprint)]])
     if (props.createDraft) {
       const checked = checkSheet(props.createDraft(blueprint), validators)
       prepareSheet(checked, { editing: true })
@@ -88,9 +92,9 @@ watch([() => route.fullPath, session, canRead, canEdit], async (_current, _previ
 </script>
 
 <template>
-  <SheetLayout v-if="system && draft" :key="route.fullPath" :title="heading" :layout="system.layout">
+  <SheetLayout v-if="loaded && draft" :key="route.fullPath" :title="heading" :layout="loaded.layout">
     <p v-if="legacy" class="px-3 py-2 text-sm text-(--muted)">定義 v{{ legacy.blueprintVersion }} のシートを閲覧しています。</p>
-    <SheetEditor :blueprint="system.system" :sheet="draft" :sheet-id="sheetId" :editing="editing && !legacy"
+    <SheetEditor :blueprint="loaded.blueprint" :sheet="draft" :sheet-id="sheetId" :editing="editing && !legacy"
       :can-edit="canEdit && !legacy" :new-sheet="Boolean(createDraft)" @created="emit('created')" />
   </SheetLayout>
 

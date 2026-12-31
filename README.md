@@ -38,7 +38,8 @@ npm run build
 
 | ファイル | 内容 |
 | --- | --- |
-| `system.json` | 一意の ID、名前、カテゴリ、版番号、初期データ |
+| `system.json` | 一意の ID、名前、カテゴリ、版番号 |
+| `initial.json` | シートの初期データ |
 | `schema.yml` | YAML で記述するシートデータの JSON Schema |
 | `edit.view.yml` / `edit.view.json` | 編集ビュー |
 | `display.view.yml` / `display.view.json` | 表示ビュー |

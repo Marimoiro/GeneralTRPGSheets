@@ -58,6 +58,8 @@ export interface Column extends SheetTableColumn {
   input: Input
   defaultValue?: Cell
   suggestions?: readonly string[]
+  /** A sheet field or table.column to include in the editable suggestions. */
+  suggestionsFrom?: readonly string[]
   selectOptions?: readonly string[]
   statusAccentValues?: readonly string[]
   emphasizeWhen?: { key: string; value: Cell }

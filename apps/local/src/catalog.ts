@@ -1,10 +1,13 @@
 import type { Sheet } from '@general-trpg-sheets/sheet-kit'
-import { systems } from '@general-trpg-sheets/sheet-kit/systems'
+import { systemCatalog, loadSystem } from '@general-trpg-sheets/sheet-kit/systems'
 import { loadSheetLayout } from './sheet-layout-settings'
 
-export const catalog = systems.filter(system => import.meta.env.DEV || system.category !== '開発用').map(system => ({
+export const catalog = systemCatalog.filter(system => import.meta.env.DEV || system.category !== '開発用').map(system => ({
   system,
-  layout: loadSheetLayout(system.id),
+  async load() {
+    const [blueprint, layout] = await Promise.all([loadSystem(system.id), loadSheetLayout(system.id)])
+    return { blueprint, layout }
+  },
 }))
 
 export const systemCategories = ['F.E.A.R.', 'BRP系', '開発用', 'その他'] as const

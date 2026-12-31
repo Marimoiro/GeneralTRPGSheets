@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { createValidator } from '@general-trpg-sheets/sheet-kit'
-import { createBlankSheet, prepareSheet, systems } from '@general-trpg-sheets/sheet-kit/systems'
+import { createBlankSheet, prepareSheet, systems } from './testSystems'
 import { derivedStats, rollAbility, skillBase, skillBudgets, skillValue, thresholds } from '../../../sheet-kit/systems/cthulhu/rules'
 
 it('saves independent CoC editions with their own starting skills', () => {

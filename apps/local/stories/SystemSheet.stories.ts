@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { computed, ref } from 'vue'
 import { SheetField, SheetSurface, SheetView, type Sheet, type SheetData } from '@general-trpg-sheets/sheet-kit'
-import { systems } from '@general-trpg-sheets/sheet-kit/systems'
+import { loadSystem } from '@general-trpg-sheets/sheet-kit/systems'
 import SheetImageGallery from '../src/components/SheetImageGallery.vue'
 import { paletteProperties, type ColorMode } from '../src/layouts/sheet-palettes'
 import viewSource from '../../../sheet-kit/systems/adventurer/view.yml?raw'
 import '../src/css/sheet-theme.css'
 
-const blueprint = systems.find(system => system.id === 'adventurer')!
+const blueprint = await loadSystem('adventurer')
 const meta: Meta = {
   title: 'シートパーツ/システムの組み立て',
   component: SheetView,

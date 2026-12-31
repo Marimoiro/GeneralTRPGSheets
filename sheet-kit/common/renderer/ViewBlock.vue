@@ -22,6 +22,24 @@ const customTable = computed(() =>
 const radioGroup = useId()
 const field = computed(() => 'key' in props.node ? dataValue(props.node.key) : null)
 const rows = computed<TableRow[]>(() => Array.isArray(field.value) ? field.value : [])
+const tableNode = computed(() => {
+  const node = props.node
+  if (node.type !== 'table' || props.readonly || !node.columns.some(c => c.suggestionsFrom)) return node
+  const columns = node.columns.map(column => {
+    if (!column.suggestionsFrom) return column
+    const suggestions = new Set(column.suggestions)
+    for (const path of column.suggestionsFrom) {
+      const [key, field] = path.split('.')
+      const source = dataValue(key)
+      const values = Array.isArray(source) ? source.map(row => row[field]) : [source]
+      for (const value of values) {
+        if (typeof value === 'string' && value.trim()) suggestions.add(value.trim())
+      }
+    }
+    return { ...column, suggestions: [...suggestions] }
+  })
+  return { ...node, columns }
+})
 const value = computed<Cell>(() => Array.isArray(field.value) ? null : field.value)
 function dataValue(key: string): SheetData[string] {
   const entry = props.data[key]
@@ -138,7 +156,7 @@ function remove(index: number) {
   <SheetField v-else-if="node.type === 'field'" :label="node.label" :kind="node.input" :value="value"
     :readonly="readonly" @change="editField" />
   <component v-else-if="node.type === 'table' && node.presentation === 'sheet'" :is="customTable ?? ViewTable" :key="node.key"
-    :node="node" v-bind="customTable ? { data } : {}" :rows="rows" :readonly="readonly" @change="emit('change', node.key, $event)" />
+    :node="tableNode" v-bind="customTable ? { data } : {}" :rows="rows" :readonly="readonly" @change="emit('change', node.key, $event)" />
   <ViewSkillGrid v-else-if="node.type === 'skillGrid'" :node="node" :data="data" :rows="rows"
     :readonly="readonly" @change="emit('change', node.key, $event)" />
   <ViewNoteSections v-else-if="node.type === 'noteSections'" :rows="rows" :readonly="readonly"

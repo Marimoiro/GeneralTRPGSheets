@@ -9,14 +9,14 @@ export interface SheetLayoutSettings {
 }
 
 const definitions = import.meta.glob<string>('./*/layout.yml', {
-  eager: true, query: '?raw', import: 'default',
+  query: '?raw', import: 'default',
 })
 
-export function loadSheetLayout(systemId: string): SheetLayoutSettings | undefined {
+export async function loadSheetLayout(systemId: string): Promise<SheetLayoutSettings | undefined> {
   const source = definitions[`./${systemId}/layout.yml`]
   if (source === undefined) return undefined
 
-  const config = parse(source) as Partial<SheetLayoutSettings> | null
+  const config = parse(await source()) as Partial<SheetLayoutSettings> | null
   const { palette, mode } = config?.theme ?? {}
   const width = config?.width ?? 'standard'
   const initialView = config?.initialView ?? 'edit'

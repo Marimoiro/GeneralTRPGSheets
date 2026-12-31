@@ -1,7 +1,9 @@
 import type { Sheet } from '../common/core/contracts'
-import { abilities, cocEdition, derivedStats, numberOf, skillValue } from './cthulhu/rules'
-import { completeSkills } from './cthulhu/skills'
-import { withDx3rdSheetData } from './dx3rd/secondary-abilities'
+import { cocEdition, cocRuntime, dx3rdRuntime } from './runtime'
+
+function numberOf(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
 
 type Status = { label: string; value: number; max: number }
 type Parameter = { label: string; value: string }
@@ -20,7 +22,7 @@ function oneLine(value: unknown) {
 
 export function createCcfoliaToken(sheet: Sheet) {
   const edition = cocEdition(sheet.systemId)
-  const data = sheet.systemId === 'dx3rd' ? withDx3rdSheetData(sheet.data) : sheet.data
+  const data = sheet.systemId === 'dx3rd' ? dx3rdRuntime().withDx3rdSheetData(sheet.data) : sheet.data
   const name = oneLine(data.name) || oneLine(sheet.profile?.title) || 'キャラクター'
   let statuses: Status[] = []
   let params: Parameter[] = []
@@ -28,6 +30,7 @@ export function createCcfoliaToken(sheet: Sheet) {
   let initiative: number | null = null
 
   if (edition) {
+    const { abilities, derivedStats, completeSkills, skillValue } = cocRuntime()
     const skills = completeSkills(edition, Array.isArray(data.skills) ? data.skills : [])
     const stats = new Map(derivedStats(edition, { ...data, skills }).map(stat => [stat.key, stat.value]))
     const roll = edition === 6 ? 'CCB' : 'CC'

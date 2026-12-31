@@ -1,0 +1,133 @@
+type: object
+additionalProperties: false
+required: [name, branches, powers, paths, equipment, items]
+properties:
+  name: { type: string, minLength: 1 }
+  reading: { type: string }
+  age: { type: string }
+  gender: { type: string }
+  classification: { type: string }
+  race: { type: string }
+  appearance: { type: string }
+  description: { type: string }
+  corona: { type: string }
+  bonus: { type: string }
+  defenseBody: { type: string }
+  defenseTech: { type: string }
+  defenseMagic: { type: string }
+  defenseSociety: { type: string }
+  fate: { type: string }
+  trait: { type: string }
+  traitEffect: { type: string }
+  struggle: { type: string }
+  encounter: { type: string }
+  gift: { type: string }
+  dPath: { type: string }
+  notes: { type: string }
+  bodyCorona: { type: [integer, 'null'] }
+  techCorona: { type: [integer, 'null'] }
+  magicCorona: { type: [integer, 'null'] }
+  societyCorona: { type: [integer, 'null'] }
+  originCorona: { type: [integer, 'null'] }
+  meleeCorona: { type: [integer, 'null'] }
+  rangedCorona: { type: [integer, 'null'] }
+  dodgeCorona: { type: [integer, 'null'] }
+  spiritCorona: { type: [integer, 'null'] }
+  actionCorona: { type: [integer, 'null'] }
+  hpMod: { type: [integer, 'null'] }
+  lpMod: { type: [integer, 'null'] }
+  pathChanges: { type: [integer, 'null'], minimum: 0 }
+  xpMod: { type: [integer, 'null'] }
+  bodyMod: { type: [integer, 'null'] }
+  bodyGrowth: { type: [integer, 'null'], minimum: 0 }
+  techMod: { type: [integer, 'null'] }
+  techGrowth: { type: [integer, 'null'], minimum: 0 }
+  magicMod: { type: [integer, 'null'] }
+  magicGrowth: { type: [integer, 'null'], minimum: 0 }
+  societyMod: { type: [integer, 'null'] }
+  societyGrowth: { type: [integer, 'null'], minimum: 0 }
+  originMod: { type: [integer, 'null'] }
+  originGrowth: { type: [integer, 'null'], minimum: 0 }
+  meleeMod: { type: [integer, 'null'] }
+  meleeGrowth: { type: [integer, 'null'], minimum: 0 }
+  rangedMod: { type: [integer, 'null'] }
+  rangedGrowth: { type: [integer, 'null'], minimum: 0 }
+  dodgeMod: { type: [integer, 'null'] }
+  dodgeGrowth: { type: [integer, 'null'], minimum: 0 }
+  spiritMod: { type: [integer, 'null'] }
+  spiritGrowth: { type: [integer, 'null'], minimum: 0 }
+  actionMod: { type: [integer, 'null'] }
+  actionGrowth: { type: [integer, 'null'], minimum: 0 }
+  branches:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        meme: { type: string }
+        branch: { type: string }
+        source: { type: string }
+        body: { type: [integer, 'null'] }
+        tech: { type: [integer, 'null'] }
+        magic: { type: [integer, 'null'] }
+        society: { type: [integer, 'null'] }
+        origin: { type: [integer, 'null'] }
+        melee: { type: [integer, 'null'] }
+        ranged: { type: [integer, 'null'] }
+        dodge: { type: [integer, 'null'] }
+        spirit: { type: [integer, 'null'] }
+        action: { type: [integer, 'null'] }
+  paths:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        kind: { type: string }
+        target: { type: string }
+        direction: { type: string }
+        relation: { type: string }
+  powers:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        origin: { type: string }
+        source: { type: string }
+        kind: { type: string }
+        ability: { type: string }
+        timing: { type: string }
+        target: { type: string }
+        range: { type: string }
+        cost: { type: string }
+        detail: { type: string }
+        ref: { type: string }
+        level: { type: [integer, 'null'], minimum: 0, maximum: 5 }
+        initial: { type: [integer, 'null'], minimum: 0, maximum: 5 }
+  equipment:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        slot: { type: string }
+        name: { type: string }
+        damage: { type: string }
+        range: { type: string }
+        detail: { type: string }
+        ref: { type: string }
+        action: { type: [integer, 'null'] }
+        hp: { type: [integer, 'null'] }
+        stock: { type: [integer, 'null'], minimum: 0 }
+  items:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        detail: { type: string }
+        ref: { type: string }
+        stock: { type: [integer, 'null'], minimum: 0 }

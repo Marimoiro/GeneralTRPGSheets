@@ -1,0 +1,122 @@
+- type: section
+  title: プロフィール
+  imageGallery: true
+  collapsible: true
+  density: compact
+  children:
+    - type: parameters
+      presentation: form
+      fields:
+        - { key: name, label: キャラクター名, input: text, colSpan: 6 }
+        - { key: reading, label: フリガナ, input: text, colSpan: 6 }
+        - { key: age, label: 年齢, input: text, colSpan: 3 }
+        - { key: gender, label: 性別, input: text, colSpan: 3 }
+        - { key: classification, label: 分類, input: text, colSpan: 6 }
+        - { key: race, label: 種族・出身, input: text, colSpan: 6 }
+        - { key: appearance, label: 外見特徴, input: text, colSpan: 6 }
+        - { key: description, label: 設定・性格など, input: textarea, colSpan: 12 }
+- { type: slot, key: creation }
+- type: section
+  title: 防御属性
+  collapsible: true
+  density: compact
+  children:
+    - type: parameters
+      fields:
+        - { key: defenseBody, label: 肉体, input: text, colSpan: 3 }
+        - { key: defenseTech, label: 技術, input: text, colSpan: 3 }
+        - { key: defenseMagic, label: 魔術, input: text, colSpan: 3 }
+        - { key: defenseSociety, label: 社会, input: text, colSpan: 3 }
+- type: section
+  title: ライフパス
+  collapsible: true
+  density: compact
+  children:
+    - type: parameters
+      presentation: form
+      fields:
+        - { key: fate, label: 宿命, input: text, colSpan: 6 }
+        - { key: trait, label: 特徴, input: text, colSpan: 6 }
+        - { key: traitEffect, label: 特徴効果, input: text, colSpan: 12 }
+        - { key: struggle, label: 闘争, input: text, colSpan: 6 }
+        - { key: encounter, label: 邂逅, input: text, colSpan: 6 }
+    - type: table
+      key: paths
+      label: 固定パス
+      presentation: sheet
+      rowActionMenu: true
+      addLabel: 固定パスを追加
+      columns:
+        - { key: kind, label: 種類, input: text, suggestions: [因縁], width: 7rem }
+        - { key: target, label: 対象, input: text, fill: true }
+        - { key: direction, label: 方向, input: text, suggestions: [からの, への], width: 6rem }
+        - { key: relation, label: 関係, input: text, fill: true }
+- type: section
+  title: ギフト・Dパス
+  collapsible: true
+  density: compact
+  children:
+    - type: parameters
+      presentation: form
+      fields:
+        - { key: gift, label: ギフト, input: textarea, colSpan: 6 }
+        - { key: dPath, label: Dパス, input: textarea, colSpan: 6 }
+- type: table
+  key: powers
+  label: 特技
+  presentation: sheet
+  striped: true
+  rowActionMenu: true
+  addLabel: 特技を追加
+  detailKey: detail
+  detailInput: autogrow
+  detailLabel: 効果
+  columns:
+    - { key: name, label: 特技名, input: text, width: 10rem, fill: true }
+    - key: origin
+      label: 取得元
+      input: text
+      width: 9rem
+      suggestions: [コロナ, ミーム, ブランチ]
+      suggestionsFrom: [corona, branches.meme, branches.branch]
+    - { key: source, label: 取得, input: text, selectOptions: [通常, 自動], defaultValue: 通常, width: 4rem }
+    - { key: initial, label: 初期Lv, input: number, defaultValue: 1, width: 3rem }
+    - { key: level, label: 現在Lv, input: number, defaultValue: 1, width: 3rem }
+    - { key: kind, label: 種別, input: text, width: 4rem }
+    - { key: ability, label: 能力値, input: text, suggestions: [肉体, 技術, 魔術, 社会, 根源, 白兵値, 射撃値, 回避値, 心魂値, 行動値], width: 6rem }
+    - { key: timing, label: タイミング, shortLabel: TM, input: text, width: 7rem }
+    - { key: target, label: 対象, input: text, width: 5rem }
+    - { key: range, label: 射程, input: text, width: 4rem }
+    - { key: cost, label: 代償, input: text, width: 4rem }
+    - { key: ref, label: 参照P, input: text, width: 5rem }
+- type: table
+  key: equipment
+  label: 装備スロット
+  presentation: sheet
+  rowActionMenu: true
+  striped: true
+  addLabel: 装備を追加
+  detailKey: detail
+  detailLabel: 備考
+  detailInput: autogrow
+  columns:
+    - { key: slot, label: 部位, input: text, suggestions: [右手, 左手, 胴部, その他, 乗り物], width: 6rem }
+    - { key: name, label: 名前, input: text, width: 10rem, fill: true }
+    - { key: action, label: 行動値修正, shortLabel: 行動, input: number, width: 4rem }
+    - { key: damage, label: ダメージ, input: text, width: 7rem }
+    - { key: hp, label: HP修正, input: number, width: 4rem }
+    - { key: range, label: 射程, input: text, width: 5rem }
+    - { key: ref, label: 参照P, input: text, width: 5rem }
+    - { key: stock, label: 常備P, input: number, width: 4rem }
+- type: table
+  key: items
+  label: 一般装備
+  presentation: sheet
+  rowActionMenu: true
+  addLabel: 一般装備を追加
+  columns:
+    - { key: name, label: 名前, input: text, fill: true }
+    - { key: detail, label: 備考, input: textarea, fill: true }
+    - { key: ref, label: 参照P, input: text, width: 5rem }
+    - { key: stock, label: 常備P, input: number, width: 4rem }
+- { type: field, key: notes, label: メモ, input: textarea }

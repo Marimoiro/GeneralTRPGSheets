@@ -2,10 +2,7 @@ import type { Cell, SheetData, TableRow } from '../../common/core/contracts'
 
 export type CocEdition = 6 | 7
 
-export function cocEdition(systemId: string): CocEdition | undefined {
-  if (systemId === 'coc6') return 6
-  if (systemId === 'coc7') return 7
-}
+export { cocEdition } from '../runtime'
 
 export const abilities = [
   { key: 'str', name: '筋力' }, { key: 'con', name: '体力' },

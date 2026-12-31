@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createValidator } from '@general-trpg-sheets/sheet-kit'
-import { systems } from '@general-trpg-sheets/sheet-kit/systems'
+import { systems } from './testSystems'
 import { parseSheetFile, serializeSheetFile, sheetFileFormats } from './sheetFile'
 
 const validators = new Map(systems.map(system => [system.id, createValidator(system)]))

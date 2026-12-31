@@ -1,0 +1,155 @@
+{
+  "name": "雨宮 凪",
+  "nameReading": "アマミヤ ナギ",
+  "codeName": "残響",
+  "codeNameReading": "ザンキョウ",
+  "spentExperience": 0,
+  "creationRegulation": "",
+  "stage": "",
+  "creationNotes": "",
+  "works": "",
+  "cover": "高校生",
+  "breed": "クロスブリード",
+  "syndromes": "ハヌマーン / ブラックドッグ",
+  "optionalSyndrome": "",
+  "age": "17歳",
+  "gender": "女性",
+  "zodiac": "双子座",
+  "height": "163cm",
+  "weight": "51kg",
+  "bloodType": "B型",
+  "lifePathOrigin": "",
+  "lifePathOriginNotes": "",
+  "lifePathExperience": "",
+  "lifePathExperienceNotes": "",
+  "lifePathEncounter": "",
+  "lifePathEncounterNotes": "",
+  "awakening": "",
+  "awakeningErosion": null,
+  "awakeningNotes": "",
+  "impulse": "",
+  "impulseErosion": null,
+  "impulseNotes": "",
+  "personality": "旧市街で暮らす高校生。無口だが、気を許した相手には街で拾った音の話をよくする。",
+  "story": "取り壊しの迫る旧駅舎で、止まっていたはずの構内放送を聞いた。行方不明の兄に似た声の出どころを、夜ごと探している。",
+  "maxHp": 34,
+  "stock": 4,
+  "savings": 3,
+  "initiative": 6,
+  "combatMove": 11,
+  "fullMove": 22,
+  "baseErosion": 0,
+  "erosionFixed": 0,
+  "fixedErosion": null,
+  "mutatedImpulse": 0,
+  "mutatedImpulseEffect": "",
+  "erosionAdjustment": 0,
+  "erosionAdjustmentNotes": "",
+  "body": 6,
+  "sense": 2,
+  "mind": 2,
+  "social": 1,
+  "skills": [
+    {
+      "ability": "肉体",
+      "name": "白兵",
+      "level": 2
+    },
+    {
+      "ability": "感覚",
+      "name": "知覚",
+      "level": 1
+    },
+    {
+      "ability": "精神",
+      "name": "意志",
+      "level": 1
+    },
+    {
+      "ability": "社会",
+      "name": "情報：噂話",
+      "level": 1
+    }
+  ],
+  "effects": [
+    {
+      "name": "残響",
+      "level": 1,
+      "timing": "メジャー",
+      "skill": "白兵",
+      "target": "単体",
+      "range": "至近",
+      "cost": "5+2",
+      "restriction": "—",
+      "detail": "足音の反響を頼りに、相手が踏み出す方向を読む。"
+    },
+    {
+      "name": "微弱信号",
+      "level": 2,
+      "timing": "メジャー",
+      "skill": "知覚",
+      "target": "自身",
+      "range": "視界",
+      "cost": "効果参照",
+      "restriction": "—",
+      "detail": "周囲の機器に残った音声信号を探る。"
+    }
+  ],
+  "combos": [
+    {
+      "name": "残響",
+      "condition": "100%未満",
+      "dice": 6,
+      "critical": 8,
+      "modifier": 2,
+      "attack": 14,
+      "cost": "5"
+    },
+    {
+      "name": "残響",
+      "condition": "100%以上",
+      "dice": 9,
+      "critical": 7,
+      "modifier": 2,
+      "attack": 16,
+      "cost": "5"
+    }
+  ],
+  "lois": [
+    {
+      "name": "篠宮 葵",
+      "positive": "信頼",
+      "negative": "不安",
+      "state": "Sロイス",
+      "detail": "旧駅舎の探索に付き合ってくれる同級生。"
+    },
+    {
+      "name": "旧市街",
+      "positive": "懐旧",
+      "negative": "悔悟",
+      "state": "ロイス",
+      "detail": "兄とよく歩いた川沿いの通りがある。"
+    }
+  ],
+  "memories": [],
+  "equipment": [],
+  "weapons": [],
+  "armor": [
+    {
+      "name": "防護コート",
+      "kind": "防具",
+      "stock": 2,
+      "detail": "袖口を補修して使い続けている。"
+    }
+  ],
+  "vehicles": [],
+  "items": [
+    {
+      "name": "携帯録音機",
+      "kind": "一般",
+      "stock": 0,
+      "detail": "兄が残した古い録音を再生できる。"
+    }
+  ],
+  "notes": "旧駅舎の鍵を預かっている元職員に話を聞く。"
+}

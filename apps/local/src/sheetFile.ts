@@ -2,7 +2,7 @@ import type { Blueprint, Sheet, SheetImage } from '@general-trpg-sheets/sheet-ki
 import { parseSheetProfile } from '@general-trpg-sheets/sheet-kit/profile'
 import { maxSheetFileBytes, maxSheetFileMiB } from '../sheetFileLimits'
 
-import { convertYtSheetDx3rd, createCcfoliaToken, exportYtSheetDx3rd } from '@general-trpg-sheets/sheet-kit/systems'
+import { createCcfoliaToken, dx3rdRuntime } from '@general-trpg-sheets/sheet-kit/systems'
 
 export { maxSheetFileBytes, maxSheetFileMiB }
 export type SheetValidators = ReadonlyMap<string, (sheet: Sheet) => string[]>
@@ -11,8 +11,8 @@ const nativeFormat = { id: 'native', label: 'このアプリのシート', suffi
 const dx3rdFormat = {
   id: 'ytsheet-dx3rd', label: 'ゆとシートⅡ（DX3rd）', suffix: '.ytsheet.json',
   exportNote: '画像やアプリ固有の項目は含まれません。完全なバックアップにはこのアプリの形式を選んでください。',
-  serialize: (sheet: Sheet) => JSON.stringify(exportYtSheetDx3rd(sheet), null, 2) + '\n',
-  parse: convertYtSheetDx3rd,
+  serialize: (sheet: Sheet) => JSON.stringify(dx3rdRuntime().exportYtSheetDx3rd(sheet), null, 2) + '\n',
+  parse: (source: Record<string, unknown>) => dx3rdRuntime().convertYtSheetDx3rd(source),
 } as const
 const ccfoliaFormat = {
   id: 'ccfolia', label: 'ココフォリア駒', suffix: 'クリップボード',

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import SystemAboutButton from '../components/SystemAboutButton.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { QBtn, QInput, QTable, QTd, type QTableColumn } from 'quasar'
 import { createValidator, useSheetRuntime, type SheetRecord } from '@general-trpg-sheets/sheet-kit'
@@ -14,7 +15,6 @@ import { checkSheet } from '../sheetFile'
 const route = useRoute()
 const router = useRouter()
 const { authentication: { session }, authorization, storage } = useSheetRuntime()
-const validators = new Map(catalog.map(({ system }) => [system.id, createValidator(system)]))
 const system = computed(() => catalog.find(entry => entry.system.id === route.params.systemId))
 const saved = ref<SheetRecord[]>([])
 const search = ref('')
@@ -75,14 +75,17 @@ watch([() => route.path, session, canList], async (_current, _previous, onCleanu
 }, { immediate: true })
 
 async function createSheet() {
-  const blueprint = system.value?.system
-  if (!blueprint || !canCreate.value || creating.value) return
+  const entry = system.value
+  if (!entry || !canCreate.value || creating.value) return
   creating.value = true
   error.value = ''
   const id = crypto.randomUUID()
-  const target = { systemId: blueprint.id, version: blueprint.version, id }
   const currentSession = session.value
   try {
+    const { blueprint } = await entry.load()
+    if (session.value !== currentSession || entry !== system.value || !canCreate.value) return
+    const target = { systemId: blueprint.id, version: blueprint.version, id }
+    const validators = new Map([[blueprint.id, createValidator(blueprint)]])
     await storage.save(target, checkSheet(createBlankSheet(blueprint), validators))
     if (session.value === currentSession) {
       const editable = authorization.allows(session.value, { action: 'write', target })
@@ -100,8 +103,11 @@ async function createSheet() {
   <div class="catalog-content">
     <header class="catalog-page-heading">
       <h1 class="catalog-title">{{ route.name === 'index' ? 'シート管理' : heading }}</h1>
-      <QBtn v-if="route.name === 'system' && canCreate" unelevated no-caps label="＋ 新規シート"
-        :loading="creating" class="catalog-primary px-3" @click="createSheet" />
+      <div v-if="route.name === 'system' && system" class="flex items-center gap-2">
+        <SystemAboutButton :key="system.system.id" :system="system.system" />
+        <QBtn v-if="canCreate" unelevated no-caps label="＋ 新規シート"
+          :loading="creating" class="catalog-primary px-3" @click="createSheet" />
+      </div>
     </header>
     <p v-if="error" role="alert" class="text-sm text-red-800">{{ error }}</p>
 
