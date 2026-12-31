@@ -2,6 +2,7 @@
 import { computed, reactive, ref, useId } from 'vue'
 import type { Cell, SheetTableColumn, SheetTableGroup, SheetTableRow } from '../core/contracts'
 import SheetButton from './SheetButton.vue'
+import SheetLabel from './SheetLabel.vue'
 
 const props = withDefaults(defineProps<{
   title: string
@@ -167,7 +168,10 @@ function detailId(groupIndex: number, rowIndex: number) {
           <tr>
             <template v-for="column in displayColumns" :key="column?.key ?? actionColumnKey">
               <th v-if="column" :id="`${tableId}-col-${column.key}`" scope="col"
-                :class="{ 'sheet-table__fill-column': column.fill }">{{ column.label }}</th>
+                :class="{ 'sheet-table__fill-column': column.fill }">
+                <SheetLabel v-if="column.shortLabel" :label="column.label" :short-label="column.shortLabel" />
+                <template v-else>{{ column.label }}</template>
+              </th>
               <th v-else scope="col" :class="{ 'sheet-table__menu-cell': rowActionMenu }">操作</th>
             </template>
           </tr>

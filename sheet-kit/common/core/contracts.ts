@@ -4,6 +4,7 @@ type TableRowSurface = 'highlight' | 'inactive' | 'accent'
 export interface SheetTableColumn {
   key: string
   label: string
+  shortLabel?: string
   align?: 'start' | 'center' | 'end'
   fill?: boolean
 }
@@ -63,6 +64,7 @@ export interface Column extends SheetTableColumn {
   enabledWhen?: { key: string; values: readonly Cell[] }
 }
 export interface ParameterField {
+  shortLabel?: string
   optionColors?: readonly ('green' | 'red')[]
   key: string
   label: string

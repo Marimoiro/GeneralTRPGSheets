@@ -2,6 +2,7 @@
 import { computed, useId } from 'vue'
 import { QChip, QInput } from 'quasar'
 import SuggestionPicker from './SuggestionPicker.vue'
+import SheetLabel from './SheetLabel.vue'
 import type { Cell, Input } from '../core/contracts'
 const props = defineProps<{
   value: Cell
@@ -17,6 +18,7 @@ const props = defineProps<{
   compact?: boolean
   floatingLabel?: boolean
   caption?: string
+  shortLabel?: string
 }>()
 const emit = defineEmits<{ change: [value: Cell] }>()
 const optionGroup = useId()
@@ -47,7 +49,10 @@ const classes = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 fo
 <template>
   <QInput v-if="floatingLabel && !selectOptions?.length" class="sheet-q-field" :class="{ 'sheet-q-field--suggested': kind === 'text' && suggestions?.length }" dense outlined
     :type="kind" :rows="kind === 'textarea' ? 3 : undefined" :label="caption ?? label" :placeholder="placeholder" :stack-label="Boolean(placeholder)"
-    :aria-label="label" :model-value="compactValue == null ? '' : String(compactValue)" @update:model-value="updateInput">
+    :label-slot="Boolean(shortLabel)" :aria-label="label" :model-value="compactValue == null ? '' : String(compactValue)" @update:model-value="updateInput">
+    <template v-if="shortLabel" #label>
+      <SheetLabel :label="caption ?? label" :short-label="shortLabel" in-field />
+    </template>
     <template v-if="kind === 'text' && suggestions?.length" #append>
       <SuggestionPicker :label="label" :suggestions="suggestions" :value-labels="valueLabels" in-field @change="updateInput" />
     </template>

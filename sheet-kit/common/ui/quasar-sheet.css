@@ -37,6 +37,8 @@
   transform: translateY(-50%);
 }
 
+.sheet-q-field .q-field__label:has(.sheet-label) { width: 100%; }
+
 .sheet-q-field.q-field--float .q-field__label {
   transform: translateY(calc(0.125rem - var(--sheet-q-field-height) / 2)) scale(0.85);
 }

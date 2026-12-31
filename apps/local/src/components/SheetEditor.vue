@@ -23,6 +23,8 @@ const validators = new Map([[props.blueprint.id, validate]])
 const problems = computed(() => validate(props.sheet))
 const { storage } = useSheetRuntime()
 const status = ref('')
+const preview = ref(false)
+const showInputs = computed(() => props.editing && !preview.value)
 const busy = ref(false)
 const readingImages = ref(false)
 const saveError = ref('')
@@ -158,6 +160,7 @@ function importJSON(raw: string, formatId: string) {
     props.sheet.data = checked.data
     if (checked.profile) props.sheet.profile = checked.profile
     props.sheet.images = checked.images
+    preview.value = false
     transferDialog.value?.close()
     status.value = unsavedNewSheet.value ? 'JSONを読み込みました。保存ボタンでシートを作成できます。' : 'JSONを読み込みました。移動時に保存します。'
   } catch (cause) {
@@ -179,7 +182,7 @@ function updateProfile(field: keyof SheetProfile, value: string) {
 
 <template>
   <SheetToolbar :system-id="blueprint.id" :sheet-id="sheetId" :editing="editing"
-    :can-edit="canEdit" :hide-sheet-link="newSheet"
+    :can-edit="canEdit" :new-sheet="newSheet" :preview="preview" @toggle-preview="preview = !preview"
     :busy="busy || readingImages" :invalid="problems.length > 0" :save-state="saveState" :status="status"
     @save="save" @download="openTransfer('export')" @import="openTransfer('import')" />
   <ConfirmDialog ref="saveErrorDialog" title="保存できませんでした" :message="saveError"
@@ -190,10 +193,10 @@ function updateProfile(field: keyof SheetProfile, value: string) {
   <ul v-if="problems.length" class="rounded-lg border border-(--status-accent) bg-(--overlay-surface) p-3 text-sm text-(--status-accent)" aria-label="スキーマエラー">
     <li v-for="problem in problems" :key="problem">{{ problem }}</li>
   </ul>
-  <SheetProfileFields :profile="sheet.profile" :editing="editing" @change="updateProfile" />
-  <SheetContent :blueprint="blueprint" :sheet="sheet" :editing="editing" @change="status = ''">
-    <template v-if="editing || sheet.images?.length" #images>
-      <SheetImageGallery :sheet="sheet" :editing="editing" @change="updateImages" @reading="readingImages = $event" />
+  <SheetProfileFields :profile="sheet.profile" :editing="showInputs" @change="updateProfile" />
+  <SheetContent :blueprint="blueprint" :sheet="sheet" :editing="showInputs" @change="status = ''">
+    <template v-if="showInputs || sheet.images?.length" #images>
+      <SheetImageGallery :sheet="sheet" :editing="showInputs" @change="updateImages" @reading="readingImages = $event" />
     </template>
   </SheetContent>
 </template>

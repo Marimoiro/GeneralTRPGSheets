@@ -14,6 +14,8 @@ const heading = useId()
 
 <style scoped>
 .catalog-panel > h2 {
+  margin: 0;
+  line-height: 1.4;
   padding: 0.625rem 0.875rem;
   border-bottom: 1px solid var(--rule);
   background: var(--heading);

@@ -7,7 +7,8 @@ defineProps<{
   sheetId: string
   editing: boolean
   canEdit: boolean
-  hideSheetLink?: boolean
+  newSheet?: boolean
+  preview?: boolean
   busy: boolean
   invalid: boolean
   saveState: 'saved' | 'saving' | 'unsaved'
@@ -20,7 +21,7 @@ const saveStates = {
   unsaved: { icon: matEdit, label: '未保存' },
 }
 
-const emit = defineEmits<{ save: []; download: []; import: [] }>()
+const emit = defineEmits<{ save: []; download: []; import: []; togglePreview: [] }>()
 </script>
 
 <template>
@@ -30,8 +31,9 @@ const emit = defineEmits<{ save: []; download: []; import: [] }>()
         :disabled="busy || invalid" @click="emit('save')">
         <QIcon :name="matSave" size="var(--sheet-action-icon-size)" /><span>保存</span>
       </button>
-      <button type="button" :disabled="busy || invalid" @click="emit('download')">
-        <QIcon :name="matFileDownload" size="var(--sheet-action-icon-size)" /><span>出力</span>
+      <button type="button" class="sheet-export-action" aria-label="出力" :disabled="busy || invalid" @click="emit('download')">
+        <QIcon :name="matFileDownload" size="var(--sheet-action-icon-size)" /><span class="sheet-export-label">出力</span>
+        <QTooltip :delay="350">出力</QTooltip>
       </button>
       <button v-if="editing" class="sheet-import-action" type="button" aria-label="読み込み"
         :disabled="busy" @click="emit('import')">
@@ -39,12 +41,17 @@ const emit = defineEmits<{ save: []; download: []; import: [] }>()
         <span class="sheet-import-label">読み込み</span>
         <QTooltip :delay="350">読み込み</QTooltip>
       </button>
-      <RouterLink v-if="!hideSheetLink && (editing || canEdit)" class="sheet-route-link"
+      <button v-if="newSheet" type="button" :disabled="busy" @click="emit('togglePreview')">
+        <QIcon :name="preview ? matEdit : matVisibility" size="var(--sheet-action-icon-size)" />
+        <span>{{ preview ? '編集' : '閲覧' }}</span>
+        <QTooltip :delay="350">{{ preview ? '編集に戻る' : '保存せずにプレビュー' }}</QTooltip>
+      </button>
+      <RouterLink v-else-if="editing || canEdit" class="sheet-route-link"
         :to="{ name: editing ? 'sheet' : 'sheet-edit', params: { systemId, sheetId } }">
         <QIcon :name="editing ? matVisibility : matEdit" size="var(--sheet-action-icon-size)" />
         <span>{{ editing ? '閲覧' : '編集' }}</span>
       </RouterLink>
-      <span v-if="editing" class="sheet-save-state" role="status">
+      <span v-if="editing" class="sheet-save-state" :class="{ 'is-unsaved': saveState === 'unsaved' }" role="status">
         <QIcon :name="saveStates[saveState].icon" size="1rem" />
         {{ saveStates[saveState].label }}
       </span>
@@ -98,6 +105,8 @@ const emit = defineEmits<{ save: []; download: []; import: [] }>()
   font-size: 0.75rem;
   white-space: nowrap;
 }
+.sheet-save-state.is-unsaved { color: #a84300; font-weight: 650; }
+.sheet-theme[data-mode="dark"] .sheet-save-state.is-unsaved { color: #ffb56b; }
 .sheet-toolbar-status { font-size: 0.75rem; overflow-wrap: anywhere; }
 .sheet-toolbar-status:empty { display: none; }
 .sheet-toolbar button:focus-visible { outline: 2px solid var(--sheet-focus, #2563eb); outline-offset: -2px; }
@@ -111,5 +120,13 @@ const emit = defineEmits<{ save: []; download: []; import: [] }>()
   .sheet-save-state { gap: 0.125rem; padding-inline: 0; }
   .sheet-toolbar .sheet-import-action { min-inline-size: 1.875rem; }
   .sheet-import-label { display: none; }
+}
+@media (max-width: 23rem) {
+  .sheet-toolbar .sheet-export-action { min-inline-size: 1.875rem; }
+  .sheet-export-label { display: none; }
+}
+@media (max-width: 22rem) {
+  .sheet-toolbar :is(button, .sheet-route-link) { padding-inline: 0.125rem; }
+  .sheet-save-state .q-icon { display: none; }
 }
 </style>

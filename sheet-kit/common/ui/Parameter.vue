@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import SheetLabel from './SheetLabel.vue'
 
 const props = withDefaults(defineProps<{
   title?: string
+  shortLabel?: string
   hideTitle?: boolean
   /** 12分割のグリッドで使用する幅。 */
   colSpan?: number
@@ -13,7 +15,10 @@ const span = computed(() => Math.min(12, Math.max(1, Math.trunc(props.colSpan) |
 
 <template>
   <div class="parameter" :style="{ '--parameter-span': span, '--parameter-narrow-span': Math.max(6, span) }">
-    <dt class="parameter__title" :class="{ 'sr-only': hideTitle }">{{ title }}</dt>
+    <dt class="parameter__title" :class="{ 'sr-only': hideTitle }">
+      <SheetLabel v-if="title && shortLabel && !hideTitle" :label="title" :short-label="shortLabel" />
+      <template v-else>{{ title }}</template>
+    </dt>
     <dd class="parameter__value"><slot /></dd>
   </div>
 </template>

@@ -2,6 +2,7 @@
 import { computed, ref, useTemplateRef } from 'vue'
 import type { Cell, Column, TableRow } from '../../common/core/contracts'
 import CellInput from '../../common/ui/CellInput.vue'
+import SheetLabel from '../../common/ui/SheetLabel.vue'
 import ConfirmDialog from '../../common/ui/ConfirmDialog.vue'
 import { comboCheckParts, comboLevelAdjustment, maximumComboConditions } from './combo-conditions'
 import { automaticComboValues } from './effect-formula'
@@ -55,7 +56,10 @@ function inputValue(row: TableRow, key: string) {
       <thead>
         <tr>
           <template v-for="column in columns" :key="column.key">
-            <th scope="col">{{ column.label }}</th>
+            <th scope="col">
+              <SheetLabel v-if="column.shortLabel" :label="column.label" :short-label="column.shortLabel" />
+              <template v-else>{{ column.label }}</template>
+            </th>
             <th v-if="column.key === 'condition'" class="combo-lv-adjustment" scope="col">Lv修正</th>
           </template>
           <th v-if="!readonly" scope="col"><span class="sr-only">操作</span></th>

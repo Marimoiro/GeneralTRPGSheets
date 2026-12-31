@@ -221,6 +221,19 @@ function totalSkill(row: TableRow) {
 .coc-table tr:last-child td, .coc-table tbody tr:last-child th { border-block-end: 0; }
 .ability-table th:first-child { width: 38%; }
 .skill-table thead th:not(:first-child) { width: 4rem; }
+.coc-table-scroll:has(.skill-table) { container-type: inline-size; scroll-padding-inline-start: 7.75rem; }
+@container (width < 44rem) {
+  .skill-table thead th:first-child { width: 7.75rem; }
+  .skill-table thead th:not(:first-child) { width: auto; }
+  .skill-table :is(th, td) { padding-inline: 0.1875rem; }
+  .skill-table th[scope="row"], .skill-table thead th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: var(--sheet-surface, white);
+    box-shadow: 1px 1px var(--sheet-divider, #cbd5e1);
+  }
+}
 .ability-code { margin-inline-start: 0.25rem; color: var(--sheet-muted, #475569); font-size: 0.75rem; }
 .coc-select, .coc-budget { font-size: 0.8125rem; }
 .coc-skill-category th { text-align: start; background: var(--sheet-heading, #f1f5f9); }

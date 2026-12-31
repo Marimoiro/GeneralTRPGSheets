@@ -15,6 +15,27 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
+export const ResponsiveLabels: Story = {
+  name: '列幅に応じた見出しとツールチップ',
+  render: () => ({
+    components: { SheetTable },
+    setup() {
+      const width = ref(180)
+      const columns = [
+        { key: 'timing', label: 'タイミング', shortLabel: 'TM' },
+        { key: 'effect', label: '攻撃力/効果値/回復', shortLabel: '効果' },
+      ]
+      const groups = [{ id: 'effects', rows: [{ id: 'one', cells: { timing: '常時', effect: 5 } }] }]
+      return { width, columns, groups }
+    },
+    template: `
+      <label>表の幅 {{ width }}px <input type="range" v-model.number="width" min="140" max="560" /></label>
+      <div :style="{ width: width + 'px' }">
+        <SheetTable title="エフェクト" :columns="columns" :groups="groups" />
+      </div>`,
+  }),
+}
+
 export const Rows: Story = {
   name: '行の追加・削除・並べ替え',
   parameters: { docs: { source: { language: 'html', code: `<!-- columns、groups と行操作のハンドラーは親で定義 -->

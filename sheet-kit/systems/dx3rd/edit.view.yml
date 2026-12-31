@@ -133,7 +133,7 @@
     - type: parameters
       fields:
         - { key: maxHp, label: HP最大値, input: number, colSpan: 4, readonly: true, baseKey: maxHpBase, adjustmentKey: maxHpAdjustment }
-        - { key: stock, label: 常備化ポイント, input: number, colSpan: 4, readonly: true, baseKey: stockBase, adjustmentKey: stockAdjustment }
+        - { key: stock, label: 常備化ポイント, shortLabel: 常備, input: number, colSpan: 4, readonly: true, baseKey: stockBase, adjustmentKey: stockAdjustment }
         - { key: savings, label: 財産ポイント, input: number, colSpan: 4, readonly: true, baseKey: savingsBase }
         - { key: initiative, label: 行動値, input: number, colSpan: 4, readonly: true, baseKey: initiativeBase, adjustmentKey: initiativeAdjustment }
         - { key: combatMove, label: 戦闘移動, input: number, colSpan: 4, readonly: true, baseKey: combatMoveBase, adjustmentKey: combatMoveAdjustment, unit: m }
@@ -230,7 +230,7 @@
       columns:
         - { key: name, label: 名称, input: text, width: 'calc(12ic + 0.5rem + 2px)', fill: true }
         - { key: level, label: Lv, input: number, align: end, width: 3rem }
-        - { key: timing, label: タイミング, input: text, width: 5.75rem, valueLabels: { オート: ｵｰﾄ, マイナー: ﾏｲﾅｰ, メジャー: ﾒｼﾞｬｰ, メジャー／リア: ﾒｼﾞｬｰ/ﾘｱ, リアクション: ﾘｱｸｼｮﾝ, セットアップ: ｾｯﾄｱｯﾌﾟ, イニシアチブ: ｲﾆｼｱﾁﾌﾞ, クリンナップ: ｸﾘﾝﾅｯﾌﾟ }, suggestions: &timings [オート, マイナー, メジャー, メジャー／リア, リアクション, セットアップ, イニシアチブ, クリンナップ, 常時, 効果参照] }
+        - { key: timing, label: タイミング, shortLabel: TM, input: text, width: 5.75rem, valueLabels: { オート: ｵｰﾄ, マイナー: ﾏｲﾅｰ, メジャー: ﾒｼﾞｬｰ, メジャー／リア: ﾒｼﾞｬｰ/ﾘｱ, リアクション: ﾘｱｸｼｮﾝ, セットアップ: ｾｯﾄｱｯﾌﾟ, イニシアチブ: ｲﾆｼｱﾁﾌﾞ, クリンナップ: ｸﾘﾝﾅｯﾌﾟ }, suggestions: &timings [オート, マイナー, メジャー, メジャー／リア, リアクション, セットアップ, イニシアチブ, クリンナップ, 常時, 効果参照] }
         - { key: skill, label: 技能, input: text, width: 7rem, suggestions: [―, シンドローム, 〈白兵〉, 〈射撃〉, 〈RC〉, 〈交渉〉, 〈白兵〉〈射撃〉, 〈白兵〉〈RC〉, 〈回避〉, 〈知覚〉, 〈意志〉, 〈調達〉, 〖肉体〗, 〖感覚〗, 〖精神〗, 〖社会〗, 〈運転:〉, 〈芸術:〉, 〈知識:〉, 〈情報:〉, 効果参照] }
         - { key: difficulty, label: 難易度, input: text, width: 5.5rem, suggestions: &difficulties [―, 自動成功, 対決, 効果参照] }
         - { key: target, label: 対象, input: text, width: 6.5rem, suggestions: &targets [―, 自身, 単体, 3体, "[LV+1]体", 範囲, 範囲（選択）, シーン, シーン（選択）, 効果参照] }
@@ -239,10 +239,10 @@
         - { key: restriction, label: 制限, input: text, width: &effectLimitWidth 8.5rem, suggestions: [―, ピュア, "80%", "100%", "120%", Dロイス, リミット, RB, 従者専用] }
       detailColumns:
         - { key: acquisition, label: タイプ, input: text, width: 5.5rem, plain: true, defaultValue: 通常, selectOptions: [通常, 自動, '自動:Dロイス', イージー], valueLabels: { '自動:Dロイス': '自動:Dﾛｲｽ', イージー: ｲｰｼﾞｰ } }
-        - { key: experienceAdjustment, label: 経験点補正, caption: 補正, input: number, width: 3.25rem, defaultValue: 0 }
-        - { key: critical, label: クリティカル, input: text }
-        - { key: attackEffect, label: 攻撃力/効果値/回復, input: text }
-        - { key: checkEffect, label: 達成値修正, input: text }
+        - { key: experienceAdjustment, label: 経験点補正, shortLabel: 経補, input: number, width: 3.25rem, defaultValue: 0 }
+        - { key: critical, label: クリティカル, shortLabel: C値, input: text }
+        - { key: attackEffect, label: 攻撃力/効果値/回復, shortLabel: 効果, input: text }
+        - { key: checkEffect, label: 達成値修正, shortLabel: 達成, input: text }
         - { key: usageLimit, label: 回数, input: text, width: *effectLimitWidth, suggestions: [―, シーン1回, シーン3回, シーンLv回, シーンLv+1回, シナリオ1回, シナリオ3回, シナリオLv回, シナリオLv+1回] }
 - type: section
   title: コンボ
@@ -263,7 +263,7 @@
         - { key: name, label: コンボ名, input: text }
         - { key: combination, label: 組み合わせ, input: text }
       detailColumns:
-        - { key: timing, label: タイミング, input: text, suggestions: *timings }
+        - { key: timing, label: タイミング, shortLabel: TM, input: text, suggestions: *timings }
         - { key: skill, label: 技能, input: text, suggestions: [―, 〈白兵〉, 〈射撃〉, 〈RC〉, 〈交渉〉, 〈白兵〉〈射撃〉, 〈白兵〉〈RC〉, 〈回避〉, 〈知覚〉, 〈意志〉, 〈調達〉, 〖肉体〗, 〖感覚〗, 〖精神〗, 〖社会〗, 〈運転:〉, 〈芸術:〉, 〈知識:〉, 〈情報:〉, 効果参照] }
         - { key: difficulty, label: 難易度, input: text, suggestions: *difficulties }
         - { key: target, label: 対象, input: text, suggestions: *targets }
@@ -273,7 +273,7 @@
         - { key: condition, label: 条件, input: text }
         - { key: check, label: 判定, input: text }
         - { key: critical, label: C値, input: text, align: end }
-        - { key: attack, label: 攻撃力/効果値/回復, input: text, align: end }
+        - { key: attack, label: 攻撃力/効果値/回復, shortLabel: 効果, input: text, align: end }
 - type: section
   title: ロイス
   collapsible: true
@@ -291,8 +291,8 @@
         - { key: state, label: 状態, input: text, defaultValue: ロイス, width: 5.625rem, suggestions: [ロイス, Sロイス, Dロイス, タイタス] }
         - { key: name, label: 対象, input: text, width: 'calc(8ic + 0.5rem + 2px)' }
         - { key: primaryEmotion, label: P/N, input: text, selectOptions: [P, N], enabledWhen: { key: state, values: [ロイス, Sロイス] }, align: center, width: 3rem }
-        - { key: positive, label: ポジティブ, input: text, width: 'calc(4ic + 0.5rem + 2px)', emphasizeWhen: { key: primaryEmotion, value: P } }
-        - { key: negative, label: ネガティブ, input: text, width: 'calc(4ic + 0.5rem + 2px)', emphasizeWhen: { key: primaryEmotion, value: N } }
+        - { key: positive, label: ポジティブ, shortLabel: P, input: text, width: 'calc(4ic + 0.5rem + 2px)', emphasizeWhen: { key: primaryEmotion, value: P } }
+        - { key: negative, label: ネガティブ, shortLabel: N, input: text, width: 'calc(4ic + 0.5rem + 2px)', emphasizeWhen: { key: primaryEmotion, value: N } }
         - { key: detail, label: 備考, input: textarea, fill: true }
 - type: section
   title: メモリー
@@ -386,7 +386,7 @@
     - type: parameters
       title: 所持品合計
       fields:
-        - { key: inventoryStockUsed, label: 常備化ポイント使用, input: number, colSpan: 4, readonly: true }
-        - { key: stock, label: 常備化ポイント上限, input: number, colSpan: 4, readonly: true }
+        - { key: inventoryStockUsed, label: 常備化ポイント使用, shortLabel: 常備使用, input: number, colSpan: 4, readonly: true }
+        - { key: stock, label: 常備化ポイント上限, shortLabel: 常備上限, input: number, colSpan: 4, readonly: true }
         - { key: inventoryExperience, label: 経験点, input: number, colSpan: 4, readonly: true }
 - { type: noteSections, key: noteSections }

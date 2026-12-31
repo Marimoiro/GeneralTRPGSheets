@@ -4,6 +4,7 @@ import type { Cell, SheetTableRow, TableRow, TableView } from '../core/contracts
 import CellInput from '../ui/CellInput.vue'
 import AutoGrowInput from '../ui/AutoGrowInput.vue'
 import SheetTable from '../ui/SheetTable.vue'
+import SheetLabel from '../ui/SheetLabel.vue'
 import StatusLabel from '../ui/StatusLabel.vue'
 
 const props = defineProps<{
@@ -46,6 +47,7 @@ const columns = computed(() => props.node.columns.filter(column =>
 ))
 const detailTracks = computed(() => {
   const columns = props.node.detailColumns
+  if (props.readonly) return undefined
   if (!columns?.some(column => column.width)) return props.detailTracks
   return columns.map(column => column.width ?? 'minmax(0, 1fr)').join(' ')
 })
@@ -162,7 +164,7 @@ function changeDetail(row: SheetTableRow, value: Cell) {
 </script>
 
 <template>
-  <SheetTable :title="node.label" :embedded="node.embedded" :striped="node.striped" :columns="columns" :groups="groups" :row-actions="!readonly" :row-action-menu="node.rowActionMenu"
+  <SheetTable :title="node.label" :class="{ 'table-reading': readonly }" :embedded="node.embedded" :striped="node.striped" :columns="columns" :groups="groups" :row-actions="!readonly" :row-action-menu="node.rowActionMenu"
     :can-add="canAdd" :add-label="node.addLabel" :row-label-key="node.rowLabelKey" :collapsible-details="readonly && (collapsibleDetails ?? true)" @add-row="addRow()" @remove-row="removeRow" @move-row="moveRow">
     <template v-if="$slots['add-actions']" #add-actions>
       <slot name="add-actions" :add-row="addRow" />
@@ -188,12 +190,14 @@ function changeDetail(row: SheetTableRow, value: Cell) {
       <div v-if="node.detailColumns?.length" class="table-detail-fields" :style="{ gridTemplateColumns: detailTracks }">
         <template v-for="column in node.detailColumns" :key="column.key">
           <CellInput v-if="!readonly" :floating-label="!column.plain" :compact="column.plain"
-            :class="{ 'table-plain-input': column.plain }" :kind="column.input" :caption="column.caption ?? column.label"
+            :class="{ 'table-plain-input': column.plain }" :kind="column.input" :caption="column.caption ?? column.label" :short-label="column.shortLabel"
             :label="`${column.label} ${rowNumber(row)}行目`" :value="row.cells[column.key] ?? null" :suggestions="column.suggestions" :select-options="column.selectOptions" :value-labels="column.valueLabels" :required="column.plain"
             :placeholder="placeholder?.(row.cells, column.key, true)"
             @change="changeCell(row, column.key, $event)" />
           <div v-else-if="cellValue(row, column.key) != null && cellValue(row, column.key) !== ''">
-            <span v-if="!column.plain" class="detail-field-label">{{ column.label }} </span>{{ displayValue(cellValue(row, column.key), column.valueLabels) }}
+            <SheetLabel v-if="!column.plain && column.shortLabel" class="detail-field-label"
+              :label="column.label" :short-label="column.shortLabel" />
+            <span v-else-if="!column.plain" class="detail-field-label">{{ column.label }} </span>{{ displayValue(cellValue(row, column.key), column.valueLabels) }}
           </div>
         </template>
       </div>
@@ -204,7 +208,7 @@ function changeDetail(row: SheetTableRow, value: Cell) {
       <CellInput v-else-if="!readonly && node.detailKey" floating-label kind="textarea" :caption="node.detailLabel ?? '効果・補足'"
         :label="`${node.detailLabel ?? '効果・補足'} ${rowNumber(row)}行目`" :value="row.detail ?? ''"
         @change="changeDetail(row, $event)" />
-      <div v-else-if="row.detail">
+      <div v-else-if="row.detail" class="table-note-text">
         <span v-if="node.detailLabel" class="detail-field-label">{{ node.detailLabel }} </span>{{ row.detail }}
       </div>
     </template>
@@ -218,6 +222,15 @@ function changeDetail(row: SheetTableRow, value: Cell) {
   gap: 0.25rem;
 }
 .table-detail-fields:has(> *) { margin-block-end: 0.25rem; }
+.table-reading :deep(.sheet-table__scroll) { container-type: inline-size; }
+.table-reading :deep(.sheet-table__item > td) { white-space: nowrap; }
+.table-reading .table-detail-fields {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  white-space: nowrap;
+  gap: 0.75rem;
+}
 .detail-field-label { font-weight: 650; }
 :deep(.table-plain-input) {
   max-inline-size: none;
@@ -229,7 +242,14 @@ function changeDetail(row: SheetTableRow, value: Cell) {
 }
 :deep(.table-plain-input:hover) { background: var(--sheet-heading, #eee6e3); }
 .table-note-input { min-inline-size: 10rem; }
-.table-note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.table-note-text {
+  display: block;
+  inline-size: max-content;
+  /* Allow one horizontal swipe on phones. Don't stretch wider sheets for a long note. */
+  max-inline-size: calc(clamp(100cqi, 44rem, 200cqi) - 1.25rem);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 :deep(td.sheet-table__emphasized) {
   background: color-mix(in srgb, var(--highlight-surface, #ddf4e7) 74%, light-dark(#66c587, #398558));
 }

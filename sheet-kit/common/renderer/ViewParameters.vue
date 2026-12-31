@@ -28,7 +28,7 @@ function usesFloatingLabel(item: ParameterField) {
   <ParameterBox v-if="!node.visibleWhen || parameterValue(node.visibleWhen.key) === node.visibleWhen.value"
     :title="node.title" :presentation="node.presentation">
     <Parameter v-for="item in node.fields" :key="item.key" :title="item.caption ?? item.label" :col-span="item.colSpan"
-      :hide-title="usesFloatingLabel(item)">
+      :short-label="item.shortLabel" :hide-title="usesFloatingLabel(item)">
       <CheckField v-if="!readonly && item.toggle" :label="item.label" :show-label="false"
         :model-value="parameterValue(item.key) === 1" @update:model-value="emit('change', item.key, Number($event))" />
       <span v-else-if="item.toggle">{{ parameterValue(item.key) === 1 ? 'あり' : 'なし' }}</span>
@@ -50,7 +50,7 @@ function usesFloatingLabel(item: ParameterField) {
       <CellInput v-else-if="!readonly && !item.readonly" compact :kind="item.input" :label="item.label"
         style="--compact-select-width: none"
         :value="parameterValue(item.key) ?? item.defaultValue ?? null" :options="item.options" :option-colors="item.optionColors" :placeholder="item.placeholder"
-        :select-options="item.selectOptions" :floating-label="usesFloatingLabel(item)" :caption="item.caption"
+        :select-options="item.selectOptions" :floating-label="usesFloatingLabel(item)" :caption="item.caption" :short-label="item.shortLabel"
         @change="emit('change', item.key, $event ?? item.defaultValue ?? null)" />
       <span v-else-if="item.baseKey && parameterValue(item.key) === null" class="calculation-unavailable"
         role="img" aria-label="計算できません">×</span>
