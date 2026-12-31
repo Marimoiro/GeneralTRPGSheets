@@ -79,16 +79,28 @@
       width: 9rem
       suggestions: [コロナ, ミーム, ブランチ]
       suggestionsFrom: [corona, branches.meme, branches.branch]
-    - { key: source, label: 取得, input: text, selectOptions: [通常, 自動], defaultValue: 通常, width: 4rem }
-    - { key: initial, label: 初期Lv, input: number, defaultValue: 1, width: 3rem }
-    - { key: level, label: 現在Lv, input: number, defaultValue: 1, width: 3rem }
+    - key: source
+      label: 取得区分
+      input: text
+      selectOptions: [通常, 自動]
+      valueLabels: { 自動: 自動取得 }
+      defaultValue: 通常
+      width: 5.5rem
+    - { key: experienceAdjustment, label: 経験点補正, shortLabel: 経補, input: number, defaultValue: 0, width: 4rem }
+    - { key: level, label: Lv, input: number, defaultValue: 1, width: 3rem }
     - { key: kind, label: 種別, input: text, width: 4rem }
-    - { key: ability, label: 能力値, input: text, suggestions: [肉体, 技術, 魔術, 社会, 根源, 白兵値, 射撃値, 回避値, 心魂値, 行動値], width: 6rem }
-    - { key: timing, label: タイミング, shortLabel: TM, input: text, width: 7rem }
-    - { key: target, label: 対象, input: text, width: 5rem }
-    - { key: range, label: 射程, input: text, width: 4rem }
-    - { key: cost, label: 代償, input: text, width: 4rem }
     - { key: ref, label: 参照P, input: text, width: 5rem }
+  detailColumns:
+    - key: timing
+      label: タイミング
+      shortLabel: TM
+      input: text
+      width: minmax(11rem, 2fr)
+      suggestions: [常時, メジャー, マイナー, セットアップ, ダメージロール, オートアクション, クリンナッププロセス, リアクション]
+    - { key: ability, label: 能力値, input: text, suggestions: [肉体, 技術, 魔術, 社会, 根源, 白兵値, 射撃値, 回避値, 心魂値, 行動値], width: 6rem }
+    - { key: target, label: 対象, input: text, width: 'minmax(5rem, 1fr)' }
+    - { key: range, label: 射程, input: text, width: 'minmax(4rem, 1fr)' }
+    - { key: cost, label: 代償, input: text, width: 'minmax(4rem, 1fr)' }
 - type: table
   key: equipment
   label: 装備スロット

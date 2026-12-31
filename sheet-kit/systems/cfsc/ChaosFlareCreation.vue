@@ -5,7 +5,7 @@ import CellInput from '../../common/ui/CellInput.vue'
 import Section from '../../common/ui/Section.vue'
 import SheetButton from '../../common/ui/SheetButton.vue'
 import { coronas, memes, branches } from './catalog'
-import { basic, combat, calculate, keys, selectBranch } from './rules'
+import { basic, combat, calculate, keys, memeGroups, selectBranch } from './rules'
 
 const props = defineProps<{ data: SheetData; editing: boolean }>()
 const emit = defineEmits<{ change: [key: string, value: SheetData[string]] }>()
@@ -17,8 +17,9 @@ const groups = computed(() => [
 const coronaNames = coronas.map(c => c.name)
 const memeNames = memes.map(m => m.name)
 const list = computed<TableRow[]>(() => Array.isArray(props.data.branches) && props.data.branches.length
-  ? props.data.branches : [{ meme: '', branch: '', source: '初期' }])
-const xpLabels = { abilities: '能力値', branches: 'ブランチ', powers: '特技', stock: '常備化', paths: 'パス変更', adjustment: '補正' }
+  ? props.data.branches : [{ meme: '', branch: '' }])
+const choicesByMeme = computed(() => memeGroups(list.value))
+const xpLabels = { initial: '初期', abilities: '能力値', branches: 'ミーム・ブランチ', powers: '特技', stock: '常備化', paths: 'パス変更', adjustment: '補正' }
 
 function choices(row: TableRow) {
   return branches.filter(b => !row.meme || b.meme === row.meme).map(b => b.name)
@@ -30,7 +31,27 @@ function selectCorona(value: Cell) {
 }
 function change(index: number, key: string, value: Cell) {
   const row = selectBranch(list.value[index], key, value)
-  emit('change', 'branches', list.value.map((item, i) => i === index ? row : item))
+  const indices = choicesByMeme.value.find(group => group.includes(index))!
+  const next = [...list.value]
+  next[index] = row
+  if (indices.length > 1 && row.meme !== list.value[index].meme) {
+    const memeGroup = row.memeGroup || crypto.randomUUID()
+    for (const i of indices) {
+      const updated = i === index ? row : selectBranch(next[i], 'meme', row.meme)
+      next[i] = { ...updated, memeGroup }
+    }
+  }
+  emit('change', 'branches', next)
+}
+function addMeme() {
+  emit('change', 'branches', [...list.value, { meme: '', branch: '', memeGroup: crypto.randomUUID() }])
+}
+function addBranch(indices: number[]) {
+  const parent = list.value[indices[0]]
+  const memeGroup = parent.memeGroup || crypto.randomUUID()
+  const next = list.value.map((item, i) => indices.includes(i) ? { ...item, memeGroup } : item)
+  next.splice(indices[indices.length - 1] + 1, 0, { meme: parent.meme, branch: '', memeGroup })
+  emit('change', 'branches', next)
 }
 function numberField(key: string) {
   const n = props.data[key]
@@ -44,31 +65,28 @@ function numberField(key: string) {
       <CellInput v-if="editing" floating-label kind="text" label="コロナ" :suggestions="coronaNames"
         :value="String(data.corona ?? '')" @change="selectCorona" />
       <strong v-else>{{ data.corona || '—' }}</strong>
-      <span>特技ポイント <b :class="{ excess: result.points > 5 }">{{ result.points }} / 5</b></span>
       <span>使用経験点 <b>{{ result.totalXp ?? '—' }} 点</b></span>
     </div>
-    <div v-for="(row, i) in list" :key="i" class="cf-choice">
-      <template v-if="editing">
-        <CellInput floating-label kind="text" :label="'ミーム ' + (i+1)" :suggestions="memeNames"
-          :value="row.meme" @change="change(i, 'meme', $event)" />
-        <CellInput floating-label kind="text" :label="'ブランチ ' + (i+1)" :suggestions="choices(row)"
-          :value="row.branch" @change="change(i, 'branch', $event)" />
-      </template>
-      <template v-else><span>{{ row.meme || '—' }}</span><span>{{ row.branch || '—' }}</span></template>
-      <div class="cf-origin">
-        <span v-if="i === 0">能力値に使用</span>
-        <template v-else>
-          <CellInput v-if="editing" compact kind="text" required :label="'取得時期 ' + (i+1)"
-            :value="row.source || '初期'" :select-options="['初期','成長']" @change="change(i, 'source', $event)" />
-          <span v-else>{{ row.source }}</span>
-          <span>{{ result.costs[i]?.xp ? '経験点 10' : '特技P ' + (result.costs[i]?.points ?? 0) }}</span>
-          <SheetButton v-if="editing" label="削除" :aria-label="'ブランチ ' + (i+1) + ' を削除'"
-            @click="emit('change', 'branches', list.filter((_, j) => i !== j))" />
-        </template>
+    <div v-for="(indices, m) in choicesByMeme" :key="m" class="cf-choice">
+      <CellInput v-if="editing" floating-label kind="text" :label="'ミーム ' + (m+1)" :suggestions="memeNames"
+        :value="list[indices[0]].meme" @change="change(indices[0], 'meme', $event)" />
+      <strong v-else>{{ list[indices[0]].meme || '—' }}</strong>
+      <div class="cf-branches">
+        <div v-for="(i, j) in indices" :key="i" class="cf-branch">
+          <CellInput v-if="editing" floating-label kind="text" :label="'ブランチ ' + (i+1)" :suggestions="choices(list[i])"
+            :value="list[i].branch" @change="change(i, 'branch', $event)" />
+          <span v-else>{{ list[i].branch || '—' }}</span>
+          <SheetButton v-if="editing && !j" label="＋" :aria-label="'ミーム ' + (m+1) + ' にブランチを追加'"
+            title="ブランチを追加" @click="addBranch(indices)" />
+          <span v-if="i === 0" class="cf-origin cf-primary">能力値に使用</span>
+          <span v-else class="cf-origin">{{ result.costs[i] }} 点</span>
+          <SheetButton v-if="editing && i !== 0" label="削除" :aria-label="'ブランチ ' + (i+1) + ' を削除'"
+            @click="emit('change', 'branches', list.filter((_, k) => i !== k))" />
+        </div>
       </div>
     </div>
     <div v-if="editing" class="cf-buttons">
-      <SheetButton label="＋ ミーム・ブランチを追加" @click="emit('change', 'branches', [...list, { meme: '', branch: '', source: '初期' }])" />
+      <SheetButton label="＋ ミームを追加" @click="addMeme" />
     </div>
   </Section>
   <Section v-for="(group, index) in groups" :key="group.title" :title="group.title" collapsible density="compact">
@@ -126,24 +144,27 @@ function numberField(key: string) {
       <span v-for="(value, key) in result.xp" :key="key">{{ xpLabels[key] }} <b>{{ value }}</b></span>
       <strong>合計 {{ result.totalXp ?? '—' }} 点</strong>
     </div>
-    <small v-if="editing">特技は初期Lv分を特技ポイント、現在Lvとの差を経験点で計算します。成長で新規取得した特技は初期Lvを0にしてください。</small>
+    <small v-if="editing">特技は1Lvにつき5点で、自動取得はLv1が無料です。各特技の経験点補正を加算します。3つ目以降のミームと、各ミームの2つ目以降のブランチは1つにつき10点です。</small>
   </Section>
 </template>
 
 <style scoped>
-.cf-creation, .cf-cost, .cf-origin, .cf-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .85rem; font-size: .8125rem; }
+.cf-creation, .cf-cost, .cf-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .85rem; font-size: .8125rem; }
 .cf-creation > :first-child { flex: 1 0 8rem; }
 .cf-creation > span { white-space: nowrap; }
 .cf-creation b, .cf-cost b { font-size: .95rem; margin-inline-start: .25rem; }
 .cf-cost strong { margin-inline-start: auto; }
-.excess { color: var(--status-accent, #ba341c); }
-.cf-choice, .cf-adjust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: .375rem; }
-.cf-choice { border-top: 1px solid var(--sheet-divider); padding-top: .375rem; }
-.cf-origin { grid-column: 1/-1; justify-content: end; font-size: .75rem; }
-.cf-origin :deep(select) { width: 5rem; }
-@media (min-width: 48rem) {
-  .cf-choice { grid-template-columns: repeat(2, minmax(0, 1fr)) 13rem; }
-  .cf-origin { grid-column: auto; }
+.cf-choice, .cf-adjust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .375rem; }
+.cf-choice { align-items: start; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); border-top: 1px solid var(--sheet-divider); padding-top: .375rem; }
+.cf-branches { display: grid; gap: .375rem; min-width: 0; }
+.cf-branch { display: grid; grid-template-columns: minmax(0, 1fr) 2rem 5rem 2.75rem; align-items: center; gap: .375rem; }
+.cf-branch > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.cf-origin { grid-column: 3; text-align: right; font-size: .75rem; }
+.cf-primary { grid-column-end: -1; text-align: center; }
+@media (max-width: 40rem) {
+  .cf-choice { grid-template-columns: minmax(0, 1fr); }
+  .cf-branches { border-inline-start: 2px solid var(--sheet-divider); padding-inline-start: .5rem; }
+  .cf-branch { grid-template-columns: minmax(0, 1fr) 1.75rem 2.25rem 2.5rem; gap: .25rem; }
 }
 .cf-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .8125rem; font-variant-numeric: tabular-nums; }

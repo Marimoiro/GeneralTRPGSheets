@@ -65,6 +65,7 @@ properties:
       additionalProperties: false
       properties:
         meme: { type: string }
+        memeGroup: { type: string }
         branch: { type: string }
         source: { type: string }
         body: { type: [integer, 'null'] }
@@ -105,6 +106,8 @@ properties:
         detail: { type: string }
         ref: { type: string }
         level: { type: [integer, 'null'], minimum: 0, maximum: 5 }
+        experienceAdjustment: { type: [integer, 'null'] }
+        # Legacy sheets are validated before initial is converted to an adjustment.
         initial: { type: [integer, 'null'], minimum: 0, maximum: 5 }
   equipment:
     type: array

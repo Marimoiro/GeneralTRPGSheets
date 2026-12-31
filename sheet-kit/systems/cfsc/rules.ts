@@ -40,15 +40,43 @@ export function growthCost(start: number, increases: number, combatStat: boolean
   return increases * (2 * (start + (combatStat ? 5 : 0)) + increases - 1)
 }
 
-export function branchCosts(list: TableRow[]) {
-  const seen = new Set<string>()
-  return list.map(({ meme, branch, source }, index) => {
-    if (!meme || !branch || typeof meme !== 'string') return { points: 0, xp: 0 }
-    if (index > 0 && source === '成長') return { points: 0, xp: 10 }
-    const points = seen.has(meme) || seen.size >= 2 ? 2 : 0
-    seen.add(meme)
-    return { points, xp: 0 }
+// Older sheets have one independent row per pair. Keep the original row indices
+// so grouping them for display never changes the source of ability scores.
+export function memeGroups(list: TableRow[]) {
+  const groups = new Map<string, number[]>()
+  list.forEach(({ memeGroup, meme }, i) => {
+    const key = memeGroup ? 'group:' + memeGroup : meme ? 'name:' + meme : 'row:' + i
+    const indices = groups.get(key)
+    if (indices) indices.push(i)
+    else groups.set(key, [i])
   })
+  return [...groups.values()]
+}
+
+export function branchCosts(list: TableRow[]) {
+  const seen = new Map<string, Set<string>>()
+  return list.map(row => {
+    const meme = typeof row.meme === 'string' ? row.meme.trim() : ''
+    const branch = typeof row.branch === 'string' ? row.branch.trim() : ''
+    if (!meme || !branch) return 0
+    const previous = seen.get(meme)
+    if (previous?.has(branch)) return 0
+    if (previous) previous.add(branch)
+    else seen.set(meme, new Set([branch]))
+    return previous || seen.size > 2 ? 10 : 0
+  })
+}
+
+export function preparePowers(data: SheetData) {
+  for (const row of rows(data.powers)) {
+    // Preserve the cost of sheets that used a custom free level count.
+    if (!Object.hasOwn(row, 'experienceAdjustment')) {
+      const level = number(row.level ?? 1)
+      row.experienceAdjustment = row.source === '自動'
+        ? 5 * (Math.min(level, 1) - Math.min(level, number(row.initial ?? 1))) : 0
+    }
+    delete row.initial
+  }
 }
 
 export function calculate(data: SheetData) {
@@ -85,21 +113,21 @@ export function calculate(data: SheetData) {
     { key: 'lp', name: 'LP', base: lp, gear: 0 },
   ].map(r => ({ ...r, total: r.base === null ? null : r.base + r.gear + number(data[r.key + 'Mod']) }))
   const costs = branchCosts(list)
-  let points = costs.reduce((sum, c) => sum + c.points, 0)
   let powers = 0
   for (const row of rows(data.powers)) {
+    powers += number(row.experienceAdjustment)
     if (!row.name) continue
-    const level = number(row.level)
-    const initial = Math.min(level, number(row.initial))
-    if (row.source !== '自動') points += initial
-    powers += 5 * (level - initial)
+    const level = number(row.level ?? 1)
+    const free = row.source === '自動' ? 1 : 0
+    powers += 5 * Math.max(0, level - free)
   }
   const stock = [...equipment, ...rows(data.items)].reduce((sum, row) => sum + number(row.stock), 0)
   const xp = {
+    initial: -25,
     abilities: stats.reduce((sum, stat) => sum + (stat.xp ?? 0), 0),
-    branches: costs.reduce((sum, c) => sum + c.xp, 0),
+    branches: costs.reduce<number>((sum, cost) => sum + cost, 0),
     powers, stock, paths: number(data.pathChanges) * 2, adjustment: number(data.xpMod),
   }
   const pending = stats.some(s => s.growth && s.xp === null)
-  return { stats, resources, costs, points, xp, totalXp: pending ? null : Object.values(xp).reduce((a, b) => a + b, 0) }
+  return { stats, resources, costs, xp, totalXp: pending ? null : Object.values(xp).reduce((a, b) => a + b, 0) }
 }
