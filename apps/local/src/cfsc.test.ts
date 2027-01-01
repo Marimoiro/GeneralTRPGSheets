@@ -207,7 +207,15 @@ it('allows blank and legacy equipment kinds and keeps general items separate', (
   expect(calculate(sheet.data).totalXp).toBeNull()
   expect(sheet.data.equipment).toHaveLength(3)
   expect(sheet.data.items).toHaveLength(3)
-  expect(validate({ ...sheet, data: { ...sheet.data, items: [{ kind: '白兵' }] } })).not.toEqual([])
+})
+it('accepts free-text kinds for equipment and general items but rejects non-text values', () => {
+  const sheet = createBlankSheet(system)
+  const validate = createValidator(system)
+  for (const key of ['equipment', 'items']) {
+    sheet.data[key] = [{ kind: '独自の種別' }]
+    expect(validate(JSON.parse(JSON.stringify(sheet)))).toEqual([])
+    expect(validate({ ...sheet, data: { ...sheet.data, [key]: [{ kind: 123 }] } })).not.toEqual([])
+  }
 })
 it('combines powers, branches, growth and equipment in one experience total', () => {
   const extra = { meme: 'オリジン', branch: 'ファイター' }
@@ -224,9 +232,20 @@ it('combines powers, branches, growth and equipment in one experience total', ()
   expect(result.stats[9].total).toBe(6)
   expect(growthCost(9, 1, true)).toBe(28)
 })
-it('uses only creation society for stock points and charges only the shortfall', () => {
+it('charges experience for purchased levels only, even when extra levels exceed the purchase cap', () => {
+  const sheet = createBlankSheet(system)
+  sheet.data.powers = [{ name: 'A', level: 1, extraLevel: 1 }, { name: 'B', source: '自動', level: 5, extraLevel: 2 }]
+  expect(createValidator(system)(sheet)).toEqual([])
+  expect(calculate(sheet.data).xp.powers).toBe(25)
+})
+it('uses current society for stock until a creation value is entered, including zero', () => {
+  expect(calculate({ ...data, societyMod: 2 }).stockPoints.initial).toBe(21)
+  expect(calculate({ ...data, societyMod: 2, creationSociety: null }).stockPoints.initial).toBe(21)
+  expect(calculate({ ...data, creationSociety: 0 }).stockPoints.initial).toBe(0)
+  expect(calculate({ creationSociety: 6 }).stockPoints.initial).toBe(18)
   const sheet = createBlankSheet(system)
   Object.assign(sheet.data, data, {
+    creationSociety: 5,
     societyGrowth: 3, societyBeforeOverride: 15, societyMod: 2, societyAfterOverride: 8, societyItemMod: 4,
     stockMod: 2, equipment: [{ stock: 13 }], items: [{ stock: 7 }],
   })
@@ -237,5 +256,6 @@ it('uses only creation society for stock points and charges only the shortfall',
   expect(result.xp.stock).toBe(3)
   expect(result.totalXp).toBe(-25 + 36 + 3)
   expect(calculate({ ...sheet.data, stockMod: 5 }).xp.stock).toBe(0)
-  expect(calculate({ ...sheet.data, bonus: 'body' }).xp.stock).toBe(6)
+  expect(calculate({ ...sheet.data, bonus: 'body' }).xp.stock).toBe(3)
+  expect(calculate({ ...sheet.data, creationSociety: null }).stockPoints.initial).toBe(36)
 })

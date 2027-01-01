@@ -9,6 +9,7 @@ const props = defineProps<{ data: SheetData; editing: boolean }>()
 const emit = defineEmits<{ change: [key: string, value: Cell] }>()
 const result = computed(() => calculate(props.data))
 const stock = computed(() => result.value.stockPoints)
+const currentSociety = computed(() => result.value.stats.find(stat => stat.key === 'society')?.total)
 const labels = { initial: '初期', abilities: '能力値', branches: 'ミーム・ブランチ', powers: '特技', stock: '常備化', paths: 'パス変更', adjustment: '補正' }
 const adjustments = { pathChanges: 'パス変更回数', xpMod: '経験点補正' }
 </script>
@@ -16,9 +17,14 @@ const adjustments = { pathChanges: 'パス変更回数', xpMod: '経験点補正
 <template>
   <Section title="常備化ポイント" density="compact">
     <table aria-label="常備化ポイント">
-      <thead><tr><th>作成時社会</th><th>初期常備P</th><th>補正</th><th>使用</th><th>残り</th></tr></thead>
+      <thead><tr><th>初期作成時社会</th><th>初期常備P</th><th>補正</th><th>使用</th><th>残り</th></tr></thead>
       <tbody><tr>
-        <td>{{ stock.creationSociety ?? '—' }}</td>
+        <td>
+          <CellInput v-if="editing" compact kind="number" label="初期作成時社会"
+            :value="typeof data.creationSociety === 'number' ? data.creationSociety : null"
+            :placeholder="String(currentSociety ?? '—')" @change="emit('change', 'creationSociety', $event)" />
+          <template v-else>{{ stock.creationSociety ?? '—' }}</template>
+        </td>
         <td>{{ stock.initial ?? '—' }}</td>
         <td>
           <CellInput v-if="editing" compact kind="number" label="常備化ポイントの補正"
@@ -29,7 +35,7 @@ const adjustments = { pathChanges: 'パス変更回数', xpMod: '経験点補正
         <td><b>{{ stock.remaining ?? '—' }}</b></td>
       </tr></tbody>
     </table>
-    <small v-if="editing">初期常備Pは作成時の【社会】×3。超過分は1点につき経験点1点を消費します。</small>
+    <small v-if="editing">空欄なら現在の【社会】×3。成長前に作成時の【社会】を入力すると固定できます。超過分は1点につき経験点1点です。</small>
   </Section>
   <Section title="使用経験点" density="compact" collapsible>
     <div v-if="editing" class="cf-adjust">
@@ -56,7 +62,9 @@ const adjustments = { pathChanges: 'パス変更回数', xpMod: '経験点補正
 table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .8125rem; }
 th, td { padding: .125rem .25rem; border: 1px solid var(--sheet-divider); text-align: center; }
 th { background: var(--sheet-heading); text-align: start; white-space: nowrap; }
-th:nth-child(-n+2) { width: 5rem; }
+th:first-child { width: 6.75rem; }
+th:nth-child(2) { width: 5rem; }
+td :deep(input::placeholder) { color: var(--muted); opacity: .7; }
 td :deep(input[type=number]) { text-align: center; appearance: textfield; min-width: 0; width: 100%; }
 td :deep(input::-webkit-inner-spin-button) { appearance: none; }
 .cf-adjust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .375rem; }

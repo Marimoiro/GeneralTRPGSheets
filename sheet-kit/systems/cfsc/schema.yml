@@ -39,6 +39,7 @@ properties:
   pathChanges: { type: [integer, 'null'], minimum: 0 }
   xpMod: { type: [integer, 'null'] }
   stockMod: { type: [integer, 'null'] }
+  creationSociety: { type: [integer, 'null'], minimum: 0 }
   bodyBeforeOverride: { type: [integer, 'null'], minimum: 0 }
   bodyAfterOverride: { type: [integer, 'null'], minimum: 0 }
   bodyItemMod: { type: [integer, 'null'] }
@@ -147,6 +148,7 @@ properties:
         detail: { type: string }
         ref: { type: string }
         level: { type: [integer, 'null'], minimum: 0, maximum: 5 }
+        extraLevel: { type: [integer, 'null'], minimum: 0 }
         experienceAdjustment: { type: [integer, 'null'] }
         # Legacy sheets are validated before initial is converted to an adjustment.
         initial: { type: [integer, 'null'], minimum: 0, maximum: 5 }
@@ -157,7 +159,7 @@ properties:
       additionalProperties: false
       properties:
         slot: { type: string }
-        kind: { type: string, enum: ['', 白兵, 射撃, 特殊武器, 防具, 乗り物, オプション, AF] }
+        kind: { type: string }
         name: { type: string }
         damage: { type: string }
         range: { type: string }
@@ -172,7 +174,7 @@ properties:
       type: object
       additionalProperties: false
       properties:
-        kind: { type: string, enum: ['', 回復, サービス, 食事, その他] }
+        kind: { type: string }
         name: { type: string }
         detail: { type: string }
         ref: { type: string }

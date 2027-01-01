@@ -27,10 +27,11 @@ const field = computed(() => 'key' in props.node ? dataValue(props.node.key) : n
 const rows = computed<TableRow[]>(() => Array.isArray(field.value) ? field.value : [])
 const tableNode = computed(() => {
   const node = props.node
-  if (node.type !== 'table' || props.readonly || !node.columns.some(c => c.suggestionsFrom)) return node
-  const columns = node.columns.map(column => {
+  if (node.type !== 'table' || props.readonly ||
+      !(node.columns.some(c => c.suggestionsFrom) || node.detailColumns?.some(c => c.suggestionsFrom))) return node
+  function withSuggestions(column: Column) {
     if (!column.suggestionsFrom) return column
-    const suggestions = new Set(column.suggestions)
+    const suggestions = new Set<string>()
     for (const path of column.suggestionsFrom) {
       const [key, field] = path.split('.')
       const source = dataValue(key)
@@ -39,9 +40,10 @@ const tableNode = computed(() => {
         if (typeof value === 'string' && value.trim()) suggestions.add(value.trim())
       }
     }
+    for (const value of column.suggestions ?? []) suggestions.add(value)
     return { ...column, suggestions: [...suggestions] }
-  })
-  return { ...node, columns }
+  }
+  return { ...node, columns: node.columns.map(withSuggestions), detailColumns: node.detailColumns?.map(withSuggestions) }
 })
 const value = computed<Cell>(() => Array.isArray(field.value) ? null : field.value)
 function dataValue(key: string): SheetData[string] {

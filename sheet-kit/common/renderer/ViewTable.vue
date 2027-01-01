@@ -42,9 +42,11 @@ function identify(row: TableRow) {
   return id
 }
 
-const columns = computed(() => props.node.columns.filter(column =>
-  column.key !== props.node.detailKey && (!props.readonly || column.key !== props.node.groupKey),
-))
+const columns = computed(() => {
+  const bonuses = new Set(props.node.columns.map(column => column.bonusKey))
+  return props.node.columns.filter(column => column.key !== props.node.detailKey &&
+    (!props.readonly || (column.key !== props.node.groupKey && !bonuses.has(column.key))))
+})
 const detailTracks = computed(() => {
   const columns = props.node.detailColumns
   if (props.readonly) return undefined
@@ -64,6 +66,15 @@ function displayValue(value: Cell, labels?: Readonly<Record<string, string>>) {
 
 function cellValue(row: SheetTableRow, key: string) {
   if (!cellEnabled(row.cells, key)) return null
+  const column = columnsByKey.value.get(key)
+  if (props.readonly && column?.bonusKey) {
+    const base = row.cells[key] ?? column.defaultValue
+    const bonus = row.cells[column.bonusKey]
+    if (typeof base === 'number' && typeof bonus === 'number' && bonus !== 0) {
+      return `${base + bonus}(${base}${bonus > 0 ? '+' : ''}${bonus})`
+    }
+    return base ?? null
+  }
   return props.resolveValue ? props.resolveValue(row.cells, key) : row.cells[key] ?? null
 }
 
@@ -164,7 +175,7 @@ function changeDetail(row: SheetTableRow, value: Cell) {
 </script>
 
 <template>
-  <SheetTable :title="node.label" :class="{ 'table-reading': readonly }" :embedded="node.embedded" :striped="node.striped" :columns="columns" :groups="groups" :row-actions="!readonly" :row-action-menu="node.rowActionMenu"
+  <SheetTable :title="node.label" :class="{ 'table-reading': readonly, 'table-compact': node.compact }" :embedded="node.embedded" :striped="node.striped" :columns="columns" :groups="groups" :row-actions="!readonly" :row-action-menu="node.rowActionMenu"
     :can-add="canAdd" :add-label="node.addLabel" :row-label-key="node.rowLabelKey" :collapsible-details="readonly && (collapsibleDetails ?? true)" @add-row="addRow()" @remove-row="removeRow" @move-row="moveRow">
     <template v-if="$slots['add-actions']" #add-actions>
       <slot name="add-actions" :add-row="addRow" />
@@ -187,15 +198,23 @@ function changeDetail(row: SheetTableRow, value: Cell) {
       <template v-else>{{ displayValue(cellValue(row, column.key), columnsByKey.get(column.key)?.valueLabels) ?? '—' }}</template>
     </template>
     <template #detail="{ row }">
-      <div v-if="node.detailColumns?.length" class="table-detail-fields" :style="{ gridTemplateColumns: detailTracks }">
+      <div v-if="node.detailColumns?.length" class="table-detail-fields"
+        :class="{ 'table-detail-with-note': node.detailColumns.some(column => column.input === 'textarea') }"
+        :style="{ gridTemplateColumns: detailTracks }">
         <template v-for="column in node.detailColumns" :key="column.key">
-          <CellInput v-if="!readonly" :floating-label="!column.plain" :compact="column.plain"
+          <AutoGrowInput v-if="!readonly && column.input === 'textarea'" :caption="column.label"
+            :label="`${column.label} ${rowNumber(row)}行目`" :value="String(row.cells[column.key] ?? '')"
+            @change="changeCell(row, column.key, $event)" />
+          <CellInput v-else-if="!readonly" :floating-label="!column.plain" :compact="column.plain"
             :class="{ 'table-plain-input': column.plain }" :kind="column.input" :caption="column.caption ?? column.label" :short-label="column.shortLabel"
             :label="`${column.label} ${rowNumber(row)}行目`" :value="row.cells[column.key] ?? null" :suggestions="column.suggestions" :select-options="column.selectOptions" :value-labels="column.valueLabels" :required="column.plain"
             :placeholder="placeholder?.(row.cells, column.key, true)"
             @change="changeCell(row, column.key, $event)" />
-          <div v-else-if="cellValue(row, column.key) != null && cellValue(row, column.key) !== ''">
-            <SheetLabel v-if="!column.plain && column.shortLabel" class="detail-field-label"
+          <div v-else-if="cellValue(row, column.key) != null && cellValue(row, column.key) !== ''"
+            :class="{ 'table-note-text': column.input === 'textarea' }">
+            <span v-if="node.compact && !column.plain" class="detail-field-label"
+              :title="column.shortLabel ? column.label : undefined">{{ column.shortLabel ?? column.label }}</span>
+            <SheetLabel v-else-if="!column.plain && column.shortLabel" class="detail-field-label"
               :label="column.label" :short-label="column.shortLabel" />
             <span v-else-if="!column.plain" class="detail-field-label">{{ column.label }} </span>{{ displayValue(cellValue(row, column.key), column.valueLabels) }}
           </div>
@@ -216,8 +235,10 @@ function changeDetail(row: SheetTableRow, value: Cell) {
 </template>
 
 <style scoped>
+.table-compact { --sheet-table-cell-padding: .25rem; --compact-select-width: none; }
 .table-detail-fields {
   display: grid;
+  align-items: start;
   grid-template-columns: minmax(6.5rem, 0.65fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.25rem;
 }
@@ -232,6 +253,20 @@ function changeDetail(row: SheetTableRow, value: Cell) {
   gap: 0.75rem;
 }
 .detail-field-label { font-weight: 650; }
+.table-reading .table-detail-with-note {
+  display: flex;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  row-gap: .25rem;
+}
+.table-reading .table-detail-with-note .table-note-text { flex: 1 1 12rem; inline-size: auto; }
+.table-detail-with-note .detail-field-label { display: inline-grid; vertical-align: top; margin-inline-end: .375rem; }
+.table-compact .table-detail-fields .detail-field-label {
+  display: block;
+  margin: 0;
+  font-size: .6875rem;
+  line-height: 1.3;
+}
 :deep(.table-plain-input) {
   max-inline-size: none;
   min-block-size: var(--sheet-floating-field-height, 2.0625rem);

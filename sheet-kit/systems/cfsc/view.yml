@@ -48,9 +48,9 @@
       addLabel: 固定パスを追加
       columns:
         - { key: kind, label: 種類, input: text, suggestions: [因縁], width: 7rem }
-        - { key: target, label: 対象, input: text, fill: true }
+        - { key: target, label: 対象, input: text, width: 11rem }
         - { key: direction, label: 方向, input: text, suggestions: [からの, への], width: 6rem }
-        - { key: relation, label: 関係, input: text, fill: true }
+        - { key: relation, label: 関係, input: text, fill: true, width: 13rem }
 - type: section
   title: ギフト・Dパス
   collapsible: true
@@ -64,43 +64,43 @@
 - type: table
   key: powers
   label: 特技
+  compact: true
   presentation: sheet
   striped: true
   rowActionMenu: true
   addLabel: 特技を追加
-  detailKey: detail
-  detailInput: autogrow
-  detailLabel: 効果
   columns:
     - { key: name, label: 特技名, input: text, width: 10rem, fill: true }
-    - key: origin
-      label: 取得元
+    - { key: level, label: Lv, input: number, defaultValue: 1, width: 3rem, bonusKey: extraLevel }
+    - { key: extraLevel, label: 追加Lv, input: number, defaultValue: 0, width: 3.5rem }
+    - { key: kind, label: 種別, input: text, width: 7rem }
+    - { key: ability, label: 能力値, input: text, suggestions: [肉体, 技術, 魔術, 社会, 根源, 白兵値, 射撃値, 回避値, 心魂値, 行動値], width: 5.5rem }
+    - key: timing
+      label: タイミング
       input: text
       width: 9rem
-      suggestions: [コロナ, ミーム, ブランチ]
-      suggestionsFrom: [corona, branches.meme, branches.branch]
+      suggestions: [常時, メジャー, マイナー, セットアップ, ダメージロール, オートアクション, クリンナッププロセス, リアクション]
+    - { key: target, label: 対象, input: text, suggestions: [単体, 範囲, 自身, シーン, 効果参照], width: 6rem }
+    - { key: range, label: 射程, input: text, suggestions: [なし, 至近, 遠隔, 武器, シーン], width: 5rem }
+    - { key: cost, label: 代償, input: text, width: 5rem }
+  detailColumns:
     - key: source
       label: 取得区分
+      shortLabel: 区分
       input: text
       selectOptions: [通常, 自動]
       valueLabels: { 自動: 自動取得 }
       defaultValue: 通常
-      width: 5.5rem
-    - { key: experienceAdjustment, label: 経験点補正, shortLabel: 経補, input: number, defaultValue: 0, width: 4rem }
-    - { key: level, label: Lv, input: number, defaultValue: 1, width: 3rem }
-    - { key: kind, label: 種別, input: text, width: 4rem }
-    - { key: ref, label: 参照P, input: text, width: 5rem }
-  detailColumns:
-    - key: timing
-      label: タイミング
-      shortLabel: TM
+      width: 6.5rem
+    - { key: detail, label: 効果, input: textarea, width: 'minmax(12rem, 1fr)' }
+    - key: origin
+      label: 取得元
       input: text
-      width: minmax(11rem, 2fr)
-      suggestions: [常時, メジャー, マイナー, セットアップ, ダメージロール, オートアクション, クリンナッププロセス, リアクション]
-    - { key: ability, label: 能力値, input: text, suggestions: [肉体, 技術, 魔術, 社会, 根源, 白兵値, 射撃値, 回避値, 心魂値, 行動値], width: 6rem }
-    - { key: target, label: 対象, input: text, width: 'minmax(5rem, 1fr)' }
-    - { key: range, label: 射程, input: text, width: 'minmax(4rem, 1fr)' }
-    - { key: cost, label: 代償, input: text, width: 'minmax(4rem, 1fr)' }
+      width: 8rem
+      suggestions: [一般特技, Dパス, ギフト, コロナ, ミーム, ブランチ]
+      suggestionsFrom: [corona, branches.meme, branches.branch]
+    - { key: experienceAdjustment, label: 経験点補正, shortLabel: 経補, input: number, defaultValue: 0, width: 4rem }
+    - { key: ref, label: 参照P, input: text, width: 4.5rem }
 - type: table
   key: equipment
   label: 装備スロット
@@ -113,7 +113,7 @@
   detailInput: autogrow
   columns:
     - { key: slot, label: 部位, input: text, suggestions: [右手, 左手, 胴部, その他, 乗り物], width: 6rem }
-    - { key: kind, label: 種別, input: text, selectOptions: [白兵, 射撃, 特殊武器, 防具, 乗り物, オプション, AF], width: 7rem }
+    - { key: kind, label: 種別, input: text, suggestions: [白兵, 射撃, 特殊武器, 防具, 乗り物, オプション, AF], width: 7rem }
     - { key: name, label: 名前, input: text, width: 10rem, fill: true }
     - { key: action, label: 行動値修正, shortLabel: 行動, input: number, width: 4rem }
     - { key: damage, label: ダメージ, input: text, width: 7rem }
@@ -128,7 +128,7 @@
   rowActionMenu: true
   addLabel: 一般装備を追加
   columns:
-    - { key: kind, label: 種別, input: text, selectOptions: [回復, サービス, 食事, その他], width: 7rem }
+    - { key: kind, label: 種別, input: text, suggestions: [回復, サービス, 食事, その他], width: 7rem }
     - { key: name, label: 名前, input: text, width: 10rem }
     - { key: detail, label: 備考, input: textarea, fill: true }
     - { key: stock, label: 常備P, input: number, width: 4rem }

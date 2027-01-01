@@ -160,7 +160,7 @@ export function calculate(data: SheetData) {
     const free = row.source === '自動' ? 1 : 0
     powers += 5 * Math.max(0, level - free)
   }
-  const creationSociety = stats.find(s => s.key === 'society')!.initial
+  const creationSociety = typeof data.creationSociety === 'number' ? data.creationSociety : society
   const initialStock = creationSociety === null ? null : creationSociety * 3
   const adjustment = number(data.stockMod)
   const spent = [...equipment, ...rows(data.items)].reduce((sum, row) => sum + number(row.stock), 0)

@@ -60,6 +60,8 @@ export interface Column extends SheetTableColumn {
   suggestions?: readonly string[]
   /** A sheet field or table.column to include in the editable suggestions. */
   suggestionsFrom?: readonly string[]
+  /** Combine this column with a bonus column in read-only mode. */
+  bonusKey?: string
   selectOptions?: readonly string[]
   statusAccentValues?: readonly string[]
   emphasizeWhen?: { key: string; value: Cell }
@@ -93,6 +95,7 @@ export interface TableView {
   label: string
   columns: readonly Column[]
   presentation?: 'sheet'
+  compact?: boolean
   embedded?: boolean
   striped?: boolean
   rowActionMenu?: boolean
