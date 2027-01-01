@@ -133,4 +133,5 @@
     - { key: detail, label: 備考, input: textarea, fill: true }
     - { key: stock, label: 常備P, input: number, width: 4rem }
     - { key: ref, label: 参照P, input: text, width: 5rem }
+- { type: slot, key: experience }
 - { type: field, key: notes, label: メモ, input: textarea }

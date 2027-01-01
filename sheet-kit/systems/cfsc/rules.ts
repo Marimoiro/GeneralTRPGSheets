@@ -61,11 +61,11 @@ export function branchSource(row: TableRow) {
 
 export function branchCosts(list: TableRow[]) {
   const seen = new Map<string, Set<string>>()
-  return list.map(row => {
+  return list.map((row, index) => {
     const meme = typeof row.meme === 'string' ? row.meme.trim() : ''
     const branch = typeof row.branch === 'string' ? row.branch.trim() : ''
     if (!meme || !branch) return 0
-    const source = branchSource(row)
+    const source = index === 0 ? '能力値用' : branchSource(row)
     if (source === 'Sブランチ') return 5
     if (source === '自動取得') return 0
     const previous = seen.get(meme)

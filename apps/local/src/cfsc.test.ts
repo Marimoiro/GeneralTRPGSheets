@@ -82,11 +82,22 @@ it('converts legacy initial levels once without changing the experience total', 
     ({ name: 'A', source: '自動', level: 3, experienceAdjustment })))
   expect(calculate(sheet.data).xp.powers).toBe(30)
 })
-it('counts only ordinary acquisitions toward additional memes and branches', () => {
+it('charges for a second branch without using up the first free multi-meme', () => {
+  const second = { ...first, branch: '協力者' }
+  const other = { meme: 'オリジン', branch: 'ファイター' }
+  expect(branchCosts([first, second, other])).toEqual([0, 10, 0])
+  expect(branchCosts([first, other, second])).toEqual([0, 0, 10])
+  expect(calculate({ branches: [first, second, other] }).xp.branches).toBe(10)
+})
+it.each(['-', '自動取得', 'Sブランチ'])('always counts the first ability branch even with legacy source %s', source => {
+  expect(branchCosts([{ ...first, source }, { ...first, branch: '協力者' }, { meme: 'B', branch: 'b' }]))
+    .toEqual([0, 10, 0])
+})
+it('counts only ordinary acquisitions after the ability branch', () => {
   const list = [
+    { meme: 'C', branch: 'c', source: '能力値用' },
     { meme: 'A', branch: 'a', source: 'Sブランチ' },
     { meme: 'B', branch: 'b', source: '自動取得' },
-    { meme: 'C', branch: 'c', source: '-' },
     { meme: 'C', branch: 's', source: 'Sブランチ' },
     { meme: 'A', branch: 'a2', source: '-' },
     { meme: 'A', branch: 'a3', source: '自動取得' },
@@ -94,10 +105,10 @@ it('counts only ordinary acquisitions toward additional memes and branches', () 
     { meme: 'D', branch: 'd', source: '-' },
     { meme: 'D', branch: '', source: 'Sブランチ' },
   ]
-  expect(branchCosts(list)).toEqual([5, 0, 0, 5, 0, 0, 10, 10, 0])
+  expect(branchCosts(list)).toEqual([0, 5, 0, 5, 0, 0, 10, 10, 0])
   expect(calculate({ branches: list }).xp.branches).toBe(30)
-  list[2].source = '自動取得'
-  expect(branchCosts(list)).toEqual([5, 0, 0, 5, 0, 0, 10, 0, 0])
+  list[4].source = '自動取得'
+  expect(branchCosts(list)).toEqual([0, 5, 0, 5, 0, 0, 0, 10, 0])
 })
 it('groups existing pairs, skips blanks and charges each distinct branch once', () => {
   const pair = { meme: 'B', branch: 'b' }

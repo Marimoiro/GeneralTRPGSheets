@@ -19,7 +19,6 @@ const memeNames = memes.map(m => m.name)
 const list = computed<TableRow[]>(() => Array.isArray(props.data.branches) && props.data.branches.length
   ? props.data.branches : [{ meme: '', branch: '' }])
 const choicesByMeme = computed(() => memeGroups(list.value))
-const xpLabels = { initial: '初期', abilities: '能力値', branches: 'ミーム・ブランチ', powers: '特技', stock: '常備化', paths: 'パス変更', adjustment: '補正' }
 
 function choices(row: TableRow) {
   return branches.filter(b => !row.meme || b.meme === row.meme).map(b => b.name)
@@ -65,7 +64,6 @@ function numberField(key: string) {
       <CellInput v-if="editing" floating-label kind="text" label="コロナ" :suggestions="coronaNames"
         :value="String(data.corona ?? '')" @change="selectCorona" />
       <strong v-else>{{ data.corona || '—' }}</strong>
-      <span>使用経験点 <b>{{ result.totalXp ?? '—' }} 点</b></span>
     </div>
     <div v-for="(indices, m) in choicesByMeme" :key="m" class="cf-choice">
       <CellInput v-if="editing" floating-label kind="text" :label="'ミーム ' + (m+1)" :suggestions="memeNames"
@@ -73,7 +71,8 @@ function numberField(key: string) {
       <strong v-else>{{ list[indices[0]].meme || '—' }}</strong>
       <div class="cf-branches">
         <div v-for="(i, j) in indices" :key="i" class="cf-branch">
-          <CellInput v-if="editing" compact required kind="text" :label="'ブランチ ' + (i+1) + ' の取得区分'"
+          <span v-if="i === 0" class="cf-primary">能力値用</span>
+          <CellInput v-else-if="editing" compact required kind="text" :label="'ブランチ ' + (i+1) + ' の取得区分'"
             :select-options="branchSources" :value="branchSource(list[i])" @change="change(i, 'source', $event)" />
           <span v-else>{{ branchSource(list[i]) }}</span>
           <CellInput v-if="editing" floating-label kind="text" :label="'ブランチ ' + (i+1)" :suggestions="choices(list[i])"
@@ -81,8 +80,7 @@ function numberField(key: string) {
           <span v-else>{{ list[i].branch || '—' }}</span>
           <SheetButton v-if="editing && !j" label="＋" :aria-label="'ミーム ' + (m+1) + ' にブランチを追加'"
             title="ブランチを追加" @click="addBranch(indices)" />
-          <span v-if="i === 0" class="cf-origin cf-primary">能力値に使用<span v-if="result.costs[i]"> · {{ result.costs[i] }} 点</span></span>
-          <span v-else class="cf-origin">{{ result.costs[i] }} 点</span>
+          <span class="cf-origin">{{ result.costs[i] ?? 0 }} 点</span>
           <SheetButton v-if="editing && i !== 0" label="削除" :aria-label="'ブランチ ' + (i+1) + ' を削除'"
             @click="emit('change', 'branches', list.filter((_, k) => i !== k))" />
         </div>
@@ -142,32 +140,18 @@ function numberField(key: string) {
       </tr></tbody>
     </table>
   </Section>
-  <Section title="使用経験点" density="compact" collapsible>
-    <div v-if="editing" class="cf-adjust">
-      <CellInput floating-label label="パス変更回数" kind="number" :value="numberField('pathChanges')" @change="emit('change','pathChanges',$event)" />
-      <CellInput floating-label label="経験点補正" kind="number" :value="numberField('xpMod')" @change="emit('change','xpMod',$event)" />
-    </div>
-    <div class="cf-cost">
-      <span v-for="(value, key) in result.xp" :key="key">{{ xpLabels[key] }} <b>{{ value }}</b></span>
-      <strong>合計 {{ result.totalXp ?? '—' }} 点</strong>
-    </div>
-    <small v-if="editing">特技は1Lvにつき5点で、自動取得はLv1が無料です。各特技の経験点補正を加算します。ブランチは「-」のみを数え、3つ目以降のミームと各ミームの2つ目以降のブランチは各10点です。Sブランチは5点、自動取得は0点です。</small>
-  </Section>
 </template>
 
 <style scoped>
-.cf-creation, .cf-cost, .cf-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .85rem; font-size: .8125rem; }
+.cf-creation, .cf-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .85rem; font-size: .8125rem; }
 .cf-creation > :first-child { flex: 1 0 8rem; }
-.cf-creation > span { white-space: nowrap; }
-.cf-creation b, .cf-cost b { font-size: .95rem; margin-inline-start: .25rem; }
-.cf-cost strong { margin-inline-start: auto; }
-.cf-choice, .cf-adjust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .375rem; }
+.cf-choice { display: grid; gap: .375rem; }
 .cf-choice { align-items: start; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); border-top: 1px solid var(--sheet-divider); padding-top: .375rem; }
 .cf-branches { display: grid; gap: .375rem; min-width: 0; }
 .cf-branch { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 2rem 5rem 2.75rem; align-items: center; gap: .375rem; font-size: .8125rem; }
 .cf-branch > :is(:first-child, :nth-child(2)) { min-width: 0; overflow-wrap: anywhere; }
 .cf-origin { grid-column: 4; text-align: right; font-size: .75rem; }
-.cf-primary { grid-column-end: -1; text-align: center; }
+.cf-primary { text-align: center; font-weight: 600; }
 @media (max-width: 48rem) {
   .cf-choice { grid-template-columns: minmax(0, 1fr); }
   .cf-branches { border-inline-start: 2px solid var(--sheet-divider); padding-inline-start: .5rem; }
@@ -176,7 +160,6 @@ function numberField(key: string) {
 @media (max-width: 24rem) {
   .cf-branch { grid-template-columns: 6rem minmax(0, 1fr) 2rem; }
   .cf-origin { grid-column: 1 / 3; }
-  .cf-primary { grid-column-end: -1; }
 }
 .cf-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .8125rem; font-variant-numeric: tabular-nums; }

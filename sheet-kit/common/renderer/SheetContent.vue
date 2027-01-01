@@ -5,12 +5,17 @@ import { cocEdition, dx3rdRuntime } from '../../systems/runtime'
 import SheetView from './SheetView.vue'
 import { provideSystemText } from '../i18n'
 
-const components = import.meta.glob<Component>(['../../systems/*/*Creation.vue', '../../systems/*/SessionParticipants.vue'], { import: 'default' })
+const components = import.meta.glob<Component>([
+  '../../systems/*/*Creation.vue',
+  '../../systems/*/*Experience.vue',
+  '../../systems/*/SessionParticipants.vue',
+], { import: 'default' })
 function lazyComponent(path: string) {
   return defineAsyncComponent(() => components['../../systems/' + path]())
 }
 const CocCreation = lazyComponent('cthulhu/CocCreation.vue')
 const ChaosFlareCreation = lazyComponent('cfsc/ChaosFlareCreation.vue')
+const ChaosFlareExperience = lazyComponent('cfsc/CfscExperience.vue')
 const SessionParticipants = lazyComponent('session/SessionParticipants.vue')
 
 const props = defineProps<{ blueprint: Blueprint; sheet: Sheet; editing: boolean }>()
@@ -34,6 +39,9 @@ function update(key: string, value: SheetData[string]) {
     <template #creation>
       <CocCreation v-if="edition" :edition="edition" :data="sheet.data" :editing="editing" @change="update" />
       <ChaosFlareCreation v-else-if="blueprint.id === 'cfsc'" :data="sheet.data" :editing="editing" @change="update" />
+    </template>
+    <template #experience>
+      <ChaosFlareExperience v-if="blueprint.id === 'cfsc'" :data="sheet.data" :editing="editing" @change="update" />
     </template>
     <template #participants>
       <SessionParticipants :rows="Array.isArray(sheet.data.participants) ? sheet.data.participants : []"
