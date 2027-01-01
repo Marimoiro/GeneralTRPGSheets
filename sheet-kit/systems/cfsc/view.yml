@@ -104,6 +104,7 @@
 - type: table
   key: equipment
   label: 装備スロット
+  compact: true
   presentation: sheet
   rowActionMenu: true
   striped: true
@@ -115,6 +116,7 @@
     - { key: slot, label: 部位, input: text, suggestions: [右手, 左手, 胴部, その他, 乗り物], width: 6rem }
     - { key: kind, label: 種別, input: text, suggestions: [白兵, 射撃, 特殊武器, 防具, 乗り物, オプション, AF], width: 7rem }
     - { key: name, label: 名前, input: text, width: 10rem, fill: true }
+    - { key: requiredAbility, label: 必要能力値, shortLabel: 必要, input: text, suggestions: [【肉体】, 【技術】, 【魔術】, 【社会】, 【根源】], width: 5.5rem }
     - { key: action, label: 行動値修正, shortLabel: 行動, input: number, width: 4rem }
     - { key: damage, label: ダメージ, input: text, width: 7rem }
     - { key: hp, label: HP修正, input: number, width: 4rem }

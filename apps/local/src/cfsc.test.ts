@@ -208,6 +208,17 @@ it('allows blank and legacy equipment kinds and keeps general items separate', (
   expect(sheet.data.equipment).toHaveLength(3)
   expect(sheet.data.items).toHaveLength(3)
 })
+it('preserves editable ability requirements only on equipment, including legacy rows without them', () => {
+  const sheet = createBlankSheet(system)
+  const validate = createValidator(system)
+  sheet.data.equipment = [{ slot: '右手', requiredAbility: '【肉体】12' }, { slot: '左手' }]
+  const copy = JSON.parse(JSON.stringify(sheet))
+  prepareSheet(copy, { editing: true })
+  expect(validate(copy)).toEqual([])
+  expect(copy.data.equipment).toEqual(sheet.data.equipment)
+  sheet.data.items = [{ requiredAbility: '肉体 6' }]
+  expect(validate(sheet)).not.toEqual([])
+})
 it('accepts free-text kinds for equipment and general items but rejects non-text values', () => {
   const sheet = createBlankSheet(system)
   const validate = createValidator(system)

@@ -236,6 +236,11 @@ function changeDetail(row: SheetTableRow, value: Cell) {
 
 <style scoped>
 .table-compact { --sheet-table-cell-padding: .25rem; --compact-select-width: none; }
+.table-compact :deep(.suggested-input) { container: suggestion / inline-size; }
+@container suggestion (max-width: 5.5rem) {
+  .table-compact :deep(.suggested-input > input) { font-size: .75rem; padding-inline: 0; }
+  .table-compact :deep(.suggestion-picker) { width: 1.125rem; }
+}
 .table-detail-fields {
   display: grid;
   align-items: start;
