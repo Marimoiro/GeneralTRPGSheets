@@ -38,6 +38,37 @@ properties:
   lpMod: { type: [integer, 'null'] }
   pathChanges: { type: [integer, 'null'], minimum: 0 }
   xpMod: { type: [integer, 'null'] }
+  stockMod: { type: [integer, 'null'] }
+  bodyBeforeOverride: { type: [integer, 'null'], minimum: 0 }
+  bodyAfterOverride: { type: [integer, 'null'], minimum: 0 }
+  bodyItemMod: { type: [integer, 'null'] }
+  techBeforeOverride: { type: [integer, 'null'], minimum: 0 }
+  techAfterOverride: { type: [integer, 'null'], minimum: 0 }
+  techItemMod: { type: [integer, 'null'] }
+  magicBeforeOverride: { type: [integer, 'null'], minimum: 0 }
+  magicAfterOverride: { type: [integer, 'null'], minimum: 0 }
+  magicItemMod: { type: [integer, 'null'] }
+  societyBeforeOverride: { type: [integer, 'null'], minimum: 0 }
+  societyAfterOverride: { type: [integer, 'null'], minimum: 0 }
+  societyItemMod: { type: [integer, 'null'] }
+  originBeforeOverride: { type: [integer, 'null'], minimum: 0 }
+  originAfterOverride: { type: [integer, 'null'], minimum: 0 }
+  originItemMod: { type: [integer, 'null'] }
+  meleeBeforeOverride: { type: [integer, 'null'], minimum: 0 }
+  meleeAfterOverride: { type: [integer, 'null'], minimum: 0 }
+  meleeItemMod: { type: [integer, 'null'] }
+  rangedBeforeOverride: { type: [integer, 'null'], minimum: 0 }
+  rangedAfterOverride: { type: [integer, 'null'], minimum: 0 }
+  rangedItemMod: { type: [integer, 'null'] }
+  dodgeBeforeOverride: { type: [integer, 'null'], minimum: 0 }
+  dodgeAfterOverride: { type: [integer, 'null'], minimum: 0 }
+  dodgeItemMod: { type: [integer, 'null'] }
+  spiritBeforeOverride: { type: [integer, 'null'], minimum: 0 }
+  spiritAfterOverride: { type: [integer, 'null'], minimum: 0 }
+  spiritItemMod: { type: [integer, 'null'] }
+  actionBeforeOverride: { type: [integer, 'null'], minimum: 0 }
+  actionAfterOverride: { type: [integer, 'null'], minimum: 0 }
+  actionItemMod: { type: [integer, 'null'] }
   bodyOverride: { type: [integer, 'null'], minimum: 0 }
   techOverride: { type: [integer, 'null'], minimum: 0 }
   magicOverride: { type: [integer, 'null'], minimum: 0 }

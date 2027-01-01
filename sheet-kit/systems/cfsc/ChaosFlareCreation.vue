@@ -10,6 +10,13 @@ import { basic, branchSource, branchSources, combat, calculate, keys, memeGroups
 const props = defineProps<{ data: SheetData; editing: boolean }>()
 const emit = defineEmits<{ change: [key: string, value: SheetData[string]] }>()
 const result = computed(() => calculate(props.data))
+const statRows = [
+  { key: 'Growth', label: '成長' },
+  { key: 'BeforeOverride', label: '置き換え', stage: '特技補正前' },
+  { key: 'Mod', label: '特技補正' },
+  { key: 'AfterOverride', label: '置き換え', stage: '特技補正後' },
+  { key: 'ItemMod', label: 'アイテム補正' },
+]
 const groups = computed(() => [
   { title: '基本能力値', names: basic, source: 'ミーム', stats: result.value.stats.slice(0, 5) },
   { title: '戦闘能力値', names: combat, source: 'ブランチ', stats: result.value.stats.slice(5) },
@@ -20,8 +27,8 @@ const list = computed<TableRow[]>(() => Array.isArray(props.data.branches) && pr
   ? props.data.branches : [{ meme: '', branch: '' }])
 const choicesByMeme = computed(() => memeGroups(list.value))
 
-function choices(row: TableRow) {
-  return branches.filter(b => !row.meme || b.meme === row.meme).map(b => b.name)
+function choices(row: TableRow, index: number) {
+  return [...new Set(branches.filter(b => (index !== 0 || !b.talentOnly) && (!row.meme || b.meme === row.meme)).map(b => b.name))]
 }
 function selectCorona(value: Cell) {
   const corona = coronas.find(c => c.name === value)
@@ -29,7 +36,7 @@ function selectCorona(value: Cell) {
   keys.forEach((key, i) => emit('change', key + 'Corona', corona?.values[i] ?? null))
 }
 function change(index: number, key: string, value: Cell) {
-  const row = selectBranch(list.value[index], key, value)
+  const row = selectBranch(list.value[index], key, value, index === 0)
   const indices = choicesByMeme.value.find(group => group.includes(index))!
   const next = [...list.value]
   next[index] = row
@@ -75,7 +82,7 @@ function numberField(key: string) {
           <CellInput v-else-if="editing" compact required kind="text" :label="'ブランチ ' + (i+1) + ' の取得区分'"
             :select-options="branchSources" :value="branchSource(list[i])" @change="change(i, 'source', $event)" />
           <span v-else>{{ branchSource(list[i]) }}</span>
-          <CellInput v-if="editing" floating-label kind="text" :label="'ブランチ ' + (i+1)" :suggestions="choices(list[i])"
+          <CellInput v-if="editing" floating-label kind="text" :label="'ブランチ ' + (i+1)" :suggestions="choices(list[i], i)"
             :value="list[i].branch" @change="change(i, 'branch', $event)" />
           <span v-else>{{ list[i].branch || '—' }}</span>
           <SheetButton v-if="editing && !j" label="＋" :aria-label="'ミーム ' + (m+1) + ' にブランチを追加'"
@@ -86,8 +93,9 @@ function numberField(key: string) {
         </div>
       </div>
     </div>
-    <div v-if="editing" class="cf-buttons">
-      <SheetButton label="＋ ミームを追加" @click="addMeme" />
+    <div v-if="editing || result.sBranchCount" class="cf-buttons">
+      <SheetButton v-if="editing" label="＋ ミームを追加" @click="addMeme" />
+      <span>Sブランチ取得数 {{ result.sBranchCount }}</span>
     </div>
   </Section>
   <Section v-for="(group, index) in groups" :key="group.title" :title="group.title" collapsible density="compact">
@@ -108,19 +116,18 @@ function numberField(key: string) {
               <label><input type="radio" name="cf-bonus" :aria-label="group.names[i] + 'に作成時ボーナス'"
                 :checked="!!s.bonus" @change="emit('change', 'bonus', s.key)" /></label>
             </td></tr>
-            <tr><th title="作成時の合計を置き換えます。空欄にすると自動計算に戻ります。">置き換え</th><td v-for="(s, i) in group.stats" :key="s.key">
-              <CellInput compact kind="number" :label="group.names[i] + 'の置き換え'" :value="numberField(s.key+'Override')"
-                @change="emit('change', s.key+'Override', $event)" />
-            </td></tr>
-            <tr><th>成長</th><td v-for="(s, i) in group.stats" :key="s.key">
-              <CellInput compact kind="number" :label="group.names[i] + 'の成長'" :value="numberField(s.key+'Growth')"
-                @change="emit('change', s.key+'Growth', $event)" />
-            </td></tr>
-            <tr v-if="index"><th>装備</th><td v-for="s in group.stats" :key="s.key">{{ s.key === 'action' ? s.gear : '—' }}</td></tr>
-            <tr><th>補正</th><td v-for="(s, i) in group.stats" :key="s.key">
-              <CellInput compact kind="number" :label="group.names[i] + 'の補正'" :value="numberField(s.key+'Mod')"
-                @change="emit('change', s.key+'Mod', $event)" />
-            </td></tr>
+            <tr class="cf-total"><th>初期値</th><td v-for="s in group.stats" :key="s.key">{{ s.initial ?? '—' }}</td></tr>
+            <tr v-for="row in statRows" :key="row.key">
+              <th :title="row.stage && '空欄で自動計算に戻ります'">
+                {{ row.label }}<small v-if="row.stage">{{ row.stage }}</small>
+              </th>
+              <td v-for="(s, i) in group.stats" :key="s.key">
+                <CellInput compact kind="number"
+                  :label="group.names[i] + 'の' + row.label + (row.stage ? '（' + row.stage + '）' : '')"
+                  :value="numberField(s.key + row.key)" @change="emit('change', s.key + row.key, $event)" />
+                <small v-if="row.key === 'ItemMod' && s.gear">装備{{ s.gear > 0 ? '+' : '' }}{{ s.gear }}</small>
+              </td>
+            </tr>
           </template>
           <tr class="cf-total"><th>合計</th><td v-for="s in group.stats" :key="s.key">{{ s.total ?? '—' }}</td></tr>
           <tr v-if="editing"><th>経験点</th><td v-for="s in group.stats" :key="s.key">{{ s.xp ?? '—' }}</td></tr>
@@ -148,17 +155,17 @@ function numberField(key: string) {
 .cf-choice { display: grid; gap: .375rem; }
 .cf-choice { align-items: start; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); border-top: 1px solid var(--sheet-divider); padding-top: .375rem; }
 .cf-branches { display: grid; gap: .375rem; min-width: 0; }
-.cf-branch { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 2rem 5rem 2.75rem; align-items: center; gap: .375rem; font-size: .8125rem; }
+.cf-branch { display: grid; grid-template-columns: 8.25rem minmax(0, 1fr) 2rem 5rem 2.75rem; align-items: center; gap: .375rem; font-size: .8125rem; }
 .cf-branch > :is(:first-child, :nth-child(2)) { min-width: 0; overflow-wrap: anywhere; }
 .cf-origin { grid-column: 4; text-align: right; font-size: .75rem; }
 .cf-primary { text-align: center; font-weight: 600; }
 @media (max-width: 48rem) {
   .cf-choice { grid-template-columns: minmax(0, 1fr); }
   .cf-branches { border-inline-start: 2px solid var(--sheet-divider); padding-inline-start: .5rem; }
-  .cf-branch { grid-template-columns: 6rem minmax(0, 1fr) 1.75rem 2.25rem 2.5rem; gap: .25rem; }
+  .cf-branch { grid-template-columns: 8.25rem minmax(0, 1fr) 1.75rem 2.25rem 2.5rem; gap: .25rem; }
 }
-@media (max-width: 24rem) {
-  .cf-branch { grid-template-columns: 6rem minmax(0, 1fr) 2rem; }
+@media (max-width: 27rem) {
+  .cf-branch { grid-template-columns: 8.25rem minmax(0, 1fr) 2rem; }
   .cf-origin { grid-column: 1 / 3; }
 }
 .cf-scroll { overflow-x: auto; }
@@ -166,7 +173,8 @@ table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 
 .cf-scroll table { min-width: 20rem; }
 th, td { border: 1px solid var(--sheet-divider, #cad2dd); padding: .125rem .25rem; text-align: center; }
 th { text-align: start; background: var(--sheet-heading); font-weight: 550; white-space: nowrap; }
-th:first-child { width: 5rem; }
+th:first-child { width: 5.75rem; }
+small { display: block; font-size: .6875rem; line-height: 1.15; }
 .cf-total { background: var(--sheet-label); font-weight: 700; }
 td label { display: grid; min-height: 1.625rem; place-items: center; cursor: pointer; }
 td :deep(input[type=number]) { appearance: textfield; text-align: center; width: 100%; min-width: 0; padding-inline: .125rem; }

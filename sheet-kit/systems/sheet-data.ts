@@ -2,7 +2,7 @@ import type { Blueprint, Sheet, SheetData } from '../common/core/contracts'
 import { cfscRuntime, cocEdition, cocRuntime, dx3rdRuntime } from './runtime'
 
 export function prepareSheet(sheet: Sheet, { editing, includeConcentrate = false }: { editing: boolean; includeConcentrate?: boolean }) {
-  if (sheet.systemId === 'cfsc') cfscRuntime().preparePowers(sheet.data)
+  if (sheet.systemId === 'cfsc') cfscRuntime().prepareData(sheet.data)
   const edition = cocEdition(sheet.systemId)
   if (edition) {
     const skills = sheet.data.skills
