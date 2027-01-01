@@ -22,9 +22,13 @@ const adjustments = { pathChanges: 'パス変更回数', xpMod: '経験点補正
       <span v-for="(value, key) in result.xp" :key="key">{{ labels[key] }} <b>{{ value }}</b></span>
       <strong>合計 {{ result.totalXp ?? '—' }} 点</strong>
     </div>
-    <small v-if="editing">
-      「能力値用」と「-」のブランチだけを数えます。最初の2つのミームはそれぞれ最初のブランチが0点です。同じミームの追加ブランチと、3つ目以降のミームの最初のブランチは各10点です。Sブランチは5点、自動取得は0点です。<br>
-      特技は1Lvにつき5点で、自動取得はLv1が無料です。各特技の経験点補正を加算します。
+    <small v-if="editing" class="cf-rates">
+      <span>基本能力値：現在値×2点</span>
+      <span>戦闘能力値：（現在値＋5）×2点</span>
+      <span>特技：5点/Lv（自動取得はLv1無料）</span>
+      <span>ブランチ：0点／10点</span>
+      <span>Sブランチ：5点</span>
+      <span>自動取得：0点</span>
     </small>
   </Section>
 </template>
@@ -34,4 +38,5 @@ const adjustments = { pathChanges: 'パス変更回数', xpMod: '経験点補正
 .cf-cost { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .85rem; font-size: .8125rem; }
 .cf-cost b { font-size: .95rem; margin-inline-start: .25rem; }
 .cf-cost strong { margin-inline-start: auto; }
+.cf-rates { display: flex; flex-wrap: wrap; gap: .125rem .875rem; }
 </style>
