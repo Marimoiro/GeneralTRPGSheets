@@ -119,8 +119,8 @@
     - { key: damage, label: ダメージ, input: text, width: 7rem }
     - { key: hp, label: HP修正, input: number, width: 4rem }
     - { key: range, label: 射程, input: text, width: 5rem }
-    - { key: ref, label: 参照P, input: text, width: 5rem }
     - { key: stock, label: 常備P, input: number, width: 4rem }
+    - { key: ref, label: 参照P, input: text, width: 5rem }
 - type: table
   key: items
   label: 一般装備
@@ -129,8 +129,8 @@
   addLabel: 一般装備を追加
   columns:
     - { key: kind, label: 種別, input: text, selectOptions: [回復, サービス, 食事, その他], width: 7rem }
-    - { key: name, label: 名前, input: text, fill: true }
+    - { key: name, label: 名前, input: text, width: 10rem }
     - { key: detail, label: 備考, input: textarea, fill: true }
-    - { key: ref, label: 参照P, input: text, width: 5rem }
     - { key: stock, label: 常備P, input: number, width: 4rem }
+    - { key: ref, label: 参照P, input: text, width: 5rem }
 - { type: field, key: notes, label: メモ, input: textarea }
