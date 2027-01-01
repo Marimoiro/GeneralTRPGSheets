@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { QIcon, QTooltip } from 'quasar'
+import { useSystemText } from '@general-trpg-sheets/sheet-kit/i18n'
 import { matCheck, matEdit, matFileDownload, matFileUpload, matSchedule, matSave, matVisibility } from '@quasar/extras/material-icons'
 
 defineProps<{
@@ -8,6 +9,7 @@ defineProps<{
   editing: boolean
   canEdit: boolean
   newSheet?: boolean
+  guest?: boolean
   preview?: boolean
   busy: boolean
   invalid: boolean
@@ -15,6 +17,7 @@ defineProps<{
   status: string
 }>()
 
+const t = useSystemText()
 const saveStates = {
   saved: { icon: matCheck, label: '保存済み' },
   saving: { icon: matSchedule, label: '保存中…' },
@@ -26,34 +29,34 @@ const emit = defineEmits<{ save: []; download: []; import: []; togglePreview: []
 
 <template>
   <Teleport defer to="#sheet-toolbar">
-    <div class="sheet-toolbar" role="group" aria-label="シート操作">
+    <div class="sheet-toolbar" role="group" :aria-label="t('toolbar', 'シート操作')">
       <button v-if="editing" class="catalog-primary" type="button"
         :disabled="busy || invalid" @click="emit('save')">
-        <QIcon :name="matSave" size="var(--sheet-action-icon-size)" /><span>保存</span>
+        <QIcon :name="matSave" size="var(--sheet-action-icon-size)" /><span>{{ guest ? t('loginSave', 'ログインして保存') : t('save', '保存') }}</span>
       </button>
-      <button type="button" class="sheet-export-action" aria-label="出力" :disabled="busy || invalid" @click="emit('download')">
-        <QIcon :name="matFileDownload" size="var(--sheet-action-icon-size)" /><span class="sheet-export-label">出力</span>
-        <QTooltip :delay="350">出力</QTooltip>
+      <button type="button" class="sheet-export-action" :aria-label="t('export', '出力')" :disabled="busy || invalid" @click="emit('download')">
+        <QIcon :name="matFileDownload" size="var(--sheet-action-icon-size)" /><span class="sheet-export-label">{{ t('export', '出力') }}</span>
+        <QTooltip :delay="350">{{ t('export', '出力') }}</QTooltip>
       </button>
-      <button v-if="editing" class="sheet-import-action" type="button" aria-label="読み込み"
+      <button v-if="editing" class="sheet-import-action" type="button" :aria-label="t('import', '読み込み')"
         :disabled="busy" @click="emit('import')">
         <QIcon :name="matFileUpload" size="var(--sheet-action-icon-size)" />
-        <span class="sheet-import-label">読み込み</span>
-        <QTooltip :delay="350">読み込み</QTooltip>
+        <span class="sheet-import-label">{{ t('import', '読み込み') }}</span>
+        <QTooltip :delay="350">{{ t('import', '読み込み') }}</QTooltip>
       </button>
       <button v-if="newSheet" type="button" :disabled="busy" @click="emit('togglePreview')">
         <QIcon :name="preview ? matEdit : matVisibility" size="var(--sheet-action-icon-size)" />
-        <span>{{ preview ? '編集' : '閲覧' }}</span>
-        <QTooltip :delay="350">{{ preview ? '編集に戻る' : '保存せずにプレビュー' }}</QTooltip>
+        <span>{{ preview ? t('edit', '編集') : t('view', '閲覧') }}</span>
+        <QTooltip :delay="350">{{ preview ? t('back', '編集に戻る') : t('preview', '保存せずにプレビュー') }}</QTooltip>
       </button>
       <RouterLink v-else-if="editing || canEdit" class="sheet-route-link"
         :to="{ name: editing ? 'sheet' : 'sheet-edit', params: { systemId, sheetId } }">
         <QIcon :name="editing ? matVisibility : matEdit" size="var(--sheet-action-icon-size)" />
-        <span>{{ editing ? '閲覧' : '編集' }}</span>
+        <span>{{ editing ? t('view', '閲覧') : t('edit', '編集') }}</span>
       </RouterLink>
       <span v-if="editing" class="sheet-save-state" :class="{ 'is-unsaved': saveState === 'unsaved' }" role="status">
         <QIcon :name="saveStates[saveState].icon" size="1rem" />
-        {{ saveStates[saveState].label }}
+        {{ guest && saveState === 'unsaved' ? t('guest', 'ゲスト編集中') : t(saveState, saveStates[saveState].label) }}
       </span>
       <span role="status" class="sheet-toolbar-status" :title="status">{{ status }}</span>
     </div>

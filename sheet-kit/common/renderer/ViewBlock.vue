@@ -12,6 +12,9 @@ import ViewProfile from './ViewProfile.vue'
 import ViewSkillGrid from './ViewSkillGrid.vue'
 import ViewTable from './ViewTable.vue'
 import { tableRendererKey } from './table-renderer'
+import { useSystemText } from '../i18n'
+
+const systemText = useSystemText()
 
 const props = defineProps<{ node: ViewNode; data: SheetData; readonly: boolean }>()
 const emit = defineEmits<{ change: [key: string, value: SheetData[string]] }>()
@@ -138,7 +141,7 @@ function remove(index: number) {
   <component v-else-if="node.type === 'section'" :is="node.imageGallery && $slots.images ? ParameterLayout : 'div'"
     :class="{ contents: !node.imageGallery || !$slots.images }">
     <template #default>
-      <Section :title="node.title" :collapsible="node.collapsible" :density="node.density">
+      <Section :title="systemText(node.title, node.title)" :collapsible="node.collapsible" :density="node.density">
         <ViewBlock v-for="(child, index) in node.children" :key="index" :node="child" :data="data"
           :readonly="readonly" @change="(key, next) => emit('change', key, next)">
           <template v-if="$slots.images && !node.imageGallery" #images><slot name="images" /></template>

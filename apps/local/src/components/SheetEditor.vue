@@ -8,6 +8,7 @@ import { rememberSheetEdit } from '../recentSheets'
 import { checkSheet, maxSheetFileBytes, maxSheetFileMiB, parseSheetFile, serializeSheetFile, sheetFileFormats } from '../sheetFile'
 import SheetImageGallery from './SheetImageGallery.vue'
 import SheetToolbar from './SheetToolbar.vue'
+import { provideSystemText } from '@general-trpg-sheets/sheet-kit/i18n'
 
 const props = defineProps<{
   blueprint: Blueprint
@@ -16,8 +17,12 @@ const props = defineProps<{
   editing: boolean
   canEdit: boolean
   newSheet?: boolean
+  guest?: boolean
+  backedUp?: boolean
+  beforeSave?: (sheet: Sheet) => Promise<boolean>
 }>()
 const emit = defineEmits<{ created: [] }>()
+provideSystemText(() => props.blueprint.id)
 const validate = createValidator(props.blueprint)
 const validators = new Map([[props.blueprint.id, validate]])
 const problems = computed(() => validate(props.sheet))
@@ -42,7 +47,7 @@ const saveState = computed(() => busy.value ? 'saving' :
   draftSnapshot.value === savedSnapshot.value ? 'saved' : 'unsaved')
 const unsavedNewSheet = computed(() => props.newSheet && !savedSnapshot.value)
 
-watch(() => unsavedNewSheet.value && draftSnapshot.value !== initialSnapshot, (dirty, _previous, onCleanup) => {
+watch(() => unsavedNewSheet.value && !props.backedUp && draftSnapshot.value !== initialSnapshot, (dirty, _previous, onCleanup) => {
   if (!dirty) return
   const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true }
   window.addEventListener('beforeunload', warn)
@@ -65,6 +70,7 @@ async function save(snapshot = draftSnapshot.value) {
   try {
     const snapshotSheet = JSON.parse(snapshot) as Sheet
     snapshotSheet.profile = profile
+    if (props.beforeSave && !await props.beforeSave(snapshotSheet)) return false
     await storage.save({ systemId: props.blueprint.id, version: props.blueprint.version, id: props.sheetId }, snapshotSheet)
     rememberSheetEdit(props.blueprint.id, props.sheetId)
     savedSnapshot.value = snapshot
@@ -87,7 +93,7 @@ async function saveBeforeLeaving() {
   }
   const snapshot = draftSnapshot.value
   if (unsavedNewSheet.value) {
-    return snapshot === initialSnapshot || window.confirm('未保存のシートを破棄しますか？')
+    return props.backedUp || snapshot === initialSnapshot || window.confirm('未保存のシートを破棄しますか？')
   }
   if (snapshot === savedSnapshot.value) return true
   if (!await save(snapshot)) return false
@@ -157,6 +163,10 @@ function importJSON(raw: string, formatId: string) {
     const incoming = parseSheetFile(raw, validators, props.blueprint, format.id)
     prepareSheet(incoming, { editing: true })
     const checked = checkSheet(incoming, validators)
+    if (props.guest && checked.images?.length) {
+      transferError.value = '画像を含むシートはログイン後に読み込んでください。'
+      return
+    }
     props.sheet.data = checked.data
     if (checked.profile) props.sheet.profile = checked.profile
     props.sheet.images = checked.images
@@ -181,7 +191,7 @@ function updateProfile(field: keyof SheetProfile, value: string) {
 </script>
 
 <template>
-  <SheetToolbar :system-id="blueprint.id" :sheet-id="sheetId" :editing="editing"
+  <SheetToolbar :system-id="blueprint.id" :sheet-id="sheetId" :editing="editing" :guest="guest"
     :can-edit="canEdit" :new-sheet="newSheet" :preview="preview" @toggle-preview="preview = !preview"
     :busy="busy || readingImages" :invalid="problems.length > 0" :save-state="saveState" :status="status"
     @save="save" @download="openTransfer('export')" @import="openTransfer('import')" />
@@ -193,9 +203,9 @@ function updateProfile(field: keyof SheetProfile, value: string) {
   <ul v-if="problems.length" class="rounded-lg border border-(--status-accent) bg-(--overlay-surface) p-3 text-sm text-(--status-accent)" aria-label="スキーマエラー">
     <li v-for="problem in problems" :key="problem">{{ problem }}</li>
   </ul>
-  <SheetProfileFields :profile="sheet.profile" :editing="showInputs" @change="updateProfile" />
+  <SheetProfileFields :profile="sheet.profile" :editing="showInputs" :gm="blueprint.id === 'session'" @change="updateProfile" />
   <SheetContent :blueprint="blueprint" :sheet="sheet" :editing="showInputs" @change="status = ''">
-    <template v-if="showInputs || sheet.images?.length" #images>
+    <template v-if="!guest && (showInputs || sheet.images?.length)" #images>
       <SheetImageGallery :sheet="sheet" :editing="showInputs" @change="updateImages" @reading="readingImages = $event" />
     </template>
   </SheetContent>

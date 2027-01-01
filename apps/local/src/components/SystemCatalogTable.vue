@@ -7,11 +7,17 @@ const props = defineProps<{
   counts: Readonly<Record<string, number | string>>
   loading: boolean
   dark: boolean
+  categoryLabel?: (category: string) => string
+  countLabel?: string
+  sessionLabel?: string
 }>()
 
 const groups = computed(() => systemGroups.map(({ category, entries }) => ({
   category,
-  rows: entries.map(({ system }) => ({ id: system.id, name: system.name, count: props.counts[system.id] ?? '—' })),
+  rows: entries.map(({ system }) => ({
+    id: system.id, name: system.id === 'session' ? props.sessionLabel ?? system.name : system.name,
+    count: props.counts[system.id] ?? '—',
+  })),
 })))
 const columns: QTableColumn[] = [
   { name: 'name', label: 'システム', field: 'name', align: 'left' },
@@ -21,7 +27,7 @@ const columns: QTableColumn[] = [
 
 <template>
   <div v-for="group in groups" :key="group.category" class="system-catalog-group">
-    <h3 class="system-catalog-category">{{ group.category }}</h3>
+    <h3 class="system-catalog-category">{{ categoryLabel?.(group.category) ?? group.category }}</h3>
     <QTable dense flat row-key="id" :rows="group.rows" :columns="columns" :loading="loading"
       :dark="dark" :rows-per-page-options="[0]" class="catalog-table" hide-header hide-pagination>
       <template #body-cell-name="slot">
@@ -29,7 +35,7 @@ const columns: QTableColumn[] = [
           :to="{ name: 'system', params: { systemId: slot.row.id } }">{{ slot.row.name }}</RouterLink></QTd>
       </template>
       <template #body-cell-count="slot">
-        <QTd :props="slot" :aria-label="'シート数 ' + slot.value">{{ slot.value }}</QTd>
+        <QTd :props="slot" :aria-label="(countLabel ?? 'シート数') + ' ' + slot.value">{{ slot.value }}</QTd>
       </template>
     </QTable>
   </div>

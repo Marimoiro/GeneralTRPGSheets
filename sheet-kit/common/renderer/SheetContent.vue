@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, type Component } from 'vue'
 import type { Blueprint, Sheet, SheetData } from '../core/contracts'
 import { cocEdition, dx3rdRuntime } from '../../systems/runtime'
 import SheetView from './SheetView.vue'
+import { provideSystemText } from '../i18n'
 
 const components = import.meta.glob<Component>(['../../systems/*/*Creation.vue', '../../systems/*/SessionParticipants.vue'], { import: 'default' })
 function lazyComponent(path: string) {
@@ -13,6 +14,7 @@ const ChaosFlareCreation = lazyComponent('cfsc/ChaosFlareCreation.vue')
 const SessionParticipants = lazyComponent('session/SessionParticipants.vue')
 
 const props = defineProps<{ blueprint: Blueprint; sheet: Sheet; editing: boolean }>()
+provideSystemText(() => props.blueprint.id)
 const emit = defineEmits<{ change: [] }>()
 const isDx3rd = computed(() => props.blueprint.id === 'dx3rd')
 const edition = computed(() => cocEdition(props.blueprint.id))
@@ -35,7 +37,7 @@ function update(key: string, value: SheetData[string]) {
     </template>
     <template #participants>
       <SessionParticipants :rows="Array.isArray(sheet.data.participants) ? sheet.data.participants : []"
-        :editing="editing" @change="update('participants', $event)" />
+        :data="sheet.data" :editing="editing" @change="update('participants', $event)" @detail="update" />
     </template>
   </SheetView>
 </template>

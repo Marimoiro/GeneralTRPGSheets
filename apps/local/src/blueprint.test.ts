@@ -15,6 +15,15 @@ function boundKeys(nodes: readonly ViewNode[]): string[] {
 }
 
 describe('付属の Blueprint', () => {
+  it('セッションは旧データと日付別のメモをどちらも読める', () => {
+    const validate = createValidator(systems.find(system => system.id === 'session')!)
+    const data = { name: '夜の部', participants: [] }
+    const sheet = { systemId: 'session', blueprintVersion: 1, data, profile: { playerName: 'GM' } }
+    expect(validate(sheet)).toEqual([])
+    const dates = [{ id: 'a', date: '2027-01-01', memo: '開始' }, { id: 'b', date: '', memo: '日程調整中' }]
+    expect(validate({ ...sheet, data: { ...data, scenarioName: '星の声', dates } })).toEqual([])
+    expect(validate({ ...sheet, data: { ...data, dates: [{ id: 'a', date: 'abc' }] } })).not.toEqual([])
+  })
   it('別々のデータ構造を同じ入口から読み込む', () => {
     expect(systems.map(system => system.id)).toEqual(['adventurer', 'cfsc', 'coc6', 'coc7', 'dx3rd', 'investigator', 'profile', 'session'])
     expect(systems.find(system => system.id === 'adventurer')?.initialData).toHaveProperty('skills')

@@ -2,26 +2,28 @@
 import type { SheetProfile } from '../core/contracts'
 import { sheetProfileFieldLimit } from '../core/sheet-profile'
 import Section from './Section.vue'
+import { useSystemText } from '../i18n'
 
-defineProps<{ profile?: SheetProfile; editing: boolean }>()
+defineProps<{ profile?: SheetProfile; editing: boolean; gm?: boolean }>()
+const t = useSystemText()
 const emit = defineEmits<{ change: [field: keyof SheetProfile, value: string] }>()
 </script>
 
 <template>
   <Section v-if="editing || profile?.title || profile?.playerName" title="シート情報" density="compact" hide-title>
     <div v-if="editing" class="profile-fields">
-      <label>タイトル
+      <label>{{ t('title', 'タイトル') }}
         <input :value="profile?.title ?? ''" required :maxlength="sheetProfileFieldLimit"
           @input="emit('change', 'title', ($event.target as HTMLInputElement).value)" />
       </label>
-      <label>プレイヤー名
+      <label>{{ gm ? t('gm', 'GM名') : t('player', 'プレイヤー名') }}
         <input :value="profile?.playerName ?? ''" :maxlength="sheetProfileFieldLimit"
           @input="emit('change', 'playerName', ($event.target as HTMLInputElement).value)" />
       </label>
     </div>
     <dl v-else class="profile-fields">
-      <div v-if="profile?.title"><dt>タイトル</dt><dd>{{ profile.title }}</dd></div>
-      <div v-if="profile?.playerName"><dt>プレイヤー名</dt><dd>{{ profile.playerName }}</dd></div>
+      <div v-if="profile?.title"><dt>{{ t('title', 'タイトル') }}</dt><dd>{{ profile.title }}</dd></div>
+      <div v-if="profile?.playerName"><dt>{{ gm ? t('gm', 'GM名') : t('player', 'プレイヤー名') }}</dt><dd>{{ profile.playerName }}</dd></div>
     </dl>
   </Section>
 </template>

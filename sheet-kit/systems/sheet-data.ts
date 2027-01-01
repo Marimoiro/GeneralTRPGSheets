@@ -15,12 +15,12 @@ export function prepareSheet(sheet: Sheet, { editing, includeConcentrate = false
   initializeLoisSlots(sheet.data, { fillSlots: editing })
 }
 
-export function createBlankSheet(blueprint: Blueprint): Sheet {
+export function createBlankSheet(blueprint: Blueprint, initialName = '新規シート'): Sheet {
   const data: SheetData = Object.fromEntries(Object.entries(blueprint.initialData).map(([key, value]) => [
     key, Array.isArray(value) ? [] : typeof value === 'string' ? '' : typeof value === 'number' ? 0 : value,
   ]))
-  data.name = '新規シート'
-  const sheet: Sheet = { systemId: blueprint.id, blueprintVersion: blueprint.version, data, profile: { title: '新規シート' } }
+  data.name = initialName
+  const sheet: Sheet = { systemId: blueprint.id, blueprintVersion: blueprint.version, data, profile: { title: initialName } }
   prepareSheet(sheet, { editing: true, includeConcentrate: true })
   if (blueprint.id === 'dx3rd') dx3rdRuntime().initializeSecondaryAbilities(data)
   const edition = cocEdition(blueprint.id)

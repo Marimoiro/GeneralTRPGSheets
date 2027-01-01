@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, reactive, useId } from 'vue'
-import type { TableRow } from '../../common/core/contracts'
+import { computed, nextTick, onBeforeUnmount, reactive, useId } from 'vue'
+import type { SheetData, TableRow } from '../../common/core/contracts'
+import { useSystemText } from '../../common/i18n'
+import SessionDetails from './SessionDetails.vue'
 import { useSheetRuntime } from '../../common/runtime'
 import Section from '../../common/ui/Section.vue'
 import SheetButton from '../../common/ui/SheetButton.vue'
 
-const props = defineProps<{ rows: TableRow[]; editing: boolean }>()
-const emit = defineEmits<{ change: [rows: TableRow[]] }>()
+const props = defineProps<{ rows: TableRow[]; data: SheetData; editing: boolean }>()
+const emit = defineEmits<{ change: [rows: TableRow[]]; detail: [key: string, value: SheetData[string]] }>()
+const t = useSystemText()
 const { resolveParticipant } = useSheetRuntime()
 const helpId = useId()
 const requests = new Map<string, AbortController>()
@@ -17,11 +20,12 @@ onBeforeUnmount(() => {
   requests.forEach(controller => controller.abort())
 })
 
-const fields = [
-  { key: 'url', label: 'シートURL' },
-  { key: 'characterName', label: 'キャラクター名' },
-  { key: 'playerName', label: 'プレイヤー名' },
-] as const
+const fields = computed(() => [
+  { key: 'url', label: t('url', 'シートURL') },
+  { key: 'characterName', label: t('character', 'キャラクター名') },
+  { key: 'playerName', label: t('player', 'プレイヤー名') },
+] as const)
+const lookupError = () => t('lookupError', '名前を取得できません。手入力できます。')
 
 function webLink(value: unknown) {
   if (typeof value !== 'string' || !value.trim()) return
@@ -94,7 +98,7 @@ async function refresh(id: string, value: string, explicit = false) {
   stop(id)
   const controller = new AbortController()
   requests.set(id, controller)
-  feedback.set(id, '取得中…')
+  feedback.set(id, t('loading', '取得中…'))
   const previous = props.rows.find(row => row.id === id)
   try {
     const names = await resolveParticipant(url, controller.signal)
@@ -102,7 +106,7 @@ async function refresh(id: string, value: string, explicit = false) {
     const current = props.rows.find(row => row.id === id && row.url === value)
     if (!current) return
     if (!names) {
-      feedback.set(id, explicit ? '名前を取得できません。手入力できます。' : '')
+      feedback.set(id, explicit ? lookupError() : '')
       return
     }
     const changes: TableRow = {}
@@ -110,9 +114,9 @@ async function refresh(id: string, value: string, explicit = false) {
       if (current[key] === previous?.[key]) changes[key] = names[key]
     }
     update(id, changes)
-    feedback.set(id, '取得しました')
+    feedback.set(id, t('loaded', '取得しました'))
   } catch {
-    if (!controller.signal.aborted) feedback.set(id, '名前を取得できません。手入力できます。')
+    if (!controller.signal.aborted) feedback.set(id, lookupError())
   } finally {
     if (requests.get(id) === controller) requests.delete(id)
   }
@@ -120,40 +124,41 @@ async function refresh(id: string, value: string, explicit = false) {
 </script>
 
 <template>
-  <Section title="参加者" density="compact">
+  <SessionDetails :data="data" :editing="editing" @change="(key, value) => emit('detail', key, value)" />
+  <Section :title="t('participants', '参加者')" density="compact">
     <p v-if="editing" :id="helpId" class="session-help">
-      {{ resolveParticipant ? 'シートURLを貼ると、Libシートから名前を取得できます。' : 'シートURLと名前を入力できます。' }}
-      名前は手入力でも編集できます。
+      {{ resolveParticipant ? t('paste', 'シートURLを貼ると、Libシートから名前を取得できます。') : t('manual', 'シートURLと名前を入力できます。') }}
+      {{ t('editable', '名前は手入力でも編集できます。') }}
     </p>
-    <p v-if="!rows.length && !editing">参加者は登録されていません。</p>
-    <div v-if="rows.length" class="session-table-wrap" role="region" aria-label="参加者一覧" tabindex="0">
+    <p v-if="!rows.length && !editing">{{ t('empty', '参加者は登録されていません。') }}</p>
+    <div v-if="rows.length" class="session-table-wrap" role="region" :aria-label="t('participants', '参加者一覧')" tabindex="0">
       <table class="session-table">
         <thead><tr>
           <th v-for="field in fields" :key="field.key" scope="col">{{ field.label }}</th>
-          <th v-if="editing" scope="col">操作</th>
+          <th v-if="editing" scope="col">{{ t('actions', '操作') }}</th>
         </tr></thead>
         <tbody><tr v-for="(row, index) in rows" :key="String(row.id)">
           <td v-for="field in fields" :key="field.key">
             <template v-if="editing">
-              <input type="text" :value="row[field.key] ?? ''" :aria-label="`${index + 1}人目の${field.label}`"
+              <input type="text" :value="row[field.key] ?? ''" :aria-label="field.label + ' ' + (index + 1)"
                 :aria-describedby="field.key === 'url' ? helpId : undefined"
                 @input="change(String(row.id), field.key, ($event.target as HTMLInputElement).value)"
                 @paste="field.key === 'url' && pasteLinks(String(row.id), $event)"
                 @change="field.key === 'url' && refresh(String(row.id), ($event.target as HTMLInputElement).value)" />
               <small v-if="field.key === 'url'" role="status">{{ feedback.get(String(row.id)) }}</small>
             </template>
-            <a v-else-if="field.key === 'url' && webLink(row.url)" :href="webLink(row.url)" target="_blank" rel="noopener noreferrer">シートを開く</a>
+            <a v-else-if="field.key === 'url' && webLink(row.url)" :href="webLink(row.url)" target="_blank" rel="noopener noreferrer">{{ t('open', 'シートを開く') }}</a>
             <template v-else>{{ field.key === 'url' ? '—' : row[field.key] || '—' }}</template>
           </td>
           <td v-if="editing" class="session-actions">
-            <SheetButton v-if="resolveParticipant && lookupLink(row.url)" label="更新"
-              :aria-label="`${index + 1}人目の名前を更新`" @click="refresh(String(row.id), String(row.url), true)" />
-            <SheetButton label="削除" :aria-label="`${index + 1}人目を削除`" @click="remove(String(row.id))" />
+            <SheetButton v-if="resolveParticipant && lookupLink(row.url)" :label="t('refresh', '更新')"
+              :aria-label="t('refreshName', '名前を更新') + ' ' + (index + 1)" @click="refresh(String(row.id), String(row.url), true)" />
+            <SheetButton :label="t('remove', '削除')" :aria-label="t('removePerson', '参加者を削除') + ' ' + (index + 1)" @click="remove(String(row.id))" />
           </td>
         </tr></tbody>
       </table>
     </div>
-    <div v-if="editing"><SheetButton label="参加者を追加" @click="add" /></div>
+    <div v-if="editing"><SheetButton :label="t('add', '参加者を追加')" @click="add" /></div>
   </Section>
 </template>
 

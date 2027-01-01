@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { QBtn, QInput, QTable, QTd, type QTableColumn } from 'quasar'
 import { createValidator, useSheetRuntime, type SheetRecord } from '@general-trpg-sheets/sheet-kit'
 import { createBlankSheet } from '@general-trpg-sheets/sheet-kit/systems'
+import { newSheetName } from '@general-trpg-sheets/sheet-kit/i18n'
 import { catalog, categorizedSystems, sheetName } from '../catalog'
 import { appearance } from '../layouts/sheet-appearance'
 import { recentSheets } from '../recentSheets'
@@ -32,7 +33,7 @@ function sheetLinks(entry: typeof catalog[number]) {
     .filter(({ id, sheet }) => sheet?.systemId === systemId && sheet.blueprintVersion === version && sheet.data &&
       authorization.allows(session.value, { action: 'read', target: { systemId, version, id } }))
     .map(({ id, sheet }) => ({
-      id, name: sheetName(sheet, '新規シート'), playerName: sheet.profile?.playerName ?? '',
+      id, name: sheetName(sheet, newSheetName()), playerName: sheet.profile?.playerName ?? '',
       canEdit: authorization.allows(session.value, { action: 'write', target: { systemId, version, id } }),
     }))
 }
@@ -86,7 +87,7 @@ async function createSheet() {
     if (session.value !== currentSession || entry !== system.value || !canCreate.value) return
     const target = { systemId: blueprint.id, version: blueprint.version, id }
     const validators = new Map([[blueprint.id, createValidator(blueprint)]])
-    await storage.save(target, checkSheet(createBlankSheet(blueprint), validators))
+    await storage.save(target, checkSheet(createBlankSheet(blueprint, newSheetName()), validators))
     if (session.value === currentSession) {
       const editable = authorization.allows(session.value, { action: 'write', target })
       await router.push({ name: editable ? 'sheet-edit' : 'sheet', params: { systemId: blueprint.id, sheetId: id } })
@@ -105,7 +106,7 @@ async function createSheet() {
       <h1 class="catalog-title">{{ route.name === 'index' ? 'シート管理' : heading }}</h1>
       <div v-if="route.name === 'system' && system" class="flex items-center gap-2">
         <SystemAboutButton :key="system.system.id" :system="system.system" />
-        <QBtn v-if="canCreate" unelevated no-caps label="＋ 新規シート"
+        <QBtn v-if="canCreate" unelevated no-caps :label="'＋ ' + newSheetName()"
           :loading="creating" class="catalog-primary px-3" @click="createSheet" />
       </div>
     </header>
