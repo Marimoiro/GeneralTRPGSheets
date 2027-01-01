@@ -20,6 +20,29 @@ it('matches the workbook and uses only the first pair', () => {
   expect(value.resources.map(s => s.total)).toEqual([16, 9])
   expect(calculate({}).resources.map(s => s.total)).toEqual([null, null])
 })
+it('replaces the creation total including the bonus before paid growth and adjustments', () => {
+  const sheet = createBlankSheet(system)
+  Object.assign(sheet.data, data, { societyOverride: 8, actionOverride: 10 })
+  expect(calculate(sheet.data).xp.abilities).toBe(0)
+  Object.assign(sheet.data, {
+    societyGrowth: 2, societyMod: -1, actionGrowth: 1, actionMod: 2,
+    equipment: [{ action: -3 }],
+  })
+  const result = calculate(sheet.data)
+  expect(result.stats[3]).toMatchObject({ total: 9, xp: 34 })
+  expect(result.stats[9]).toMatchObject({ total: 10, xp: 30 })
+  expect(result.resources[0].total).toBe(20)
+  expect(result.xp.abilities).toBe(64)
+})
+it('accepts zero without source values and restores automatic calculation when cleared', () => {
+  const sheet = createBlankSheet(system)
+  sheet.data.bodyOverride = 0
+  expect(createValidator(system)(JSON.parse(JSON.stringify(sheet)))).toEqual([])
+  expect(calculate(sheet.data).stats[0].total).toBe(0)
+  Object.assign(sheet.data, data, { bodyOverride: null })
+  expect(createValidator(system)(sheet)).toEqual([])
+  expect(calculate(sheet.data).stats[0].total).toBe(6)
+})
 it('keeps edited contributions across JSON round trips and resets only the selected branch', () => {
   const sheet = createBlankSheet(system)
   Object.assign(sheet.data, data, { bodyCorona: 0, branches: [{ ...first, body: 8, melee: 7 }] })
@@ -59,6 +82,23 @@ it('converts legacy initial levels once without changing the experience total', 
     ({ name: 'A', source: '自動', level: 3, experienceAdjustment })))
   expect(calculate(sheet.data).xp.powers).toBe(30)
 })
+it('counts only ordinary acquisitions toward additional memes and branches', () => {
+  const list = [
+    { meme: 'A', branch: 'a', source: 'Sブランチ' },
+    { meme: 'B', branch: 'b', source: '自動取得' },
+    { meme: 'C', branch: 'c', source: '-' },
+    { meme: 'C', branch: 's', source: 'Sブランチ' },
+    { meme: 'A', branch: 'a2', source: '-' },
+    { meme: 'A', branch: 'a3', source: '自動取得' },
+    { meme: 'A', branch: 'a4', source: '-' },
+    { meme: 'D', branch: 'd', source: '-' },
+    { meme: 'D', branch: '', source: 'Sブランチ' },
+  ]
+  expect(branchCosts(list)).toEqual([5, 0, 0, 5, 0, 0, 10, 10, 0])
+  expect(calculate({ branches: list }).xp.branches).toBe(30)
+  list[2].source = '自動取得'
+  expect(branchCosts(list)).toEqual([5, 0, 0, 5, 0, 0, 10, 0, 0])
+})
 it('groups existing pairs, skips blanks and charges each distinct branch once', () => {
   const pair = { meme: 'B', branch: 'b' }
   const list = [first, pair, { ...first, branch: '協力者' }, { ...pair, branch: '' }, pair]
@@ -71,6 +111,33 @@ it('groups existing pairs, skips blanks and charges each distinct branch once', 
   Object.assign(sheet.data, { branches, powers: [{ name: 'A', level: 1 }] })
   expect(createValidator(system)(sheet)).toEqual([])
   expect(calculate(sheet.data).totalXp).toBe(0)
+})
+it('creates independent equipment slots once and respects deleted slots', () => {
+  const sheet = createBlankSheet(system)
+  const slots = sheet.data.equipment as { slot: string; kind: string }[]
+  expect(slots.map(row => row.slot)).toEqual(['右手', '左手', '胴部', 'その他', '乗り物'])
+  expect(sheet.data.items).toEqual([{ kind: '' }, { kind: '' }])
+  expect(slots.every(row => row.kind === '')).toBe(true)
+  expect(createValidator(system)(sheet)).toEqual([])
+  slots[0].kind = '白兵'
+  expect(createBlankSheet(system).data.equipment).not.toEqual(slots)
+  slots.pop()
+  sheet.data.items = []
+  prepareSheet(sheet, { editing: true })
+  expect(sheet.data.equipment).toHaveLength(4)
+  expect(sheet.data.items).toEqual([])
+})
+it('allows blank and legacy equipment kinds and keeps general items separate', () => {
+  const sheet = createBlankSheet(system)
+  const validate = createValidator(system)
+  sheet.data.equipment = [{ slot: '右手' }, { slot: '左手', kind: '' }, { kind: '特殊武器', stock: 4 }]
+  sheet.data.items = [{ name: '旧データ' }, { kind: '' }, { kind: '食事', stock: 1 }]
+  prepareSheet(sheet, { editing: true })
+  expect(validate(sheet)).toEqual([])
+  expect(calculate(sheet.data).xp.stock).toBe(5)
+  expect(sheet.data.equipment).toHaveLength(3)
+  expect(sheet.data.items).toHaveLength(3)
+  expect(validate({ ...sheet, data: { ...sheet.data, items: [{ kind: '白兵' }] } })).not.toEqual([])
 })
 it('combines powers, branches, growth and equipment in one experience total', () => {
   const extra = { meme: 'オリジン', branch: 'ファイター' }

@@ -20,6 +20,10 @@ export function createBlankSheet(blueprint: Blueprint, initialName = '新規シ�
     key, Array.isArray(value) ? [] : typeof value === 'string' ? '' : typeof value === 'number' ? 0 : value,
   ]))
   data.name = initialName
+  if (blueprint.id === 'cfsc') {
+    data.equipment = structuredClone(blueprint.initialData.equipment)
+    data.items = structuredClone(blueprint.initialData.items)
+  }
   const sheet: Sheet = { systemId: blueprint.id, blueprintVersion: blueprint.version, data, profile: { title: initialName } }
   prepareSheet(sheet, { editing: true, includeConcentrate: true })
   if (blueprint.id === 'dx3rd') dx3rdRuntime().initializeSecondaryAbilities(data)

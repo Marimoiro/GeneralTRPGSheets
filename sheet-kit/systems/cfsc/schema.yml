@@ -38,6 +38,16 @@ properties:
   lpMod: { type: [integer, 'null'] }
   pathChanges: { type: [integer, 'null'], minimum: 0 }
   xpMod: { type: [integer, 'null'] }
+  bodyOverride: { type: [integer, 'null'], minimum: 0 }
+  techOverride: { type: [integer, 'null'], minimum: 0 }
+  magicOverride: { type: [integer, 'null'], minimum: 0 }
+  societyOverride: { type: [integer, 'null'], minimum: 0 }
+  originOverride: { type: [integer, 'null'], minimum: 0 }
+  meleeOverride: { type: [integer, 'null'], minimum: 0 }
+  rangedOverride: { type: [integer, 'null'], minimum: 0 }
+  dodgeOverride: { type: [integer, 'null'], minimum: 0 }
+  spiritOverride: { type: [integer, 'null'], minimum: 0 }
+  actionOverride: { type: [integer, 'null'], minimum: 0 }
   bodyMod: { type: [integer, 'null'] }
   bodyGrowth: { type: [integer, 'null'], minimum: 0 }
   techMod: { type: [integer, 'null'] }
@@ -116,6 +126,7 @@ properties:
       additionalProperties: false
       properties:
         slot: { type: string }
+        kind: { type: string, enum: ['', 白兵, 射撃, 特殊武器, 防具, 乗り物, オプション, AF] }
         name: { type: string }
         damage: { type: string }
         range: { type: string }
@@ -130,6 +141,7 @@ properties:
       type: object
       additionalProperties: false
       properties:
+        kind: { type: string, enum: ['', 回復, サービス, 食事, その他] }
         name: { type: string }
         detail: { type: string }
         ref: { type: string }

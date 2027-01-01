@@ -48,6 +48,15 @@
   "branches": [],
   "paths": [],
   "powers": [],
-  "equipment": [],
-  "items": []
+  "equipment": [
+    { "slot": "右手", "kind": "" },
+    { "slot": "左手", "kind": "" },
+    { "slot": "胴部", "kind": "" },
+    { "slot": "その他", "kind": "" },
+    { "slot": "乗り物", "kind": "" }
+  ],
+  "items": [
+    { "kind": "" },
+    { "kind": "" }
+  ]
 }

@@ -113,6 +113,7 @@
   detailInput: autogrow
   columns:
     - { key: slot, label: 部位, input: text, suggestions: [右手, 左手, 胴部, その他, 乗り物], width: 6rem }
+    - { key: kind, label: 種別, input: text, selectOptions: [白兵, 射撃, 特殊武器, 防具, 乗り物, オプション, AF], width: 7rem }
     - { key: name, label: 名前, input: text, width: 10rem, fill: true }
     - { key: action, label: 行動値修正, shortLabel: 行動, input: number, width: 4rem }
     - { key: damage, label: ダメージ, input: text, width: 7rem }
@@ -127,6 +128,7 @@
   rowActionMenu: true
   addLabel: 一般装備を追加
   columns:
+    - { key: kind, label: 種別, input: text, selectOptions: [回復, サービス, 食事, その他], width: 7rem }
     - { key: name, label: 名前, input: text, fill: true }
     - { key: detail, label: 備考, input: textarea, fill: true }
     - { key: ref, label: 参照P, input: text, width: 5rem }

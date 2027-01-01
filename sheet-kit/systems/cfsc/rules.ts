@@ -53,12 +53,21 @@ export function memeGroups(list: TableRow[]) {
   return [...groups.values()]
 }
 
+export const branchSources = ['-', 'Sブランチ', '自動取得'] as const
+
+export function branchSource(row: TableRow) {
+  return branchSources.find(source => source === row.source) ?? '-'
+}
+
 export function branchCosts(list: TableRow[]) {
   const seen = new Map<string, Set<string>>()
   return list.map(row => {
     const meme = typeof row.meme === 'string' ? row.meme.trim() : ''
     const branch = typeof row.branch === 'string' ? row.branch.trim() : ''
     if (!meme || !branch) return 0
+    const source = branchSource(row)
+    if (source === 'Sブランチ') return 5
+    if (source === '自動取得') return 0
     const previous = seen.get(meme)
     if (previous?.has(branch)) return 0
     if (previous) previous.add(branch)
@@ -97,7 +106,9 @@ export function calculate(data: SheetData) {
     const bonus = i < 5 && data.bonus === key ? 1 : 0
     const growth = Math.max(0, number(data[key + 'Growth']))
     const modifier = number(data[key + 'Mod'])
-    const start = base == null || extra == null ? null : base + extra + bonus
+    const override = data[key + 'Override']
+    const initial = base == null || extra == null ? null : base + extra + bonus
+    const start = typeof override === 'number' ? override : initial
     const gear = key === 'action' ? action : 0
     return {
       key, base, extra, bonus, growth, modifier, gear,
