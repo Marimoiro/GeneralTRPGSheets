@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LibSheet CCFOLIA character export",
+  "$comment": "LibSheet output subset of https://docs.ccfolia.com/developer-api/clipboard-api",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "data"],
+  "properties": {
+    "kind": { "const": "character" },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status", "params", "commands"],
+      "properties": {
+        "name": { "$ref": "#/definitions/label" },
+        "initiative": { "type": "number" },
+        "commands": { "type": "string" },
+        "status": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "value", "max"],
+            "properties": {
+              "label": { "$ref": "#/definitions/label" },
+              "value": { "type": "number" },
+              "max": { "type": "number" }
+            }
+          }
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "value"],
+            "properties": {
+              "label": { "$ref": "#/definitions/label" },
+              "value": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "label": { "type": "string", "pattern": "\\S" }
+  }
+}

@@ -24,7 +24,7 @@ export type SheetFileFormat = typeof nativeFormat | typeof dx3rdFormat | typeof 
 
 export function sheetFileFormats(systemId: string, direction: 'import' | 'export' = 'import'): SheetFileFormat[] {
   const formats: SheetFileFormat[] = systemId === 'dx3rd' ? [nativeFormat, dx3rdFormat] : [nativeFormat]
-  if (direction === 'export' && ['dx3rd', 'coc6', 'coc7'].includes(systemId)) formats.push(ccfoliaFormat)
+  if (direction === 'export' && ['dx3rd', 'coc6', 'coc7', 'cfsc'].includes(systemId)) formats.push(ccfoliaFormat)
   return formats
 }
 

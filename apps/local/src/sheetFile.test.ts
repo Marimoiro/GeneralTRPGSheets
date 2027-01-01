@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createValidator } from '@general-trpg-sheets/sheet-kit'
 import { systems } from './testSystems'
+import { assertCcfoliaToken } from '../../../sheet-kit/systems/ccfolia'
 import { parseSheetFile, serializeSheetFile, sheetFileFormats } from './sheetFile'
 
 const validators = new Map(systems.map(system => [system.id, createValidator(system)]))
@@ -8,6 +9,26 @@ const [system] = systems
 const sheet = { systemId: system.id, blueprintVersion: system.version, data: { ...system.initialData, name: '検証キャラクター' } }
 
 describe('シートファイル', () => {
+  it.each(['dx3rd', 'coc6', 'coc7', 'cfsc'])('%s のコピー用JSONが共通の駒スキーマを満たす', id => {
+    const system = systems.find(entry => entry.id === id)!
+    const format = sheetFileFormats(id, 'export').find(item => item.id === 'ccfolia')!
+    const json = format.serialize({ systemId: id, blueprintVersion: system.version, data: structuredClone(system.initialData) })
+    expect(() => assertCcfoliaToken(JSON.parse(json))).not.toThrow()
+  })
+
+  it('駒の出力漏れや型の誤りを検出し、該当する項目を通知する', () => {
+    const data = { name: 'テスト', status: [], params: [], commands: '' }
+    const check = (changes: Record<string, unknown>) =>
+      () => assertCcfoliaToken({ kind: 'character', data: { ...data, ...changes } })
+    expect(() => assertCcfoliaToken({ kind: 'item', data })).toThrow('/kind')
+    expect(check({ name: '  ' })).toThrow('/data/name')
+    expect(check({ status: [{ label: 'HP', value: 1 }] })).toThrow('/data/status/0/max')
+    expect(check({ params: [{ label: '肉体', value: 3 }] })).toThrow('/data/params/0/value')
+    expect(check({ commands: undefined })).toThrow('/data/commands')
+    expect(check({ initiative: Infinity })).toThrow('/data/initiative')
+    expect(check({ unexpected: true })).toThrow('/data/unexpected')
+  })
+
   it('JSON の往復で日本語と入力値を保つ', () => {
     expect(parseSheetFile(serializeSheetFile(sheet), validators)).toEqual(sheet)
   })
@@ -119,6 +140,39 @@ describe('ゆとシート DX3rd JSON', () => {
     expect(token.data.commands).toContain('CC<=20 聞き耳')
     expect(token.data).not.toHaveProperty('iconUrl')
     expect(sheetFileFormats('coc7', 'import').map(item => item.id)).toEqual(['native'])
+  })
+
+  it('カオスフレアの駒に補正後のHP・LP、行動値、能力値と判定を含める', () => {
+    const format = sheetFileFormats('cfsc', 'export').find(item => item.id === 'ccfolia')!
+    const token = JSON.parse(format.serialize({
+      systemId: 'cfsc', blueprintVersion: 1,
+      data: {
+        name: '聖戦士', corona: '聖戦士', branches: [{ meme: 'フォーリナー', branch: '切り札' }],
+        bonus: 'society', equipment: [{ hp: 4, action: -2 }], hpMod: -1, actionMod: 1,
+        meleeOverride: 8, meleeGrowth: 2, meleeMod: -1,
+      },
+    }))
+    expect(token).toMatchObject({ kind: 'character', data: { name: '聖戦士', initiative: 6, status: [
+      { label: 'HP', value: 19, max: 19 }, { label: 'LP', value: 9, max: 9 },
+    ] } })
+    expect(token.data.params).toHaveLength(10)
+    expect(token.data.params).toContainEqual({ label: '白兵値', value: '9' })
+    expect(token.data.commands.split('\n')).toHaveLength(9)
+    expect(token.data.commands).toContain('CF+6 肉体')
+    expect(token.data.commands).toContain('CF+9 白兵値')
+    expect(token.data.commands).not.toContain('行動値')
+    expect(sheetFileFormats('cfsc', 'import').map(item => item.id)).toEqual(['native'])
+  })
+
+  it('カオスフレアの未確定値を省き、0と負の補正値を保持する', () => {
+    const format = sheetFileFormats('cfsc', 'export').find(item => item.id === 'ccfolia')!
+    const token = JSON.parse(format.serialize({
+      systemId: 'cfsc', blueprintVersion: 1,
+      data: { bodyOverride: 0, meleeOverride: 1, meleeMod: -3 },
+    }))
+    expect(token.data.status).toEqual([])
+    expect(token.data).not.toHaveProperty('initiative')
+    expect(token.data.commands).toBe('CF+0 肉体\nCF-2 白兵値')
   })
 
   it('DX3rdのココフォリア駒に行動値、基本侵蝕率、技能判定を含める', () => {

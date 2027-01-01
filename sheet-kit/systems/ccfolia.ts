@@ -1,5 +1,7 @@
+import { Ajv } from 'ajv'
+import schema from './ccfolia.schema.json'
 import type { Sheet } from '../common/core/contracts'
-import { cocEdition, cocRuntime, dx3rdRuntime } from './runtime'
+import { cfscRuntime, cocEdition, cocRuntime, dx3rdRuntime } from './runtime'
 
 function numberOf(value: unknown) {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
@@ -7,6 +9,16 @@ function numberOf(value: unknown) {
 
 type Status = { label: string; value: number; max: number }
 type Parameter = { label: string; value: string }
+
+const validate = new Ajv({ ownProperties: true, strictNumbers: true }).compile(schema)
+
+export function assertCcfoliaToken(token: unknown) {
+  if (validate(token)) return
+  const error = validate.errors?.[0]
+  const field = error?.params.missingProperty ?? error?.params.additionalProperty
+  const path = (error?.instancePath ?? '') + (field ? '/' + field : '')
+  throw new Error(`ココフォリア駒の出力形式に誤りがあります（${path || '/'}）。`)
+}
 
 function status(label: string, value: number | null, max: number | null): Status[] {
   return value === null && max === null ? [] : [{ label, value: value ?? max ?? 0, max: max ?? 0 }]
@@ -54,6 +66,18 @@ export function createCcfoliaToken(sheet: Sheet) {
       ...[...checks, ...skillParams].map(({ label, value }) => `${roll}<=${value} ${label}`),
     ]
     if (!statuses.some(item => item.label === 'SAN')) commands.shift()
+  } else if (sheet.systemId === 'cfsc') {
+    const { basic, combat, calculate } = cfscRuntime()
+    const { stats, resources } = calculate(data)
+    const labels = [...basic, ...combat]
+    statuses = resources.flatMap(resource => status(resource.name, resource.total, resource.total))
+    stats.forEach(({ key, total }, index) => {
+      if (total === null) return
+      const label = labels[index]
+      params.push(...parameter(label, total))
+      if (key === 'action') initiative = total
+      else commands.push(`CF${total < 0 ? '' : '+'}${total} ${label}`)
+    })
   } else if (sheet.systemId === 'dx3rd') {
     initiative = numberOf(data.initiative)
     const hp = numberOf(data.maxHp)
@@ -77,8 +101,10 @@ export function createCcfoliaToken(sheet: Sheet) {
     }
   }
 
-  return { kind: 'character' as const, data: {
+  const token = { kind: 'character' as const, data: {
     name, status: statuses, params, commands: commands.join('\n'),
     ...(initiative === null ? {} : { initiative }),
   } }
+  assertCcfoliaToken(token)
+  return token
 }
