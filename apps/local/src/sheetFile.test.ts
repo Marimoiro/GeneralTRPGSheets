@@ -1,17 +1,34 @@
 import { describe, expect, it } from 'vitest'
 import { strFromU8, unzipSync } from 'fflate'
-import { createValidator } from '@general-trpg-sheets/sheet-kit'
+import { createValidator, type Sheet } from '@general-trpg-sheets/sheet-kit'
 import { systems } from './testSystems'
 import { assertCcfoliaToken } from '../../../sheet-kit/common/formats/ccfolia'
-import { parseSheetFile, serializeSheetFile, sheetFileFormats } from './sheetFile'
+import { downloadFileName, parseSheetFile, serializeSheetFile, sheetFileFormats } from './sheetFile'
 
 const validators = new Map(systems.map(system => [system.id, createValidator(system)]))
 const [system] = systems
 const sheet = { systemId: system.id, blueprintVersion: system.version, data: { ...system.initialData, name: '検証キャラクター' } }
 
 describe('シートファイル', () => {
-  it('ユドナリウム駒はカオスフレアの出力にだけ表示し、補正後の値とパレットをZIPに収める', async () => {
-    expect(systems.filter(s => sheetFileFormats(s.id, 'export').some(f => f.id === 'udonarium')).map(s => s.id)).toEqual(['cfsc'])
+  it('ダウンロード名はタイトルを優先し、形式ごとの拡張子を保持する', () => {
+    for (const suffix of ['.zip', '.sheet.json', '.ytsheet.json']) {
+      expect(downloadFileName({ ...sheet, profile: { title: ' 篝火 ' } }, suffix)).toBe('篝火' + suffix)
+    }
+    expect(downloadFileName(sheet, '.zip')).toBe('検証キャラクター.zip')
+    expect(downloadFileName({ ...sheet, data: {} }, '.zip')).toBe('シート.zip')
+  })
+
+  it('ファイル名の禁止文字・予約名・長い日本語タイトルを処理する', () => {
+    const file = (title: string) => downloadFileName({ ...sheet, profile: { title } }, '.sheet.json')
+    expect(file('A/B:C?')).toBe('A_B_C_.sheet.json')
+    expect(file('CON')).toBe('_CON.sheet.json')
+    expect(file('...')).toBe('シート.sheet.json')
+    const long = file('猫🐈'.repeat(40))
+    expect(new TextEncoder().encode(long).length).toBeLessThanOrEqual(255)
+    expect(long).toMatch(/^(猫🐈)+猫?\.sheet\.json$/u)
+  })
+  it('カオスフレアのユドナリウム駒に補正後の値とパレットを収める', async () => {
+    expect(systems.filter(s => sheetFileFormats(s.id, 'export').some(f => f.id === 'udonarium')).map(s => s.id)).toEqual(['cfsc', 'dx3rd'])
     expect(sheetFileFormats('cfsc', 'import').map(f => f.id)).toEqual(['native'])
     const format = sheetFileFormats('cfsc', 'export').find(f => 'archive' in f)!
     const zip = await format.archive({
@@ -19,7 +36,8 @@ describe('シートファイル', () => {
       data: {
         name: 'A&B<聖戦士>', corona: '聖戦士', branches: [{ meme: 'フォーリナー', branch: '切り札' }],
         bonus: 'society', equipment: [{ hp: 4, action: -2 }], hpMod: -1, actionMod: 1,
-        meleeOverride: 8, meleeGrowth: 2, meleeMod: -1, memo: '非公開メモ',
+        meleeOverride: 8, meleeGrowth: 2, meleeMod: -1, notes: '非公開メモ',
+        powers: [{ name: '一閃', level: 1, extraLevel: 1, ability: '【白兵値】', timing: 'メジャー', cost: 'HP2' }],
       },
     })
     expect(zip.type).toBe('application/zip')
@@ -31,8 +49,12 @@ describe('シートファイル', () => {
     expect(xml).toContain('name="HP" type="numberResource" currentValue="19">19</data>')
     expect(xml).toContain('name="LP" type="numberResource" currentValue="9">9</data>')
     expect(xml).toContain('name="行動値">6</data>')
-    expect(xml).toContain('<chat-palette dicebot="ChaosFlare">CF+6 肉体')
-    expect(xml).toContain('CF+9 白兵値')
+    expect(xml).toContain('<chat-palette dicebot="ChaosFlare">■ 基本情報')
+    expect(xml).toContain('フォーリナー：切り札')
+    expect(xml).toContain('《一閃》Lv2 / メジャー / 【白兵値】 / 代償 HP2')
+    expect(xml).toContain('2D6+{白兵値}+{判定修正} 判定／--／《一閃》Lv2')
+    expect(xml).toContain('2D6+{行動値}+{判定修正} 【行動値】判定')
+    expect(xml).toContain('name="白兵値">9</data>')
   })
 
   it('駒の画像は先頭の1枚だけをSHA-256の識別子で参照する', async () => {
@@ -47,7 +69,41 @@ describe('シートファイル', () => {
     expect(strFromU8(files[id + '.png'])).toBe('abc')
     const xml = strFromU8(files['data.xml'])
     expect(xml).toContain('type="image">' + id + '</data>')
-    expect(xml).toContain('CF+0 肉体\nCF-2 白兵値')
+    expect(xml).toContain('name="肉体">0</data>')
+    expect(xml).toContain('name="白兵値">-2</data>')
+  })
+
+  it('DX3rdのユドナリウム駒は技能・ロイス・侵蝕率別の自動計算と手入力を反映する', async () => {
+    const format = sheetFileFormats('dx3rd', 'export').find(f => 'archive' in f)!
+    const combo = { name: '炎', comboId: 'a', combination: '《集中》', skill: '〈ＲＣ〉', baseModifiers: 1 }
+    const zip = await format.archive({
+      systemId: 'dx3rd', blueprintVersion: 1, profile: { playerName: 'PL1' },
+      data: {
+        name: '篝火', codeName: '狐', body: 2, sense: 1, mind: 3, social: 3, erosionAdjustment: 34,
+        skills: [{ name: 'ＲＣ', ability: '精神', level: 2, modifier: 1 }],
+        lois: [{ name: 'A', state: 'Dロイス' }, { name: 'B', state: 'ロイス' }, { name: 'C', state: 'タイタス' }],
+        effects: [{ name: '集中', level: 2, critical: '-Lv', attackEffect: 'Lv*3+9', cost: '2' }],
+        combos: [{ ...combo, condition: '100%未満' }, { ...combo, condition: '100%以上' },
+          { ...combo, condition: '追加', checkBonus: '2DX+1D-1', critical: 6, attack: 38 },
+          { name: '旧形式', dice: 6, modifier: 2, critical: 8, attack: 14 }],
+        notes: '非公開メモ',
+      },
+    })
+    const xml = strFromU8(unzipSync(new Uint8Array(await zip.arrayBuffer()))['data.xml'])
+    expect(xml).toContain('dicebot="DoubleCross"')
+    expect(xml).toContain('name="PL">PL1</data>')
+    expect(xml).toContain('name="ロイス" type="numberResource" currentValue="1">6</data>')
+    expect(xml).toContain('name="侵蝕率" type="numberResource" currentValue="34">200</data>')
+    expect(xml).toContain('〈白兵〉判定')
+    expect(xml).toContain('name="RC">3</data>')
+    expect(xml).toContain('(3+{DB})DX(8+{CB})+3+{AB} 判定／100%未満／炎')
+    expect(xml).toContain('(3+{DB})DX(7+{CB})+3+{AB} 判定／100%以上／炎')
+    expect(xml).toContain('D10+18+{AtkB} ダメージ／100%以上／炎')
+    expect(xml).toContain('(5+{DB})DX(6+{CB})-1+{AB} 判定／追加／炎')
+    expect(xml).toContain('1D10 達成値加算／追加／炎')
+    expect(xml).toContain('(6+{DB})DX(8+{CB})+2+{AB} 判定／--／旧形式')
+    expect(xml).toContain('D10+14+{AtkB} ダメージ／--／旧形式')
+    expect(xml).not.toContain('非公開メモ')
   })
 
   it.each(['dx3rd', 'coc6', 'coc7', 'cfsc'])('%s のコピー用JSONが共通の駒スキーマを満たす', id => {
@@ -197,12 +253,12 @@ describe('ゆとシート DX3rd JSON', () => {
     expect(token).toMatchObject({ kind: 'character', data: { name: '聖戦士', initiative: 6, status: [
       { label: 'HP', value: 19, max: 19 }, { label: 'LP', value: 9, max: 9 },
     ] } })
-    expect(token.data.params).toHaveLength(10)
+    expect(token.data.params).toContainEqual({ label: '判定修正', value: '0' })
     expect(token.data.params).toContainEqual({ label: '白兵値', value: '9' })
-    expect(token.data.commands.split('\n')).toHaveLength(9)
-    expect(token.data.commands).toContain('CF+6 肉体')
-    expect(token.data.commands).toContain('CF+9 白兵値')
-    expect(token.data.commands).not.toContain('行動値')
+    expect(token.data.commands.split('\n').filter((s: string) => s.startsWith('2D6+'))).toEqual(
+      ['肉体', '技術', '魔術', '社会', '根源', '白兵値', '射撃値', '回避値', '心魂値', '行動値']
+        .map(label => `2D6+{${label}}+{判定修正} 【${label}】判定`),
+    )
     expect(sheetFileFormats('cfsc', 'import').map(item => item.id)).toEqual(['native'])
   })
 
@@ -214,21 +270,104 @@ describe('ゆとシート DX3rd JSON', () => {
     }))
     expect(token.data.status).toEqual([])
     expect(token.data).not.toHaveProperty('initiative')
-    expect(token.data.commands).toBe('CF+0 肉体\nCF-2 白兵値')
+    expect(token.data.params).toEqual(expect.arrayContaining([
+      { label: '肉体', value: '0' }, { label: '白兵値', value: '-2' },
+    ]))
+    expect(token.data.commands).not.toContain('2D6+{射撃値}')
   })
 
-  it('DX3rdのココフォリア駒に行動値、基本侵蝕率、技能判定を含める', () => {
+  it('カオスフレアの両形式で特技を選べ、装備と一般装備はチャパレに含めない', async () => {
+    const formats = sheetFileFormats('cfsc', 'export')
+    const cc = formats.filter(f => 'serialize' in f).find(f => f.id === 'ccfolia')!
+    const udon = formats.find(f => 'archive' in f)!
+    const input: Sheet = { systemId: 'cfsc', blueprintVersion: 1, data: {
+      meleeOverride: 9,
+      powers: [{ name: '斬撃', ability: '白兵', level: 1, extraLevel: 1 }, { name: '加護', timing: '常時' }],
+      equipment: [{ name: '長剣', kind: '白兵', damage: '2D6+8' }],
+      items: [{ name: '薬草' }],
+    } }
+    const zip = await udon.archive(input)
+    const xml = strFromU8(unzipSync(new Uint8Array(await zip.arrayBuffer()))['data.xml'])
+    const commands = xml.split('<chat-palette dicebot="ChaosFlare">')[1].split('</chat-palette>')[0]
+    for (const text of [JSON.parse(cc.serialize(input)).data.commands, commands]) {
+      expect(text).toContain('2D6+{白兵値}+{判定修正} 判定／--／《斬撃》Lv2')
+      expect(text).toContain('《加護》Lv1 / 常時')
+      expect(text).not.toMatch(/長剣|薬草|2D6\+8/)
+    }
+  })
+
+  it.each([0, 1, 2])('DX3rdの駒でDロイス%d件のときのロイス上限と侵蝕率を確認する', async count => {
+    const formats = sheetFileFormats('dx3rd', 'export')
+    const cc = formats.filter(f => 'serialize' in f).find(f => f.id === 'ccfolia')!
+    const udon = formats.find(f => 'archive' in f)!
+    const data = {
+      erosionAdjustment: 34,
+      lois: [
+        { name: 'A', state: 'ロイス' }, { name: 'B', state: 'Sロイス' },
+        { name: 'C', state: 'タイタス' }, { name: '', state: 'ロイス' },
+        ...Array.from({ length: count }, (_, i) => ({ name: 'D' + i, state: 'Dロイス' })),
+      ],
+    }
+    const input = { systemId: 'dx3rd', blueprintVersion: 1, data }
+    const max = 7 - count
+    expect(JSON.parse(cc.serialize(input)).data.status).toEqual(expect.arrayContaining([
+      { label: '侵蝕率', value: 34, max: 200 }, { label: 'ロイス', value: 2, max },
+    ]))
+    const zip = await udon.archive(input)
+    const xml = strFromU8(unzipSync(new Uint8Array(await zip.arrayBuffer()))['data.xml'])
+    expect(xml).toContain('name="侵蝕率" type="numberResource" currentValue="34">200</data>')
+    expect(xml).toContain('name="ロイス" type="numberResource" currentValue="2">' + max + '</data>')
+  })
+
+  it('攻撃力が0や未記入でも判定とダメージを条件ごとに別の行で出力する', async () => {
+    const formats = sheetFileFormats('dx3rd', 'export')
+    const cc = formats.filter(f => 'serialize' in f).find(f => f.id === 'ccfolia')!
+    const udon = formats.find(f => 'archive' in f)!
+    const combo = { comboId: 'a', name: '一閃', skill: '〈白兵〉' }
+    const input: Sheet = { systemId: 'dx3rd', blueprintVersion: 1, data: {
+      body: 4, skills: [{ name: '白兵', ability: '肉体', level: 2 }],
+      combos: [
+        { ...combo, condition: '100%未満', attack: 0, critical: 8 },
+        { ...combo, condition: '100%以上', check: '7DX+3', critical: 7 },
+      ],
+    } }
+    const json = JSON.parse(cc.serialize(input))
+    const xml = strFromU8(unzipSync(new Uint8Array(await (await udon.archive(input)).arrayBuffer()))['data.xml'])
+    for (const text of [json.data.commands, xml]) {
+      expect(text.split('\n')).toEqual(expect.arrayContaining([
+        '(4+{DB})DX(8+{CB})+2+{AB} 判定／100%未満／一閃',
+        '{ダメージダイス数}D10+0+{AtkB} ダメージ／100%未満／一閃',
+        '(7+{DB})DX(7+{CB})+3+{AB} 判定／100%以上／一閃',
+        '{ダメージダイス数}D10+0+{AtkB} ダメージ／100%以上／一閃',
+      ]))
+    }
+  })
+
+  it('DX3rdのココフォリア駒で技能・単独のエフェクト・条件付きコンボを選べる', () => {
     const format = sheetFileFormats('dx3rd', 'export').filter(item => 'serialize' in item).find(item => item.id === 'ccfolia')!
     const token = JSON.parse(format.serialize({
       systemId: 'dx3rd', blueprintVersion: 1,
       data: {
         name: 'オーヴァード', body: 3, mind: 2, sense: 4, social: 1, initiativeAdjustment: 1,
         erosionFixed: 1, fixedErosion: 35, skills: [{ name: '白兵', ability: '肉体', level: 2, modifier: -1 }],
+        effects: [
+          { name: '単独', level: 2, timing: 'オート', target: '自身', cost: '3' },
+          { name: '集中', level: 2, critical: '-Lv', attackEffect: 'Lv*3' },
+        ],
+        combos: [{ name: '斬撃', skill: '白兵', combination: '《集中》', condition: '100%以上' }],
       },
     }))
     expect(token.data).toMatchObject({
-      initiative: 11, status: [{ label: 'HP', value: 28, max: 28 }, { label: '侵蝕率', value: 35, max: 0 }],
-      commands: '3DX+1 白兵',
+      initiative: 11, status: expect.arrayContaining([{ label: 'HP', value: 28, max: 28 }, { label: '侵蝕率', value: 35, max: 200 }]),
     })
+    expect(token.data.params).toContainEqual({ label: '白兵', value: '1' })
+    expect(token.data.params).toContainEqual({ label: 'C値修正', value: '0' })
+    expect(token.data.commands.split('\n')).toEqual(expect.arrayContaining([
+      '({肉体}+{DB})DX(10+{CB})+{白兵}+{AB} 〈白兵〉判定',
+      '《単独》Lv2 / オート / 自身 / 侵蝕 3',
+      '(3+{DB})DX(7+{CB})+1+{AB} 判定／100%以上／斬撃',
+      '{ダメージダイス数}D10+9+{AtkB} ダメージ／100%以上／斬撃',
+      '//DB={侵蝕率ダイスボーナス}+{ダイス修正}',
+    ]))
   })
 })

@@ -10,6 +10,23 @@ export type SheetValidators = ReadonlyMap<string, (sheet: Sheet) => string[]>
 const nativeFormat = { id: 'native', label: 'このアプリのシート', suffix: '.sheet.json', serialize: serializeSheetFile } as const
 export type SheetFileFormat = typeof nativeFormat | ExternalFormat
 
+export function downloadFileName(sheet: Sheet, suffix: string) {
+  const title = sheet.profile?.title?.trim() || (typeof sheet.data.name === 'string' ? sheet.data.name.trim() : '')
+  const safe = title.replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g, '_')
+    .replace(/^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?= *(?:\.|$))/i, '_$1')
+  // Leave room for compound extensions on filesystems with a 255-byte name limit.
+  const encoder = new TextEncoder()
+  let remaining = 255 - encoder.encode(suffix).length
+  let stem = ''
+  for (const char of safe) {
+    remaining -= encoder.encode(char).length
+    if (remaining < 0) break
+    stem += char
+  }
+  stem = stem.replace(/[. ]+$/, '') || 'シート'
+  return stem + suffix
+}
+
 export function sheetFileFormats(systemId: string, direction: 'import' | 'export' = 'import'): SheetFileFormat[] {
   return [nativeFormat, ...systemFormats(systemId).filter(format => direction === 'export' || 'parse' in format)]
 }

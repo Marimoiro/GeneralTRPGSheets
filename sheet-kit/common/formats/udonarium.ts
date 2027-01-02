@@ -1,13 +1,15 @@
 import type { Sheet } from '../core/contracts'
-import { tokenData, type TokenBuilder } from './token'
+import { tokenData, type Palette, type TokenBuilder } from './token'
 
 function xml(value: string) {
   return value.replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, '')
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
-async function createUdonariumZip(sheet: Sheet, build: TokenBuilder, dicebot: string) {
-  const { name, statuses, params, commands } = tokenData(sheet, build)
+async function createUdonariumZip(sheet: Sheet, build: TokenBuilder, dicebot: string, palette: Palette) {
+  const token = tokenData(sheet, build)
+  const { name, statuses } = token
+  const { groups, commands } = palette(sheet, token)
   const portrait = sheet.images?.[0]?.src
   const { strToU8, zipSync } = await import('fflate')
   const files: Record<string, Uint8Array> = {}
@@ -22,7 +24,11 @@ async function createUdonariumZip(sheet: Sheet, build: TokenBuilder, dicebot: st
   }
   const resources = statuses.map(s =>
     `<data name="${xml(s.label)}" type="numberResource" currentValue="${s.value}">${s.max}</data>`)
-  const attributes = params.map(p => `<data name="${xml(p.label)}">${xml(p.value)}</data>`)
+  const details = Object.entries(groups).filter(([, entries]) => entries.length).map(([title, entries]) => {
+    const content = entries.map(p =>
+      `<data name="${xml(p.label)}"${p.note ? ' type="note"' : ''}>${xml(p.value)}</data>`)
+    return `<data name="${xml(title)}">${content.join('')}</data>`
+  })
   files['data.xml'] = strToU8(`<?xml version="1.0" encoding="UTF-8"?>
 <character location.name="table" location.x="0" location.y="0" posZ="0" rotate="0" roll="0">
   <data name="character">
@@ -30,7 +36,7 @@ async function createUdonariumZip(sheet: Sheet, build: TokenBuilder, dicebot: st
     <data name="common"><data name="name">${xml(name)}</data><data name="size">1</data></data>
     <data name="detail">
       <data name="リソース">${resources.join('')}</data>
-      <data name="能力値">${attributes.join('')}</data>
+      ${details.join('\n      ')}
     </data>
   </data>
   <chat-palette dicebot="${xml(dicebot)}">${xml(commands.join('\n'))}</chat-palette>
@@ -38,10 +44,10 @@ async function createUdonariumZip(sheet: Sheet, build: TokenBuilder, dicebot: st
   return new Blob([new Uint8Array(zipSync(files, { level: 0 }))], { type: 'application/zip' })
 }
 
-export function udonariumFormat(build: TokenBuilder, dicebot: string) {
+export function udonariumFormat(build: TokenBuilder, dicebot: string, palette: Palette) {
   return {
     id: 'udonarium', label: 'ユドナリウム駒', suffix: '.zip',
-    exportNote: 'ZIPを解凍せずにユドナリウムの盤面にドラッグ＆ドロップしてください。画像がある場合は先頭の1枚を含めます。',
-    archive: (sheet: Sheet) => createUdonariumZip(sheet, build, dicebot),
+    exportNote: '基本情報・判定・特技などの戦闘データと先頭の画像を含みます。ZIPを解凍せずユドナリウムの盤面にドラッグ＆ドロップしてください。',
+    archive: (sheet: Sheet) => createUdonariumZip(sheet, build, dicebot, palette),
   } as const
 }

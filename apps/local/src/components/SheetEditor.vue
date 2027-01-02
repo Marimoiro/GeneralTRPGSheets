@@ -6,7 +6,7 @@ import { ConfirmDialog, SheetContent, SheetProfileFields, SheetSaveConflictError
 import { parseSheetProfile } from '@general-trpg-sheets/sheet-kit/profile'
 import { prepareSheet } from '@general-trpg-sheets/sheet-kit/systems'
 import { rememberSheetEdit } from '../recentSheets'
-import { checkSheet, maxSheetFileBytes, maxSheetFileMiB, parseSheetFile, serializeSheetFile, sheetFileFormats } from '../sheetFile'
+import { checkSheet, downloadFileName, maxSheetFileBytes, maxSheetFileMiB, parseSheetFile, serializeSheetFile, sheetFileFormats } from '../sheetFile'
 import SheetImageGallery from './SheetImageGallery.vue'
 import SheetToolbar from './SheetToolbar.vue'
 import { provideSystemText } from '@general-trpg-sheets/sheet-kit/i18n'
@@ -153,7 +153,7 @@ async function downloadSheet(formatId: string) {
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = props.sheetId + format.suffix
+  anchor.download = downloadFileName(props.sheet, format.suffix)
   document.body.append(anchor)
   anchor.click()
   anchor.remove()

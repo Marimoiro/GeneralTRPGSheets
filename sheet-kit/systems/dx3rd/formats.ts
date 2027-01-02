@@ -1,5 +1,7 @@
 import { ccfoliaFormat } from '../../common/formats/ccfolia'
 import token from './token'
+import { udonariumFormat } from '../../common/formats/udonarium'
+import palette from './palette'
 import type { Sheet } from '../../common/core/contracts'
 import { convertYtSheetDx3rd, exportYtSheetDx3rd } from './ytsheet-import'
 
@@ -10,4 +12,4 @@ const dx3rdFormat = {
   parse: (source: Record<string, unknown>) => convertYtSheetDx3rd(source),
 } as const
 
-export default [dx3rdFormat, ccfoliaFormat(token)] as const
+export default [dx3rdFormat, ccfoliaFormat(token, palette), udonariumFormat(token, 'DoubleCross', palette)] as const

@@ -26,7 +26,7 @@ function legacyComboKey(row: TableRow) {
 const abilityKeys = new Map([
   ['肉体', 'body'], ['感覚', 'sense'], ['精神', 'mind'], ['社会', 'social'],
 ])
-const fixedSkillAbilities = new Map([
+export const fixedSkillAbilities = new Map([
   ['白兵', '肉体'], ['回避', '肉体'], ['射撃', '感覚'], ['知覚', '感覚'],
   ['RC', '精神'], ['意志', '精神'], ['交渉', '社会'], ['調達', '社会'],
 ])
@@ -34,7 +34,7 @@ const skillCategories = new Map([
   ['運転', '肉体'], ['芸術', '感覚'], ['知識', '精神'], ['情報', '社会'],
 ])
 
-function normalizeSkill(value: string) {
+export function normalizeSkill(value: string) {
   return value.normalize('NFKC').trim().replace(/^[<〈〖]|[>〉〗]$/g, '')
 }
 

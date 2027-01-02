@@ -1,7 +1,7 @@
 import { Ajv } from 'ajv'
 import schema from './ccfolia.schema.json'
 import type { Sheet } from '../core/contracts'
-import { tokenData, type TokenBuilder } from './token'
+import { tokenData, type Palette, type TokenBuilder } from './token'
 
 const validate = new Ajv({ ownProperties: true, strictNumbers: true }).compile(schema)
 
@@ -13,13 +13,17 @@ export function assertCcfoliaToken(token: unknown) {
   throw new Error(`ココフォリア駒の出力形式に誤りがあります（${path || '/'}）。`)
 }
 
-export function ccfoliaFormat(build: TokenBuilder) {
+export function ccfoliaFormat(build: TokenBuilder, palette?: Palette) {
   return {
     id: 'ccfolia', label: 'ココフォリア駒', suffix: 'クリップボード',
     exportAction: 'コピー',
     exportNote: 'コピーしたデータをココフォリアの盤面に貼り付けます。立ち絵はココフォリア側で設定できます。',
     serialize(sheet: Sheet) {
-      const { name, statuses, params, commands, initiative } = tokenData(sheet, build)
+      const base = tokenData(sheet, build)
+      const { name, statuses, initiative } = base
+      const expanded = palette?.(sheet, base)
+      const params = expanded?.params ?? base.params
+      const commands = expanded?.commands ?? base.commands
       const token = { kind: 'character', data: {
         name, status: statuses, params, commands: commands.join('\n'),
         ...(initiative === null ? {} : { initiative }),
