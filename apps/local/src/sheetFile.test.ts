@@ -52,8 +52,8 @@ describe('シートファイル', () => {
     expect(xml).toContain('<chat-palette dicebot="ChaosFlare">■ 基本情報')
     expect(xml).toContain('フォーリナー：切り札')
     expect(xml).toContain('《一閃》Lv2 / メジャー / 【白兵値】 / 代償 HP2')
-    expect(xml).toContain('2D6+{白兵値}+{判定修正} 判定／--／《一閃》Lv2')
-    expect(xml).toContain('2D6+{行動値}+{判定修正} 【行動値】判定')
+    expect(xml).toContain('CF+{白兵値}+{判定修正} 判定／--／《一閃》Lv2')
+    expect(xml).toContain('CF+{行動値}+{判定修正} 【行動値】判定')
     expect(xml).toContain('name="白兵値">9</data>')
   })
 
@@ -255,9 +255,9 @@ describe('ゆとシート DX3rd JSON', () => {
     ] } })
     expect(token.data.params).toContainEqual({ label: '判定修正', value: '0' })
     expect(token.data.params).toContainEqual({ label: '白兵値', value: '9' })
-    expect(token.data.commands.split('\n').filter((s: string) => s.startsWith('2D6+'))).toEqual(
+    expect(token.data.commands.split('\n').filter((s: string) => s.startsWith('CF+'))).toEqual(
       ['肉体', '技術', '魔術', '社会', '根源', '白兵値', '射撃値', '回避値', '心魂値', '行動値']
-        .map(label => `2D6+{${label}}+{判定修正} 【${label}】判定`),
+        .map(label => `CF+{${label}}+{判定修正} 【${label}】判定`),
     )
     expect(sheetFileFormats('cfsc', 'import').map(item => item.id)).toEqual(['native'])
   })
@@ -273,7 +273,7 @@ describe('ゆとシート DX3rd JSON', () => {
     expect(token.data.params).toEqual(expect.arrayContaining([
       { label: '肉体', value: '0' }, { label: '白兵値', value: '-2' },
     ]))
-    expect(token.data.commands).not.toContain('2D6+{射撃値}')
+    expect(token.data.commands).not.toContain('CF+{射撃値}')
   })
 
   it('カオスフレアの両形式で特技を選べ、装備と一般装備はチャパレに含めない', async () => {
@@ -290,7 +290,7 @@ describe('ゆとシート DX3rd JSON', () => {
     const xml = strFromU8(unzipSync(new Uint8Array(await zip.arrayBuffer()))['data.xml'])
     const commands = xml.split('<chat-palette dicebot="ChaosFlare">')[1].split('</chat-palette>')[0]
     for (const text of [JSON.parse(cc.serialize(input)).data.commands, commands]) {
-      expect(text).toContain('2D6+{白兵値}+{判定修正} 判定／--／《斬撃》Lv2')
+      expect(text).toContain('CF+{白兵値}+{判定修正} 判定／--／《斬撃》Lv2')
       expect(text).toContain('《加護》Lv1 / 常時')
       expect(text).not.toMatch(/長剣|薬草|2D6\+8/)
     }

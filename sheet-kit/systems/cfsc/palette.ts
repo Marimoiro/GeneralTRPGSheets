@@ -16,7 +16,7 @@ const palette: Palette = ({ data, profile }, { name, params }) => {
   const defenses = fields({ 肉体防御: data.defenseBody, 技術防御: data.defenseTech,
     魔術防御: data.defenseMagic, 社会防御: data.defenseSociety })
   const adjustments = fields({ 判定修正: 0 })
-  const roll = (label: string) => `2D6+{${label}}+{判定修正}`
+  const roll = (label: string) => `CF+{${label}}+{判定修正}`
   const powers = rows(data.powers).filter(p => oneLine(p.name)).map(p => {
     const lv = Number(p.level ?? 1) + Number(p.extraLevel ?? 0)
     const title = `《${oneLine(p.name)}》Lv${lv}`
