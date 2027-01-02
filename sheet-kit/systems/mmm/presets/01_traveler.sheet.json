@@ -1,0 +1,263 @@
+{
+  "systemId": "mmm",
+  "blueprintVersion": 1,
+  "profile": {
+    "title": "名もなき旅人"
+  },
+  "data": {
+    "name": "名もなき旅人",
+    "reading": "",
+    "age": "",
+    "gender": "",
+    "race": "人間",
+    "job": "",
+    "origin": "",
+    "classes": [
+      {
+        "name": "旅人",
+        "initial": 1
+      },
+      {
+        "name": "戦人",
+        "initial": 2
+      }
+    ],
+    "bodyMod": 3,
+    "perceptionMod": 3,
+    "willMod": null,
+    "sensitivityMod": null,
+    "societyMod": null,
+    "sewingMod": null,
+    "hpMod": null,
+    "mpMod": null,
+    "powers": [
+      {
+        "name": "旅空の住人",
+        "source": "旅人",
+        "level": 1,
+        "kind": "必",
+        "timing": "常時",
+        "check": "自動成功",
+        "difficulty": "なし",
+        "target": "自身",
+        "range": "なし",
+        "cost": "なし",
+        "uses": "なし",
+        "page": "MMM P168",
+        "detail": "肉体・知覚の基本値に各+3。その他補正に反映済み。",
+        "autoClass": "旅人"
+      },
+      {
+        "name": "勇猛なる血",
+        "source": "戦人",
+        "level": 1,
+        "kind": "必",
+        "timing": "常時",
+        "check": "自動成功",
+        "difficulty": "なし",
+        "target": "自身",
+        "range": "なし",
+        "cost": "なし",
+        "uses": "なし",
+        "page": "MMM P156",
+        "detail": "耐久+5を反映済み。命中と肉体の判定はC値−1。",
+        "autoClass": "戦人"
+      },
+      {
+        "name": "遍歴の鍛え",
+        "source": "旅人",
+        "level": 1,
+        "kind": "ビルドイン",
+        "timing": "常時",
+        "check": "自動成功",
+        "difficulty": "なし",
+        "target": "自身",
+        "range": "なし",
+        "cost": "なし",
+        "uses": "なし",
+        "page": "MMM P169",
+        "detail": "命中・回避に各+1を反映済み。"
+      },
+      {
+        "name": "運命の糸",
+        "source": "旅人",
+        "level": 1,
+        "kind": "-",
+        "timing": "イニシアチブ",
+        "check": "自動成功",
+        "difficulty": "なし",
+        "target": "単体☆",
+        "range": "視界",
+        "cost": "3MP",
+        "uses": "なし",
+        "page": "MMM P169",
+        "detail": "演目中に最大2体とパートナー関係を結ぶ。"
+      },
+      {
+        "name": "広き見聞",
+        "source": "旅人",
+        "level": 1,
+        "kind": "術",
+        "timing": "判定の直前",
+        "check": "自動成功",
+        "difficulty": "なし",
+        "target": "自身",
+        "range": "なし",
+        "cost": "3MP",
+        "uses": "シーン1回",
+        "page": "MMM P169",
+        "detail": "情報収集に+3。"
+      },
+      {
+        "name": "無双の一撃",
+        "source": "戦人",
+        "level": 2,
+        "kind": "-",
+        "timing": "メジャー",
+        "check": "命中",
+        "difficulty": "対決",
+        "target": "単体",
+        "range": "武器",
+        "cost": "3MP",
+        "uses": "なし",
+        "page": "MMM P157",
+        "detail": "物理攻撃の威力を10点加算。"
+      },
+      {
+        "name": "出会いが生む力",
+        "source": "旅人",
+        "level": 1,
+        "kind": "-",
+        "timing": "DR直後",
+        "check": "自動成功",
+        "difficulty": "なし",
+        "target": "自身",
+        "range": "なし",
+        "cost": "6MP",
+        "uses": "シーン1回",
+        "page": "MMM P169",
+        "detail": "パートナー1人につき1D6のダメージ増減。"
+      }
+    ],
+    "equipment": [
+      {
+        "slot": "右手",
+        "name": "紡ぐ者の剣",
+        "hit": 1,
+        "attribute": "斬",
+        "attack": "+7",
+        "damage": 7,
+        "range": "至近",
+        "equipped": 1,
+        "points": 20
+      },
+      {
+        "slot": "左手",
+        "equipped": 1
+      },
+      {
+        "slot": "防具",
+        "kind": "防具",
+        "name": "衣服",
+        "slash": 1,
+        "pierce": 0,
+        "blunt": 1,
+        "equipped": 1,
+        "points": 0
+      },
+      {
+        "slot": "アクセ",
+        "kind": "ｱｸｾｻﾘ",
+        "name": "みかわしのマント",
+        "detail": "防御判定前に達成値+2。各シーン1回。MMM P195",
+        "equipped": 1,
+        "points": 10
+      }
+    ],
+    "powerModifiers": [
+      {
+        "name": "遍歴の鍛え",
+        "hit": 1,
+        "dodge": 1
+      },
+      {
+        "name": "勇猛なる血",
+        "endurance": 5
+      }
+    ],
+    "items": [
+      {
+        "name": "雫石",
+        "quantity": 1,
+        "detail": "MMM P196",
+        "points": 10
+      },
+      {
+        "name": "毒消し",
+        "quantity": 1,
+        "detail": "MMM P196",
+        "points": 5
+      },
+      {
+        "name": "干しナツメ",
+        "quantity": 1,
+        "detail": "MMM P197",
+        "points": 5
+      }
+    ],
+    "partnerChanges": 0,
+    "startingLevel": 3,
+    "linkLevelXp": 1,
+    "earned": 0,
+    "spent": 0,
+    "notes": "出典：F.E.A.R.『モノトーンミュージアムRPG 改訂版』サンプルキャラクター「名もなき旅人」\nhttps://fear.co.jp/mono/dlc/mmr_rb_sc01.pdf\n効果欄はプレイ用の要約です。参照Pは基本ルールブックのページです。",
+    "circumstance": "",
+    "personality": "",
+    "movementMod": null,
+    "sprintMod": null,
+    "fundsMod": null,
+    "wealthMod": null,
+    "connections": [
+      {},
+      {},
+      {}
+    ],
+    "specials": [
+      {
+        "name": "虚構現出",
+        "timing": "オート",
+        "cost": "剥離値+4",
+        "uses": "なし",
+        "detail": "使用された逸脱能力を無効化。（MMM P185）"
+      },
+      {
+        "name": "憤怒の一撃",
+        "timing": "DR直前",
+        "cost": "剥離値+3",
+        "uses": "なし",
+        "detail": "単体への与ダメージに8D6を追加。軽減不可。（MMM P185）"
+      }
+    ],
+    "plans": [],
+    "historyNotes": "",
+    "history": [],
+    "birthplace": "",
+    "feature": "",
+    "eyes": "",
+    "hair": "",
+    "skin": "",
+    "build": "",
+    "height": "",
+    "weight": "",
+    "originEffect": "",
+    "circumstanceEffect": "",
+    "erosionMod": null,
+    "creationBonus": "perception",
+    "bodyGrowth": null,
+    "perceptionGrowth": null,
+    "willGrowth": null,
+    "sensitivityGrowth": null,
+    "societyGrowth": null,
+    "sewingGrowth": null
+  }
+}

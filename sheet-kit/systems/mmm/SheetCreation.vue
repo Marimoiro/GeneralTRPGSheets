@@ -221,12 +221,12 @@ function update(index: number, key: string, value: Cell) {
 </template>
 
 <style scoped>
-.regulation { display: grid; grid-template-columns: auto 12rem 8rem 9rem; width: fit-content; max-width: 100%; align-items: center; gap: .5rem; }
+.regulation { display: grid; grid-template-columns: auto minmax(0, 12rem) 8rem 9rem; max-width: 32.75rem; align-items: center; gap: .5rem; }
 .summary.xp { margin: .375rem 0 0; }
 .over-budget { color: var(--q-negative); }
 .level-warning { color: color-mix(in srgb, var(--q-negative, #c10015) 75%, var(--sheet-foreground, #0f172a)); }
 @media (max-width: 760px) {
-  .regulation { width: 100%; grid-template-columns: auto repeat(2, minmax(0, 1fr)); }
+  .regulation { max-width: none; grid-template-columns: auto repeat(2, minmax(0, 1fr)); }
   .regulation > :nth-child(2) { grid-column: 2 / -1; }
   .regulation > :nth-child(3) { grid-column: 2; }
 }

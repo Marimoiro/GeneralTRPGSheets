@@ -1,0 +1,264 @@
+{
+  "systemId": "mmm",
+  "blueprintVersion": 1,
+  "profile": {
+    "title": "針の魔女"
+  },
+  "data": {
+    "name": "針の魔女",
+    "reading": "",
+    "age": "",
+    "gender": "",
+    "race": "人間",
+    "job": "",
+    "origin": "",
+    "classes": [
+      {
+        "name": "裁縫師",
+        "initial": 3
+      }
+    ],
+    "bodyMod": null,
+    "perceptionMod": null,
+    "willMod": null,
+    "sensitivityMod": null,
+    "societyMod": null,
+    "sewingMod": null,
+    "hpMod": null,
+    "mpMod": null,
+    "powers": [
+      {
+        "name": "魔術裁縫具",
+        "source": "裁縫師",
+        "level": 1,
+        "kind": "必、ア",
+        "timing": "常時",
+        "check": "自動成功",
+        "difficulty": "なし",
+        "target": "自身",
+        "range": "なし",
+        "cost": "なし",
+        "uses": "なし",
+        "page": "MMM P170",
+        "detail": "糸電話・裁縫道具を常備化。",
+        "autoClass": "裁縫師"
+      },
+      {
+        "name": "千々繋ぐ糸",
+        "source": "裁縫師",
+        "level": 1,
+        "kind": "-",
+        "timing": "判定の直前",
+        "check": "自動成功",
+        "difficulty": "なし",
+        "target": "自身",
+        "range": "なし",
+        "cost": "2MP",
+        "uses": "シーン1回",
+        "page": "MMM P171",
+        "detail": "社会判定・情報収集に縫製を使用。"
+      },
+      {
+        "name": "返し縫い",
+        "source": "裁縫師",
+        "level": 1,
+        "kind": "-",
+        "timing": "判定後",
+        "check": "自動成功",
+        "difficulty": "なし",
+        "target": "単体",
+        "range": "視界",
+        "cost": "3MP",
+        "uses": "ラウンド1回",
+        "page": "MMM P171",
+        "detail": "対象の判定を再ロール。"
+      },
+      {
+        "name": "鋭き理",
+        "source": "裁縫師",
+        "level": 1,
+        "kind": "-",
+        "timing": "マイナー",
+        "check": "自動成功",
+        "difficulty": "なし",
+        "target": "自身",
+        "range": "なし",
+        "cost": "3MP",
+        "uses": "なし",
+        "page": "MMM P171",
+        "detail": "紡ぎ針と術攻撃の威力に+3。"
+      },
+      {
+        "name": "魔女の呪い",
+        "source": "裁縫師",
+        "level": 2,
+        "kind": "術",
+        "timing": "メジャー",
+        "check": "術操",
+        "difficulty": "対決",
+        "target": "範囲(選択)",
+        "range": "20m",
+        "cost": "6MP",
+        "uses": "なし",
+        "page": "MMM P171",
+        "detail": "縫属性の術攻撃で2D6+6。モブ相手ならさらに+10。"
+      },
+      {
+        "name": "紡ぎ針の加護",
+        "source": "裁縫師",
+        "level": 1,
+        "kind": "-",
+        "timing": "DR直前",
+        "check": "自動成功",
+        "difficulty": "なし",
+        "target": "単体",
+        "range": "20m",
+        "cost": "6MP",
+        "uses": "ラウンド2回",
+        "page": "MMM P171",
+        "detail": "縫属性に切り替え、威力+6。"
+      },
+      {
+        "name": "世界の繕い手",
+        "source": "裁縫師",
+        "level": 1,
+        "kind": "-",
+        "timing": "オート",
+        "check": "自動成功",
+        "difficulty": "なし",
+        "target": "単体☆",
+        "range": "視界",
+        "cost": "3HP",
+        "uses": "演目3回",
+        "page": "MMM P171",
+        "detail": "兆候表を再ロール。"
+      }
+    ],
+    "equipment": [
+      {
+        "slot": "右手",
+        "name": "紡ぎ針",
+        "magic": 1,
+        "attribute": "縫",
+        "attack": "+4",
+        "damage": 4,
+        "range": "至近",
+        "equipped": 1,
+        "points": 0
+      },
+      {
+        "slot": "左手",
+        "equipped": 1
+      },
+      {
+        "slot": "防具",
+        "kind": "防具",
+        "name": "裁縫師の戦衣",
+        "resist": 1,
+        "action": -2,
+        "slash": 3,
+        "pierce": 1,
+        "blunt": 2,
+        "sorcery": 6,
+        "stitch": 3,
+        "equipped": 1,
+        "points": 0
+      },
+      {
+        "slot": "アクセ",
+        "kind": "ｱｸｾｻﾘ",
+        "name": "常闇のビロード",
+        "slash": 3,
+        "pierce": 0,
+        "blunt": 3,
+        "sorcery": 3,
+        "stitch": 3,
+        "equipped": 1,
+        "points": 0
+      },
+      {
+        "slot": "アクセ",
+        "kind": "ｱｸｾｻﾘ",
+        "name": "珊瑚の首飾り",
+        "magic": 1,
+        "equipped": 1,
+        "points": 20
+      }
+    ],
+    "powerModifiers": [],
+    "items": [
+      {
+        "name": "糸電話",
+        "quantity": 1,
+        "detail": "情報収集の達成値+2。魔術裁縫具で取得。MMM P199"
+      },
+      {
+        "name": "雫の結晶",
+        "quantity": 1,
+        "detail": "MMM P196",
+        "points": 20
+      }
+    ],
+    "partnerChanges": 0,
+    "startingLevel": 3,
+    "linkLevelXp": 1,
+    "earned": 0,
+    "spent": 0,
+    "notes": "出典：F.E.A.R.『モノトーンミュージアムRPG 改訂版』サンプルキャラクター「針の魔女」\nhttps://fear.co.jp/mono/dlc/mmr_rb_sc02.pdf\n効果欄はプレイ用の要約です。参照Pは基本ルールブックのページです。",
+    "circumstance": "",
+    "personality": "",
+    "movementMod": null,
+    "sprintMod": null,
+    "fundsMod": null,
+    "wealthMod": null,
+    "connections": [
+      {},
+      {},
+      {}
+    ],
+    "specials": [
+      {
+        "name": "忌まわしき不滅",
+        "timing": "オート",
+        "cost": "剥離値+2",
+        "uses": "ラウンド1回",
+        "detail": "HP・MP・バッドステータスのいずれかを回復。（MMM P184）"
+      },
+      {
+        "name": "憎悪の魔弾",
+        "timing": "オート",
+        "cost": "剥離値+4",
+        "uses": "なし",
+        "detail": "受けた実ダメージと同じ量を攻撃者にも適用。（MMM P185）"
+      },
+      {
+        "name": "死神の招き",
+        "timing": "DR直前",
+        "cost": "剥離値+3",
+        "uses": "なし",
+        "detail": "対象の与ダメージに3D6を加算。（MMM P185）"
+      }
+    ],
+    "plans": [],
+    "historyNotes": "",
+    "history": [],
+    "birthplace": "",
+    "feature": "",
+    "eyes": "",
+    "hair": "",
+    "skin": "",
+    "build": "",
+    "height": "",
+    "weight": "",
+    "originEffect": "",
+    "circumstanceEffect": "",
+    "erosionMod": null,
+    "creationBonus": "perception",
+    "bodyGrowth": null,
+    "perceptionGrowth": null,
+    "willGrowth": null,
+    "sensitivityGrowth": null,
+    "societyGrowth": null,
+    "sewingGrowth": null
+  }
+}

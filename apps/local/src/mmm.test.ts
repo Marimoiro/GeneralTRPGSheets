@@ -1,11 +1,28 @@
 import { expect, it } from 'vitest'
 import { createValidator } from '@general-trpg-sheets/sheet-kit'
+import { loadPreset, systemPresets } from '@general-trpg-sheets/sheet-kit/systems'
 import { createBlankSheet, prepareSheet, systems } from './testSystems'
 import { classData } from '../../../sheet-kit/systems/mmm/classes'
 import { syncPowers } from '../../../sheet-kit/systems/mmm/prepare'
 import { calculate, levelExperience } from '../../../sheet-kit/systems/mmm/rules'
 
 const system = systems.find(s => s.id === 'mmm')!
+
+it('サンプルは登録したシステムだけに表示し、毎回独立したシートを作る', async () => {
+  expect(await systemPresets('srs')).toEqual([])
+  const presets = await systemPresets('mmm')
+  expect(presets.map(item => item.key)).toEqual(presets.map(item => item.key).sort())
+  for (const [name, points, hp, mp] of [['名もなき旅人', 50, 41, 15], ['針の魔女', 40, 27, 18]] as const) {
+    const { key } = presets.find(entry => entry.name === name)!
+    const sheet = await loadPreset(system, key)
+    prepareSheet(sheet, { editing: true })
+    expect(createValidator(system)(sheet)).toEqual([])
+    expect(calculate(sheet.data)).toMatchObject({ points, funds: points, powerLevels: 8, resources: { hp, mp } })
+    sheet.data.name = '編集後'
+    expect((await loadPreset(system, key)).data.name).toBe(name)
+  }
+  await expect(loadPreset(system, '../invalid')).rejects.toThrow()
+})
 
 it('複数の特技補正と装備中の補正を合算し、旧形式の補正を一度だけ取り込む', () => {
   const sheet = createBlankSheet(system)

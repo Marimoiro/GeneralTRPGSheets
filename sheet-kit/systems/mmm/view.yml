@@ -167,6 +167,7 @@
       embedded: true
       presentation: sheet
       compact: true
+      denseColumns: true
       rowActionMenu: true
       addLabel: 装備を追加
       subtotals:
@@ -175,13 +176,13 @@
         activeKey: equipped
         includeInactive: [points]
       columns:
-        - { key: slot, label: 部位, input: text, suggestions: [右手, 左手, 防具, アクセ, 特技/他], width: 6rem }
-        - { key: equipped, label: 装備中, input: number, toggle: true, defaultValue: 1, align: center, width: 4rem }
-        - { key: name, label: 装備名, input: text, width: 10rem }
+        - { key: slot, label: 部位, input: text, suggestions: [右手, 左手, 防具, アクセ, 特技/他], width: 3.75rem }
+        - { key: equipped, label: 装備中, shortLabel: 装, input: number, toggle: true, defaultValue: 1, align: center, width: 1.5rem }
+        - { key: name, label: 装備名, sticky: true, input: text, width: 6.5rem }
         - key: kind
           label: 種別
           input: text
-          width: 6rem
+          width: 3.75rem
           suggestions: [白兵, 投擲, 射撃, 防具, ｱｸｾｻﾘ]
           suggestionsByCell:
             key: slot
@@ -194,24 +195,23 @@
               アクセ: &accessoryKinds [ｱｸｾｻﾘ]
               アクセサリ1: *accessoryKinds
               アクセサリ2: *accessoryKinds
-        - { key: hit, label: 命中, input: number, width: 4rem }
-        - { key: dodge, label: 回避, input: number, width: 4rem }
-        - { key: magic, label: 術操, input: number, width: 4rem }
-        - { key: resist, label: 抵抗, input: number, width: 4rem }
-        - { key: action, label: 行動, input: number, width: 4rem }
-        - { key: attribute, label: 属性, input: text, selectOptions: [斬, 刺, 殴, 術, 縫], width: 4rem }
-        - { key: attack, label: 攻撃力, input: text, width: 7rem }
-      detailColumns:
-        - { key: range, label: 射程, input: text, width: 5rem }
-        - { key: points, label: 常備化点, input: number, width: 5rem }
-        - { key: endurance, label: 耐久, input: number, width: 5rem }
-        - { key: spirit, label: 精神, input: number, width: 5rem }
-        - { key: damage, label: 攻撃補正, input: number, width: 5rem }
-        - { key: slash, label: 斬, input: number, width: 4rem }
-        - { key: pierce, label: 刺, input: number, width: 4rem }
-        - { key: blunt, label: 殴, input: number, width: 4rem }
-        - { key: sorcery, label: 術, input: number, width: 4rem }
-        - { key: stitch, label: 縫, input: number, width: 4rem }
+        - { key: hit, label: 命中, input: number, width: 1.625rem }
+        - { key: dodge, label: 回避, input: number, width: 1.625rem }
+        - { key: magic, label: 術操, input: number, width: 1.625rem }
+        - { key: resist, label: 抵抗, input: number, width: 1.625rem }
+        - { key: action, label: 行動, input: number, width: 1.625rem }
+        - { key: attribute, label: 属性, input: text, selectOptions: [斬, 刺, 殴, 術, 縫], width: 2.25rem }
+        - { key: attack, label: 攻撃力, input: text, width: 2.5rem }
+        - { key: range, label: 射程, input: text, width: 2.25rem }
+        - { key: points, label: 常備化点, shortLabel: 常備, input: number, width: 1.75rem }
+        - { key: endurance, label: 耐久, input: number, width: 1.625rem }
+        - { key: spirit, label: 精神, input: number, width: 1.625rem }
+        - { key: damage, label: 攻撃補正, shortLabel: 攻補, input: number, width: 1.625rem }
+        - { key: slash, label: 斬, input: number, width: 1.625rem }
+        - { key: pierce, label: 刺, input: number, width: 1.625rem }
+        - { key: blunt, label: 殴, input: number, width: 1.625rem }
+        - { key: sorcery, label: 術, input: number, width: 1.625rem }
+        - { key: stitch, label: 縫, input: number, width: 1.625rem }
       detailKey: detail
       detailInput: autogrow
       detailLabel: 備考

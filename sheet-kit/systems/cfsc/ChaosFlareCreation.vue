@@ -66,7 +66,7 @@ function numberField(key: string) {
 </script>
 
 <template>
-  <Section title="コロナ・ミーム・ブランチ" collapsible density="compact">
+  <Section class="cf-choices" title="コロナ・ミーム・ブランチ" collapsible density="compact">
     <div class="cf-creation">
       <CellInput v-if="editing" floating-label kind="text" label="コロナ" :suggestions="coronaNames"
         :value="String(data.corona ?? '')" @change="selectCorona" />
@@ -152,6 +152,7 @@ function numberField(key: string) {
 <style scoped>
 .cf-creation, .cf-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .85rem; font-size: .8125rem; }
 .cf-creation > :first-child { flex: 1 0 8rem; }
+.cf-choices { container: cf-choices / inline-size; }
 .cf-choice { display: grid; gap: .375rem; }
 .cf-choice { align-items: start; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); border-top: 1px solid var(--sheet-divider); padding-top: .375rem; }
 .cf-branches { display: grid; gap: .375rem; min-width: 0; }
@@ -159,12 +160,12 @@ function numberField(key: string) {
 .cf-branch > :is(:first-child, :nth-child(2)) { min-width: 0; overflow-wrap: anywhere; }
 .cf-origin { grid-column: 4; text-align: right; font-size: .75rem; }
 .cf-primary { text-align: center; font-weight: 600; }
-@media (max-width: 48rem) {
+@container cf-choices (max-width: 46rem) {
   .cf-choice { grid-template-columns: minmax(0, 1fr); }
   .cf-branches { border-inline-start: 2px solid var(--sheet-divider); padding-inline-start: .5rem; }
   .cf-branch { grid-template-columns: 8.25rem minmax(0, 1fr) 1.75rem 2.25rem 2.5rem; gap: .25rem; }
 }
-@media (max-width: 27rem) {
+@container cf-choices (max-width: 25rem) {
   .cf-branch { grid-template-columns: 8.25rem minmax(0, 1fr) 2rem; }
   .cf-origin { grid-column: 1 / 3; }
 }

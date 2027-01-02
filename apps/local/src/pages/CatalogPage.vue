@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import SystemAboutButton from '../components/SystemAboutButton.vue'
+import SystemPresets from '../components/SystemPresets.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { QBtn, QInput, QTable, QTd, type QTableColumn } from 'quasar'
 import { createValidator, useSheetRuntime, type SheetRecord } from '@general-trpg-sheets/sheet-kit'
-import { createBlankSheet } from '@general-trpg-sheets/sheet-kit/systems'
+import { createBlankSheet, loadPreset } from '@general-trpg-sheets/sheet-kit/systems'
 import { newSheetName } from '@general-trpg-sheets/sheet-kit/i18n'
 import { catalog, categorizedSystems, sheetName } from '../catalog'
 import { appearance } from '../layouts/sheet-appearance'
@@ -75,7 +76,7 @@ watch([() => route.path, session, canList], async (_current, _previous, onCleanu
   }
 }, { immediate: true })
 
-async function createSheet() {
+async function createSheet(preset?: string) {
   const entry = system.value
   if (!entry || !canCreate.value || creating.value) return
   creating.value = true
@@ -84,10 +85,11 @@ async function createSheet() {
   const currentSession = session.value
   try {
     const { blueprint } = await entry.load()
+    const sheet = preset ? await loadPreset(blueprint, preset) : createBlankSheet(blueprint, newSheetName())
     if (session.value !== currentSession || entry !== system.value || !canCreate.value) return
     const target = { systemId: blueprint.id, version: blueprint.version, id }
     const validators = new Map([[blueprint.id, createValidator(blueprint)]])
-    await storage.save(target, checkSheet(createBlankSheet(blueprint, newSheetName()), validators))
+    await storage.save(target, checkSheet(sheet, validators))
     if (session.value === currentSession) {
       const editable = authorization.allows(session.value, { action: 'write', target })
       await router.push({ name: editable ? 'sheet-edit' : 'sheet', params: { systemId: blueprint.id, sheetId: id } })
@@ -104,10 +106,11 @@ async function createSheet() {
   <div class="catalog-content">
     <header class="catalog-page-heading">
       <h1 class="catalog-title">{{ route.name === 'index' ? 'シート管理' : heading }}</h1>
-      <div v-if="route.name === 'system' && system" class="flex items-center gap-2">
+      <div v-if="route.name === 'system' && system" class="flex flex-wrap items-center gap-2">
+        <SystemPresets v-if="canCreate" :key="system.system.id" :system-id="system.system.id" :busy="creating" @select="createSheet" />
         <SystemAboutButton :key="system.system.id" :system="system.system" />
         <QBtn v-if="canCreate" unelevated no-caps :label="'＋ ' + newSheetName()"
-          :loading="creating" class="catalog-primary px-3" @click="createSheet" />
+          :loading="creating" class="catalog-primary px-3" @click="createSheet()" />
       </div>
     </header>
     <p v-if="error" role="alert" class="text-sm text-red-800">{{ error }}</p>

@@ -1,11 +1,14 @@
 import { parse } from 'yaml'
-import type { Blueprint, SheetData, ViewNode } from '../common/core/contracts'
+import type { Blueprint, Sheet, SheetData, ViewNode } from '../common/core/contracts'
 import { cocEdition, cocRuntime, dx3rdRuntime, loadRuntime } from './runtime'
 export { dx3rdRuntime, hasTokenBuilder } from './runtime'
 export { createCcfoliaToken } from './ccfolia'
 export { createBlankSheet, prepareSheet } from './sheet-data'
 
-type Metadata = Pick<Blueprint, 'id' | 'name' | 'category' | 'version'> & { shortName?: string; description?: string }
+type Metadata = Pick<Blueprint, 'id' | 'name' | 'category' | 'version'> & {
+  shortName?: string
+  description?: string
+}
 export interface SystemAbout {
   description?: string
   edition?: string
@@ -16,6 +19,33 @@ export interface SystemAbout {
   credit?: string
 }
 const descriptions = import.meta.glob<SystemAbout>('./*/about.json', { import: 'default' })
+const presetFiles = import.meta.glob<Sheet>('./*/presets/*.sheet.json', { import: 'default' })
+
+function presetPaths(id: string) {
+  const dir = `./${id}/presets/`
+  return Object.keys(presetFiles).filter(path => path.startsWith(dir)).sort()
+}
+
+export function hasPresets(id: string) {
+  return presetPaths(id).length > 0
+}
+
+export async function systemPresets(id: string) {
+  return Promise.all(presetPaths(id).map(async path => {
+    const { data, profile } = await presetFiles[path]()
+    const key = path.slice(`./${id}/presets/`.length, -'.sheet.json'.length)
+    const name = String(data.name ?? '').trim() || profile?.title?.trim() || '名称未設定'
+    return { key, name }
+  }))
+}
+
+export async function loadPreset(blueprint: Blueprint, key: string): Promise<Sheet> {
+  const path = `./${blueprint.id}/presets/${key}.sheet.json`
+  if (!Object.hasOwn(presetFiles, path)) throw new Error('サンプルがありません。')
+  const { systemId, blueprintVersion, data, profile } = await presetFiles[path]()
+  if (systemId !== blueprint.id || blueprintVersion !== blueprint.version) throw new Error('サンプルの版が一致しません。')
+  return { systemId, blueprintVersion, data: structuredClone(data), profile: { title: profile?.title ?? String(data.name) } }
+}
 export function systemAbout(id: string) {
   const path = `./${id}/about.json`
   return Object.hasOwn(descriptions, path) ? descriptions[path] : undefined

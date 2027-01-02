@@ -296,6 +296,9 @@ function changeDetail(row: SheetTableRow, value: Cell) {
   font-size: .75rem;
 }
 .dense-columns :deep(.compact-input) { font-size: .75rem; padding-inline: 0; }
+.dense-columns :deep(input[type=number]) { appearance: textfield; }
+.dense-columns :deep(input[type=number]::-webkit-inner-spin-button),
+.dense-columns :deep(input[type=number]::-webkit-outer-spin-button) { -webkit-appearance: none; margin: 0; }
 .dense-columns :deep(.sheet-table__detail > td > :is(.sheet-q-field, .table-note-text)) {
   position: sticky;
   inset-inline-start: .25rem;

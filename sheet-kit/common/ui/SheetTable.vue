@@ -171,7 +171,7 @@ function detailId(groupIndex: number, rowIndex: number) {
           <tr>
             <template v-for="column in displayColumns" :key="column?.key ?? actionColumnKey">
               <th v-if="column" :id="`${tableId}-col-${column.key}`" scope="col"
-                :class="{ 'sheet-table__fill-column': column.fill }">
+                :class="{ 'sheet-table__fill-column': column.fill, 'sheet-table__sticky': column.sticky }">
                 <SheetLabel v-if="column.shortLabel" :label="column.label" :short-label="column.shortLabel" />
                 <template v-else>{{ column.label }}</template>
               </th>
@@ -204,6 +204,7 @@ function detailId(groupIndex: number, rowIndex: number) {
                 <td v-if="column" :style="{ textAlign: column.align ?? 'start' }"
                   :class="{
                     'sheet-table__emphasized': row.emphasizedCells?.includes(column.key),
+                    'sheet-table__sticky': column.sticky,
                     'sheet-table__trigger-cell': collapsibleDetails && hasDetail(row) && column.key === toggleColumn,
                   }"
                   :headers="group.label ? `${tableId}-group-${groupIndex} ${tableId}-col-${column.key}` : undefined">
@@ -304,6 +305,14 @@ function detailId(groupIndex: number, rowIndex: number) {
 .sheet-table thead { background: var(--sheet-label, #f6f0eb); }
 .sheet-table thead th { text-align: start; white-space: nowrap; }
 .sheet-table__fill-column { width: 100%; }
+.sheet-table__sticky {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--sheet-surface, white);
+  box-shadow: 1px 0 var(--sheet-column-divider, #95857c);
+}
+th.sheet-table__sticky { background: var(--sheet-label, #f6f0eb); }
 .sheet-table__group th { background: var(--sheet-heading, #eee6e3); text-align: start; }
 .sheet-table__detail td { color: var(--sheet-muted, #635651); white-space: pre-wrap; overflow-wrap: anywhere; }
 .sheet-table__stripe {

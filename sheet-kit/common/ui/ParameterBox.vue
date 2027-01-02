@@ -39,6 +39,7 @@ defineSlots<{ default(): unknown }>()
 }
 
 .parameter-box--form {
+  container: parameter-form / inline-size;
   border: 0;
   border-radius: 0;
   overflow: visible;
@@ -68,5 +69,8 @@ defineSlots<{ default(): unknown }>()
 
 @media (max-width: 420px) {
   .parameter-box--form :deep(.parameter) { grid-column: span var(--parameter-narrow-span); }
+}
+@container parameter-form (max-width: 23rem) {
+  .parameter-box__grid:has(.radio-chips) :deep(.parameter) { grid-column: 1 / -1; }
 }
 </style>

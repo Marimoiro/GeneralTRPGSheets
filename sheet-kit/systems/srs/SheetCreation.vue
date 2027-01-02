@@ -179,6 +179,7 @@ th, td { border: 1px solid var(--sheet-divider); padding: .125rem .25rem; text-a
 th { text-align: start; background: var(--sheet-heading); font-weight: 550; overflow-wrap: anywhere; }
 th:first-child { width: 9rem; }
 .classes, .add-class { width: 100%; max-width: 28rem; }
+.add-class { box-sizing: border-box; }
 .classes { min-width: 20rem; }
 th.class-name { width: 43%; }
 .total { background: var(--sheet-label); font-weight: 700; }

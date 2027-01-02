@@ -7,6 +7,7 @@ export interface SheetTableColumn {
   shortLabel?: string
   align?: 'start' | 'center' | 'end'
   fill?: boolean
+  sticky?: boolean
 }
 export interface SheetTableRow {
   id: string

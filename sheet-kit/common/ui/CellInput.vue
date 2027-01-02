@@ -116,8 +116,9 @@ const classes = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 fo
 
 .floating-input select {
   display: block;
+  box-sizing: border-box;
   width: 100%;
-  min-height: var(--sheet-floating-field-height, 2.0625rem);
+  height: var(--sheet-floating-field-height, 2.0625rem);
   border: 1px solid var(--sheet-border, #c8beb5);
   border-radius: 0.25rem;
   background: var(--sheet-surface, white);

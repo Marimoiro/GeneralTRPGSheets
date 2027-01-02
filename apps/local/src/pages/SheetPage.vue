@@ -2,7 +2,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { createValidator, useSheetRuntime, type Blueprint, type Sheet } from '@general-trpg-sheets/sheet-kit'
-import { prepareSheet } from '@general-trpg-sheets/sheet-kit/systems'
+import { loadPreset, prepareSheet } from '@general-trpg-sheets/sheet-kit/systems'
 import SheetEditor from '../components/SheetEditor.vue'
 import { catalog, sheetName } from '../catalog'
 import SheetLayout from '../layouts/SheetLayout.vue'
@@ -62,7 +62,12 @@ watch([() => route.fullPath, session, canRead, canEdit], async (_current, _previ
     const { blueprint } = result
     const validators = new Map([[blueprint.id, createValidator(blueprint)]])
     if (props.createDraft) {
-      const checked = checkSheet(props.createDraft(blueprint), validators)
+      const blank = props.createDraft(blueprint)
+      const key = route.query.preset
+      const initial = typeof key === 'string' ? await loadPreset(blueprint, key) : blank
+      if (!active) return
+      if (key && blank.profile?.playerName) initial.profile = { ...initial.profile, playerName: blank.profile.playerName }
+      const checked = checkSheet(initial, validators)
       prepareSheet(checked, { editing: true })
       draft.value = checked
       return
