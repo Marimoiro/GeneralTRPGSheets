@@ -1,7 +1,8 @@
 import type { Blueprint, Sheet, SheetData } from '../common/core/contracts'
-import { cfscRuntime, cocEdition, cocRuntime, dx3rdRuntime } from './runtime'
+import { cfscRuntime, cocEdition, cocRuntime, dx3rdRuntime, prepareSystemData } from './runtime'
 
-export function prepareSheet(sheet: Sheet, { editing, includeConcentrate = false }: { editing: boolean; includeConcentrate?: boolean }) {
+export function prepareSheet(sheet: Sheet, { editing, includeConcentrate = false, creating = false }: { editing: boolean; includeConcentrate?: boolean; creating?: boolean }) {
+  prepareSystemData(sheet.systemId, sheet.data, creating)
   if (sheet.systemId === 'cfsc') cfscRuntime().prepareData(sheet.data)
   const edition = cocEdition(sheet.systemId)
   if (edition) {
@@ -25,7 +26,7 @@ export function createBlankSheet(blueprint: Blueprint, initialName = '新規シ�
     data.items = structuredClone(blueprint.initialData.items)
   }
   const sheet: Sheet = { systemId: blueprint.id, blueprintVersion: blueprint.version, data, profile: { title: initialName } }
-  prepareSheet(sheet, { editing: true, includeConcentrate: true })
+  prepareSheet(sheet, { editing: true, includeConcentrate: true, creating: true })
   if (blueprint.id === 'dx3rd') dx3rdRuntime().initializeSecondaryAbilities(data)
   const edition = cocEdition(blueprint.id)
   if (edition) data.occupationFormula = 'edu'

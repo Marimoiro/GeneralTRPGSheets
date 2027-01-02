@@ -1,0 +1,191 @@
+type: object
+additionalProperties: false
+required: [name, classes, powers, equipment, items]
+properties:
+  name: { type: string, minLength: 1 }
+  reading: { type: string }
+  age: { type: string }
+  gender: { type: string }
+  race: { type: string }
+  job: { type: string }
+  origin: { type: string }
+  experience: { type: string }
+  quest: { type: string }
+  connection: { type: string }
+  bonus: { enum: ['', str, ref, per, int, will, luck] }
+  strMod: { type: [integer, 'null'] }
+  refMod: { type: [integer, 'null'] }
+  perMod: { type: [integer, 'null'] }
+  intMod: { type: [integer, 'null'] }
+  willMod: { type: [integer, 'null'] }
+  luckMod: { type: [integer, 'null'] }
+  hitMod: { type: [integer, 'null'] }
+  dodgeMod: { type: [integer, 'null'] }
+  magicMod: { type: [integer, 'null'] }
+  resistMod: { type: [integer, 'null'] }
+  actionMod: { type: [integer, 'null'] }
+  hp: { type: [integer, 'null'] }
+  mp: { type: [integer, 'null'] }
+  earned: { type: [integer, 'null'] }
+  spent: { type: [integer, 'null'] }
+  notes: { type: string }
+  classes:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        str: { type: [integer, 'null'] }
+        ref: { type: [integer, 'null'] }
+        per: { type: [integer, 'null'] }
+        int: { type: [integer, 'null'] }
+        will: { type: [integer, 'null'] }
+        luck: { type: [integer, 'null'] }
+        hit: { type: [integer, 'null'] }
+        dodge: { type: [integer, 'null'] }
+        magic: { type: [integer, 'null'] }
+        resist: { type: [integer, 'null'] }
+        action: { type: [integer, 'null'] }
+        endurance: { type: [integer, 'null'] }
+        spirit: { type: [integer, 'null'] }
+        damage: { type: [integer, 'null'] }
+        initial: { type: [integer, 'null'], minimum: 0, maximum: 3 }
+        growth: { type: [integer, 'null'], minimum: 0 }
+  powers:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        source: { type: string }
+        timing: { type: string }
+        target: { type: string }
+        range: { type: string }
+        cost: { type: string }
+        kind: { type: string }
+        check: { type: string }
+        difficulty: { type: string }
+        uses: { type: string }
+        page: { type: string }
+        detail: { type: string }
+        level: { type: [integer, 'null'] }
+  equipment:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        slot: { type: string }
+        requirement: { type: string }
+        range: { type: string }
+        points: { type: [integer, 'null'] }
+        endurance: { type: [integer, 'null'] }
+        spirit: { type: [integer, 'null'] }
+        damage: { type: [integer, 'null'] }
+        slash: { type: [integer, 'null'] }
+        pierce: { type: [integer, 'null'] }
+        blunt: { type: [integer, 'null'] }
+        fire: { type: [integer, 'null'] }
+        ice: { type: [integer, 'null'] }
+        lightning: { type: [integer, 'null'] }
+        attack: { type: string }
+        detail: { type: string }
+        hit: { type: [integer, 'null'] }
+        dodge: { type: [integer, 'null'] }
+        magic: { type: [integer, 'null'] }
+        resist: { type: [integer, 'null'] }
+        action: { type: [integer, 'null'] }
+  items:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        detail: { type: string }
+        points: { type: [integer, 'null'] }
+        price: { type: string }
+        quantity: { type: [integer, 'null'] }
+  circumstance: { type: string }
+  encounter: { type: string }
+  personality: { type: string }
+  movement: { type: [integer, 'null'] }
+  sprint: { type: [integer, 'null'] }
+  funds: { type: [integer, 'null'] }
+  wealth: { type: [integer, 'null'] }
+  enduranceMod: { type: [integer, 'null'] }
+  spiritMod: { type: [integer, 'null'] }
+  damageMod: { type: [integer, 'null'] }
+  hitPower: { type: [integer, 'null'] }
+  dodgePower: { type: [integer, 'null'] }
+  magicPower: { type: [integer, 'null'] }
+  resistPower: { type: [integer, 'null'] }
+  actionPower: { type: [integer, 'null'] }
+  endurancePower: { type: [integer, 'null'] }
+  spiritPower: { type: [integer, 'null'] }
+  damagePower: { type: [integer, 'null'] }
+  slashMod: { type: [integer, 'null'] }
+  pierceMod: { type: [integer, 'null'] }
+  bluntMod: { type: [integer, 'null'] }
+  fireMod: { type: [integer, 'null'] }
+  iceMod: { type: [integer, 'null'] }
+  lightningMod: { type: [integer, 'null'] }
+  goals:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        detail: { type: string }
+  connections:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        relation: { type: string }
+        detail: { type: string }
+  specials:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        source: { type: string }
+        timing: { type: string }
+        target: { type: string }
+        uses: { type: string }
+        detail: { type: string }
+  plans:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        timing: { type: string }
+        check: { type: string }
+        target: { type: string }
+        range: { type: string }
+        cost: { type: string }
+        combo: { type: string }
+        command: { type: string }
+        result: { type: string }
+        detail: { type: string }
+  historyNotes: { type: string }
+  history:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        date: { type: string }
+        detail: { type: string }
+        earned: { type: [integer, 'null'] }
+        spent: { type: [integer, 'null'] }

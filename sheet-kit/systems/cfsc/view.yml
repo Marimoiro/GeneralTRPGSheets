@@ -136,4 +136,8 @@
     - { key: stock, label: 常備P, input: number, width: 4rem }
     - { key: ref, label: 参照P, input: text, width: 5rem }
 - { type: slot, key: experience }
-- { type: field, key: notes, label: メモ, input: textarea }
+- type: slot
+  key: memoHistory
+  columns:
+    - { key: earned, label: 獲得経験点, input: number, width: 6rem, align: start }
+    - { key: spent, label: 使用経験点, input: number, width: 6rem, align: start }

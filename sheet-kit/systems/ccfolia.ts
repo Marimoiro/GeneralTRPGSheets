@@ -1,7 +1,7 @@
 import { Ajv } from 'ajv'
 import schema from './ccfolia.schema.json'
 import type { Sheet } from '../common/core/contracts'
-import { cfscRuntime, cocEdition, cocRuntime, dx3rdRuntime } from './runtime'
+import { cfscRuntime, cocEdition, cocRuntime, dx3rdRuntime, tokenBuilder } from './runtime'
 
 function numberOf(value: unknown) {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
@@ -41,7 +41,14 @@ export function createCcfoliaToken(sheet: Sheet) {
   let commands: string[] = []
   let initiative: number | null = null
 
-  if (edition) {
+  const custom = tokenBuilder(sheet.systemId)
+  if (custom) {
+    const fields = custom(data)
+    statuses = fields.statuses
+    params = fields.params
+    commands = fields.commands
+    initiative = fields.initiative
+  } else if (edition) {
     const { abilities, derivedStats, completeSkills, skillValue } = cocRuntime()
     const skills = completeSkills(edition, Array.isArray(data.skills) ? data.skills : [])
     const stats = new Map(derivedStats(edition, { ...data, skills }).map(stat => [stat.key, stat.value]))

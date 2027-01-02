@@ -2,6 +2,17 @@ type: object
 additionalProperties: false
 required: [name, branches, powers, paths, equipment, items]
 properties:
+  historyNotes: { type: string }
+  history:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        date: { type: string }
+        detail: { type: string }
+        earned: { type: [integer, 'null'] }
+        spent: { type: [integer, 'null'] }
   name: { type: string, minLength: 1 }
   reading: { type: string }
   age: { type: string }

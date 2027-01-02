@@ -1,7 +1,7 @@
 import { parse } from 'yaml'
 import type { Blueprint, SheetData, ViewNode } from '../common/core/contracts'
 import { cocEdition, cocRuntime, dx3rdRuntime, loadRuntime } from './runtime'
-export { dx3rdRuntime } from './runtime'
+export { dx3rdRuntime, hasTokenBuilder } from './runtime'
 export { createCcfoliaToken } from './ccfolia'
 export { createBlankSheet, prepareSheet } from './sheet-data'
 
@@ -31,6 +31,11 @@ async function definition(path: string) {
   return source ? parse(await source()) : json[path + '.json']?.()
 }
 
+function characterView(nodes: ViewNode[]): ViewNode[] {
+  if (nodes.some(node => node.type === 'slot' && node.key === 'memoHistory')) return nodes
+  return [...nodes, { type: 'slot', key: 'memoHistory' }]
+}
+
 export async function loadSystem(id: string): Promise<Blueprint> {
   const meta = systemCatalog.find(system => system.id === id)
   if (!meta) throw new Error(`未登録のシステムです: ${id}`)
@@ -45,13 +50,14 @@ export async function loadSystem(id: string): Promise<Blueprint> {
     throw new Error(`Blueprint が揃っていません: ${dir}`)
   }
   const initialData = initial as SheetData
+  const withDefaults = (nodes: ViewNode[]) => Array.isArray(initialData.history) ? characterView(nodes) : nodes
   const edition = cocEdition(id)
   const dx = id === 'dx3rd' ? dx3rdRuntime() : undefined
   return {
     ...meta,
     initialData: edition ? { ...initialData, skills: cocRuntime().defaultSkills(edition) } : initialData,
     schema,
-    editView: dx ? dx.configureSyndromeFields(dx.configureLifePathFields(editView as ViewNode[])) : editView,
-    displayView,
+    editView: withDefaults(dx ? dx.configureSyndromeFields(dx.configureLifePathFields(editView as ViewNode[])) : editView),
+    displayView: withDefaults(displayView),
   }
 }

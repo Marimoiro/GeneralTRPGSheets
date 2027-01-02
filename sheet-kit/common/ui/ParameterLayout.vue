@@ -21,6 +21,8 @@ defineSlots<{ default(): unknown; aside?(): unknown }>()
   gap: 0.625rem;
   align-items: start;
 }
+.parameter-layout__grid--aside:has(> details:not([open])) { grid-template-columns: minmax(0, 1fr); }
+.parameter-layout__grid--aside > details:not([open]) ~ * { display: none; }
 
 @container (min-width: 48rem) {
   .parameter-layout__grid:not(.parameter-layout__grid--aside) {

@@ -51,6 +51,8 @@ export interface AssetRepository {
 }
 export type Input = 'text' | 'number' | 'textarea'
 export interface Column extends SheetTableColumn {
+  fillOnEdit?: boolean
+  toggle?: boolean
   width?: string
   caption?: string
   plain?: boolean
@@ -60,6 +62,7 @@ export interface Column extends SheetTableColumn {
   suggestions?: readonly string[]
   /** A sheet field or table.column to include in the editable suggestions. */
   suggestionsFrom?: readonly string[]
+  suggestionsByCell?: { key: string; values: Readonly<Record<string, readonly string[]>> }
   /** Combine this column with a bonus column in read-only mode. */
   bonusKey?: string
   selectOptions?: readonly string[]
@@ -69,6 +72,7 @@ export interface Column extends SheetTableColumn {
 }
 export interface ParameterField {
   shortLabel?: string
+  tooltip?: string
   optionColors?: readonly ('green' | 'red')[]
   key: string
   label: string
@@ -96,9 +100,19 @@ export interface TableView {
   columns: readonly Column[]
   presentation?: 'sheet'
   compact?: boolean
+  denseColumns?: boolean
+  compactView?: 'hide' | 'totals'
   embedded?: boolean
   striped?: boolean
   rowActionMenu?: boolean
+  subtotals?: {
+    keys: readonly string[]
+    activeKey?: string
+    includeInactive?: readonly string[]
+    includeTable?: string
+    label?: string
+    prominent?: boolean
+  }
   rowLabelKey?: string
   pinnedRowKey?: string
   rowSurface?: { key: string; values: Readonly<Record<string, TableRowSurface>> }
@@ -119,13 +133,13 @@ export interface SkillGridView {
 }
 export type SectionDensity = 'normal' | 'compact'
 export type ViewNode =
-  | { type: 'section'; title: string; collapsible?: boolean; density?: SectionDensity; imageGallery?: boolean; children: readonly ViewNode[] }
+  | { type: 'section'; title: string; help?: string; collapsible?: boolean; collapseInCompact?: boolean; density?: SectionDensity; imageGallery?: boolean; children: readonly ViewNode[] }
   | { type: 'row' | 'col' | 'layout'; children: readonly ViewNode[] }
   | { type: 'profile'; title: string; children: readonly ViewNode[] }
   | { type: 'field'; key: string; label: string; input: Input }
   | { type: 'noteSections'; key: string }
-  | { type: 'slot'; key: string }
-  | { type: 'parameters'; title?: string; presentation?: 'form'; visibleWhen?: { key: string; value: Cell }; fields: readonly ParameterField[] }
+  | { type: 'slot'; key: string; columns?: readonly Column[] }
+  | { type: 'parameters'; title?: string; presentation?: 'form'; inSectionTitle?: boolean; visibleWhen?: { key: string; value: Cell }; fields: readonly ParameterField[] }
   | { type: 'fieldRow'; label: string; labelValueKey?: string; selection?: Omit<ParameterField, 'colSpan'>; fields: readonly ParameterField[]; summary?: boolean; exclusive?: boolean }
   | { type: 'fieldRowHeader'; columns: readonly { label: string; colSpan: number }[] }
   | { type: 'fieldRows'; children: readonly ViewNode[]; columns?: 4 }

@@ -1,0 +1,165 @@
+- type: section
+  title: プロフィール
+  imageGallery: true
+  collapsible: true
+  density: compact
+  children:
+    - type: parameters
+      presentation: form
+      fields:
+        - { key: name, label: キャラクター名, input: text, colSpan: 6 }
+        - { key: reading, label: フリガナ, input: text, colSpan: 6 }
+        - { key: age, label: 年齢, input: text, colSpan: 3 }
+        - { key: gender, label: 性別, input: text, colSpan: 3 }
+        - { key: race, label: 種族, input: text, colSpan: 3 }
+        - { key: job, label: 職業, input: text, colSpan: 3 }
+- type: section
+  title: パーソナリティ
+  collapsible: true
+  density: compact
+  children:
+    - type: parameters
+      presentation: form
+      fields:
+        - { key: origin, label: 出自, input: text, colSpan: 6 }
+        - { key: experience, label: 経験, input: text, colSpan: 6 }
+        - { key: circumstance, label: 境遇, input: text, colSpan: 6 }
+        - { key: encounter, label: 邂逅, input: text, colSpan: 6 }
+        - { key: personality, label: 性格・背景, input: textarea, colSpan: 12 }
+- type: table
+  key: goals
+  label: 目的
+  compact: true
+  presentation: sheet
+  rowActionMenu: true
+  striped: true
+  addLabel: 目的を追加
+  columns:
+    - { key: name, label: 目的, input: text, width: 12rem }
+    - { key: detail, label: 詳細, input: text, width: 12rem, fill: true }
+- type: table
+  key: connections
+  label: コネクション
+  compact: true
+  presentation: sheet
+  rowActionMenu: true
+  striped: true
+  addLabel: コネクションを追加
+  columns:
+    - { key: name, label: 相手, input: text, width: 10rem }
+    - { key: relation, label: 関係, input: text, width: 9rem }
+    - { key: detail, label: 詳細, input: text, width: 12rem, fill: true }
+- { type: slot, key: creation }
+- type: table
+  key: specials
+  label: 特殊能力
+  compact: true
+  presentation: sheet
+  rowActionMenu: true
+  striped: true
+  addLabel: 特殊能力を追加
+  columns:
+    - { key: name, label: 名称, input: text, width: 12rem, fill: true }
+    - { key: source, label: 取得元, input: text, width: 8rem, suggestionsFrom: [classes.name] }
+    - { key: timing, label: タイミング, input: text, width: 9rem, suggestions: [常時, セットアップ, イニシアチブ, マイナー, メジャー, リアクション, オート, クリンナップ] }
+    - { key: target, label: 対象, input: text, width: 6rem }
+    - { key: uses, label: 回数, input: text, width: 5rem }
+  detailKey: detail
+  detailLabel: 効果
+  detailInput: autogrow
+- type: table
+  key: powers
+  label: 特技
+  compact: true
+  presentation: sheet
+  striped: true
+  rowActionMenu: true
+  addLabel: 特技を追加
+  columns:
+    - { key: name, label: 特技名, input: text, fill: true, width: 10rem }
+    - { key: source, label: 取得元, input: text, suggestionsFrom: [classes.name], width: 7rem }
+    - { key: level, label: Lv, input: number, defaultValue: 1, width: 3rem }
+    - { key: timing, label: タイミング, input: text, suggestions: [常時, セットアップ, マイナー, メジャー, リアクション, オート], width: 8rem }
+    - { key: target, label: 対象, input: text, width: 5rem }
+    - { key: range, label: 射程, input: text, width: 5rem }
+    - { key: cost, label: 代償, input: text, width: 5rem }
+  detailColumns:
+    - { key: kind, label: 種別, input: text, width: 6rem }
+    - { key: check, label: 判定, input: text, width: 7rem, suggestions: [自動成功, 命中, 回避, 魔導, 抗魔, 体力, 反射, 知覚, 理知, 意志, 幸運] }
+    - { key: difficulty, label: 難易度, input: text, width: 6rem }
+    - { key: uses, label: 回数, input: text, width: 5rem }
+    - { key: page, label: 参照P, input: text, width: 4rem }
+  detailKey: detail
+  detailLabel: 効果
+  detailInput: autogrow
+- type: table
+  key: plans
+  label: 行動プラン
+  compact: true
+  presentation: sheet
+  rowActionMenu: true
+  striped: true
+  addLabel: 行動プランを追加
+  columns:
+    - { key: name, label: プラン名, input: text, width: 10rem, fill: true }
+    - { key: timing, label: タイミング, input: text, width: 9rem, suggestions: [常時, セットアップ, イニシアチブ, マイナー, メジャー, リアクション, オート, クリンナップ] }
+    - { key: check, label: 判定, input: text, width: 7rem, suggestions: [自動成功, 命中, 回避, 魔導, 抗魔, 体力, 反射, 知覚, 理知, 意志, 幸運] }
+    - { key: target, label: 対象, input: text, width: 6rem }
+    - { key: range, label: 射程, input: text, width: 5rem }
+    - { key: cost, label: 代償, input: text, width: 5rem }
+  detailColumns:
+    - { key: combo, label: 使用する特技・装備, input: text, width: 16rem, fill: true, suggestionsFrom: [powers.name, equipment.name, specials.name] }
+    - { key: command, label: 判定式, input: text, width: 10rem }
+    - { key: result, label: ダメージ・効果, input: text, width: 12rem }
+  detailKey: detail
+  detailLabel: 手順・補足
+  detailInput: autogrow
+- type: table
+  key: equipment
+  label: 装備
+  presentation: sheet
+  compact: true
+  rowActionMenu: true
+  addLabel: 装備を追加
+  columns:
+    - { key: slot, label: 部位, input: text, suggestions: [右手, 左手, 防具, 装飾品, その他], width: 6rem }
+    - { key: name, label: 装備名, input: text, width: 10rem }
+    - { key: hit, label: 命中, input: number, width: 4rem }
+    - { key: dodge, label: 回避, input: number, width: 4rem }
+    - { key: magic, label: 魔導, input: number, width: 4rem }
+    - { key: resist, label: 抗魔, input: number, width: 4rem }
+    - { key: action, label: 行動, input: number, width: 4rem }
+    - { key: attack, label: 攻撃力, input: text, width: 7rem }
+  detailColumns:
+    - { key: range, label: 射程, input: text, width: 5rem }
+    - { key: points, label: 常備化点, input: number, width: 5rem }
+    - { key: endurance, label: 耐久, input: number, width: 5rem }
+    - { key: spirit, label: 精神, input: number, width: 5rem }
+    - { key: damage, label: 攻撃補正, input: number, width: 5rem }
+    - { key: slash, label: 斬, input: number, width: 4rem }
+    - { key: pierce, label: 刺, input: number, width: 4rem }
+    - { key: blunt, label: 殴, input: number, width: 4rem }
+    - { key: fire, label: 炎, input: number, width: 4rem }
+    - { key: ice, label: 氷, input: number, width: 4rem }
+    - { key: lightning, label: 雷, input: number, width: 4rem }
+  detailKey: detail
+  detailInput: autogrow
+  detailLabel: 備考
+- type: table
+  key: items
+  label: 所持品
+  compact: true
+  presentation: sheet
+  rowActionMenu: true
+  addLabel: 所持品を追加
+  columns:
+    - { key: name, label: アイテム名, input: text, width: 12rem }
+    - { key: points, label: 常備化点／個, input: number, width: 7rem }
+    - { key: price, label: 価格, input: text, width: 6rem }
+    - { key: quantity, label: 個数, input: number, defaultValue: 1, width: 4rem }
+    - { key: detail, label: 備考, input: text, fill: true }
+- type: slot
+  key: memoHistory
+  columns:
+    - { key: earned, label: 獲得経験点, input: number, width: 6rem, align: start }
+    - { key: spent, label: 使用経験点, input: number, width: 6rem, align: start }

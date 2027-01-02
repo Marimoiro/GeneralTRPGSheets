@@ -55,9 +55,8 @@
         - { key: assets, label: 資産, input: text, colSpan: 6 }
         - { key: income, label: 収入, input: text, colSpan: 12 }
 - type: section
-  title: 人物像・メモ
+  title: 人物像
   collapsible: true
   density: compact
   children:
     - { type: field, key: appearance, label: 容姿, input: textarea }
-    - { type: field, key: notes, label: メモ, input: textarea }

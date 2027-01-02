@@ -7,6 +7,8 @@ import type { Cell, Input } from '../core/contracts'
 const props = defineProps<{
   value: Cell
   kind: Input
+  min?: number
+  max?: number
   label: string
   placeholder?: string
   suggestions?: readonly string[]
@@ -36,6 +38,10 @@ function storedValue(value: string | number | null) {
 
 function onInput(event: Event) {
   const element = event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+  if (element instanceof HTMLInputElement && props.kind === 'number' && element.value !== '') {
+    if (props.max != null && element.valueAsNumber > props.max) element.value = String(props.max)
+    if (props.min != null && element.valueAsNumber < props.min) element.value = String(props.min)
+  }
   const value = element.value
   updateInput(value)
 }
@@ -60,7 +66,7 @@ const classes = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 fo
   <label v-else-if="floatingLabel" class="floating-input"
     :class="{ 'floating-input--filled': value != null && value !== '' }">
     <select v-if="selectOptions?.length" :value="value ?? ''" :aria-label="label" @change="onInput">
-      <option value="" aria-label="未選択"></option>
+      <option v-if="!required || value == null || value === ''" :disabled="required" value="" aria-label="未選択"></option>
       <option v-if="typeof value === 'string' && value && !selectOptions.includes(value)" disabled :value="value">{{ displayValue(value) }}</option>
       <option v-for="option in selectOptions" :key="option" :value="option">{{ displayValue(option) }}</option>
     </select>
@@ -96,7 +102,7 @@ const classes = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 fo
       :value="compactValue ?? ''" @input="onInput" />
     <SuggestionPicker :label="label" :suggestions="suggestions" :value-labels="valueLabels" @change="updateInput" />
   </div>
-  <input v-else :aria-label="label" :class="compact ? 'compact-input' : classes" :type="kind"
+  <input v-else :aria-label="label" :class="compact ? 'compact-input' : classes" :type="kind" :min="min" :max="max"
     :value="compactValue ?? ''" :placeholder="placeholder" @input="onInput" />
 </template>
 

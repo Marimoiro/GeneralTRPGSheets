@@ -38,4 +38,22 @@ const dialog = useTemplateRef<InstanceType<typeof ProfileImageDialog>>('dialog')
 .gallery-preview--empty { display: grid; place-items: center; min-height: 7rem; border-style: dashed; font-size: 1.25rem; }
 .gallery-preview:hover { background: var(--sheet-label); }
 .gallery-view { padding: 0.5rem; }
+
+/* Match ParameterLayout's two-column breakpoint. Let the profile size the row. */
+@container (min-width: 36rem) {
+  .image-gallery {
+    align-self: stretch;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .gallery-preview--empty { min-height: 0; }
+  .gallery-view {
+    min-height: 4rem;
+    contain: size;
+  }
+  .gallery-view :deep(.image-carousel__frame) {
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+}
 </style>

@@ -7,6 +7,17 @@ patternProperties:
   '^(maxHp|initiative|combatMove|fullMove|stock|savings)Adjustment$': { type: integer }
 required: [name, codeName, syndromes, age, gender, zodiac, height, weight, bloodType, personality, story, maxHp, stock, savings, initiative, combatMove, fullMove, baseErosion, body, sense, mind, social, skills, effects, combos, lois, equipment, notes]
 properties:
+  historyNotes: { type: string }
+  history:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        date: { type: string }
+        detail: { type: string }
+        earned: { type: [integer, 'null'] }
+        spent: { type: [integer, 'null'] }
   name: { type: string, minLength: 1 }
   codeName: &text { type: string }
   nameReading: *text

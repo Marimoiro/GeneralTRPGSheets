@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { QToggle } from 'quasar'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { ConfirmDialog, SheetContent, SheetProfileFields, SheetSaveConflictError, SheetTransferDialog, createValidator, useSheetRuntime, type Blueprint, type Sheet, type SheetImage, type SheetProfile } from '@general-trpg-sheets/sheet-kit'
 import { parseSheetProfile } from '@general-trpg-sheets/sheet-kit/profile'
@@ -30,6 +31,8 @@ const { storage } = useSheetRuntime()
 const status = ref('')
 const preview = ref(false)
 const showInputs = computed(() => props.editing && !preview.value)
+const compact = ref(false)
+const hasCompactView = computed(() => props.blueprint.displayView.some(node => node.type === 'section' && node.collapseInCompact))
 const busy = ref(false)
 const readingImages = ref(false)
 const saveError = ref('')
@@ -203,8 +206,12 @@ function updateProfile(field: keyof SheetProfile, value: string) {
   <ul v-if="problems.length" class="rounded-lg border border-(--status-accent) bg-(--overlay-surface) p-3 text-sm text-(--status-accent)" aria-label="スキーマエラー">
     <li v-for="problem in problems" :key="problem">{{ problem }}</li>
   </ul>
-  <SheetProfileFields :profile="sheet.profile" :editing="showInputs" :gm="blueprint.id === 'session'" @change="updateProfile" />
-  <SheetContent :blueprint="blueprint" :sheet="sheet" :editing="showInputs" @change="status = ''">
+  <SheetProfileFields :profile="sheet.profile" :editing="showInputs" :gm="blueprint.id === 'session'" @change="updateProfile">
+    <template v-if="!showInputs && hasCompactView" #actions>
+      <QToggle v-model="compact" dense size="sm" label="コンパクト" class="text-sm no-wrap" />
+    </template>
+  </SheetProfileFields>
+  <SheetContent :blueprint="blueprint" :sheet="sheet" :editing="showInputs" :compact="!showInputs && compact" @change="status = ''">
     <template v-if="!guest && (showInputs || sheet.images?.length)" #images>
       <SheetImageGallery :sheet="sheet" :editing="showInputs" @change="updateImages" @reading="readingImages = $event" />
     </template>

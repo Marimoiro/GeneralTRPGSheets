@@ -2,7 +2,13 @@
 
 `systems/<システムID>/` にシステムごとのデータ定義と編集・閲覧ビューを置きます。新しいシートは [冒険者サンプル](systems/adventurer/) を出発点にできます。[定義ファイルの説明](../README.md#新しいシステムを書く)
 
+クラスと能力値の計算を含むシートには、[SRSひな形のコピー手順](systems/srs/README.md)があります。
+
 ## シートの内容
+
+キャラクターシートには `initial.json` に設定メモ `"notes": ""`、経歴メモ `"historyNotes": ""`、セッション履歴 `"history": []` を用意し、`schema.yml` にも [SRSひな形](systems/srs/schema.yml) と同じ型を定義します。`history` が配列なら、編集・閲覧の末尾に共通の「メモ・セッション履歴」が自動で入ります。標準の履歴列は日付とセッション内容です。
+
+システム固有の列を追加する場合は [SRSひな形のビュー](systems/srs/view.yml) のように、`memoHistory` スロットの `columns` に追加列だけを定義します。保存する項目は `schema.yml` の `history.items.properties` にも記載してください。編集と閲覧のビューを分けている場合は両方にスロットを置きます。経験点の集計はシステム側で行います。
 
 `system.json` の任意項目 `description` には、検索結果やSNSのリンクカード向けに、システム名とシートでできることを1〜2文で記載します。`about.json` の作品紹介とは別に設定できます。
 

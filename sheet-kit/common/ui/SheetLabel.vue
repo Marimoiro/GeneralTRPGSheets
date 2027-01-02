@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { QTooltip } from 'quasar'
 
-const props = defineProps<{ label: string; shortLabel: string; inField?: boolean }>()
+const props = defineProps<{ label: string; shortLabel: string; inField?: boolean; hint?: string }>()
 const target = ref<HTMLElement | true>(true)
 const box = useTemplateRef('box')
 const full = useTemplateRef('full')
@@ -37,11 +37,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <span ref="box" class="sheet-label" :class="{ 'sheet-label--short': shortened }"
-    :tabindex="shortened && !inField ? 0 : undefined" @click="onTap">
+  <span ref="box" class="sheet-label" :class="{ 'sheet-label--short': shortened, 'has-tip': shortened || hint }"
+    :tabindex="(shortened || hint) && !inField ? 0 : undefined" @click="onTap">
     <span ref="full" class="sheet-label__full">{{ label }}</span>
     <span aria-hidden="true" class="sheet-label__short">{{ shortLabel }}</span>
-    <QTooltip v-if="shortened" ref="tooltip" :target="target">{{ label }}</QTooltip>
+    <QTooltip v-if="shortened || hint" ref="tooltip" :target="target">{{ hint ? label + ' ＝ ' + hint : label }}</QTooltip>
   </span>
 </template>
 
@@ -50,7 +50,7 @@ onBeforeUnmount(() => {
 .sheet-label { display: grid; position: relative; overflow: hidden; white-space: nowrap; }
 .sheet-label__full { position: absolute; width: max-content; justify-self: start; }
 .sheet-label__short { visibility: hidden; }
-.sheet-label--short { cursor: help; text-decoration: underline dotted; text-underline-offset: 2px; }
+.has-tip { cursor: help; text-decoration: underline dotted; text-underline-offset: 2px; }
 .sheet-label--short .sheet-label__short { visibility: visible; }
 .sheet-label--short .sheet-label__full { opacity: 0; pointer-events: none; }
 .sheet-label:focus-visible { outline: 2px solid var(--sheet-focus, #4338ca); outline-offset: -2px; }

@@ -28,7 +28,7 @@ function usesFloatingLabel(item: ParameterField) {
   <ParameterBox v-if="!node.visibleWhen || parameterValue(node.visibleWhen.key) === node.visibleWhen.value"
     :title="node.title" :presentation="node.presentation">
     <Parameter v-for="item in node.fields" :key="item.key" :title="item.caption ?? item.label" :col-span="item.colSpan"
-      :short-label="item.shortLabel" :hide-title="usesFloatingLabel(item)">
+      :short-label="item.shortLabel" :tooltip="item.tooltip" :hide-title="usesFloatingLabel(item)">
       <CheckField v-if="!readonly && item.toggle" :label="item.label" :show-label="false"
         :model-value="parameterValue(item.key) === 1" @update:model-value="emit('change', item.key, Number($event))" />
       <span v-else-if="item.toggle">{{ parameterValue(item.key) === 1 ? 'あり' : 'なし' }}</span>

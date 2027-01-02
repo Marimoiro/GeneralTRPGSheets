@@ -186,7 +186,7 @@ export function convertYtSheetDx3rd(source: Source): SheetData | undefined {
     mutatedImpulse: Number(checked(source.lifepathUrgeCheck)), mutatedImpulseEffect: text(source.lifepathUrgeNote),
     maxHp: count(source.maxHpTotal), stock: integer(source.stockTotal), savings: integer(source.savingTotal),
     initiative: integer(source.initiativeTotal), combatMove: count(source.moveTotal), fullMove: count(source.dashTotal),
-    personality: '', story: '', notes: '', equipment: [],
+    personality: '', story: '', notes: text(source.freeNote), historyNotes: text(source.freeHistory), equipment: [],
     skills: readSkills(source), effects: readEffects(source), lois: readLois(source),
     weapons: readItems(source, 'weapon', { skill: 'Skill', accuracy: 'Acc', attack: 'Atk', guard: 'Guard', range: 'Range' }),
     armor: readItems(source, 'armor', { initiative: 'Initiative', dodge: 'Dodge', armor: 'Armor' }),
@@ -195,8 +195,6 @@ export function convertYtSheetDx3rd(source: Source): SheetData | undefined {
     memories: Array.from({ length: 3 }, (_, index) => readRow(source, 'memory' + (index + 1), {
       relationship: 'Relation', name: 'Name', emotion: 'Emo', detail: 'Note',
     })).filter(row => Object.values(row).some(value => value.trim())),
-    noteSections: [{ title: 'メモ', text: text(source.freeNote) }, { title: '履歴', text: text(source.freeHistory) }]
-      .filter(row => row.text.trim()),
   }
 
   for (const ability of abilities) {
@@ -354,9 +352,7 @@ export function exportYtSheetDx3rd(sheet: Sheet) {
   writeItems([...rows('items'), ...rows('equipment')], 'item', { skill: 'Skill' })
   rows('memories').slice(0, 3).forEach((row, i) =>
     fields('memory' + (i + 1), row, { relationship: 'Relation', name: 'Name', emotion: 'Emo', detail: 'Note' }))
-  const notes = rows('noteSections')
-  write('freeHistory', notes.filter(row => row.title === '履歴').map(row => row.text).filter(Boolean).join('\n\n'))
-  write('freeNote', notes.filter(row => row.title !== '履歴' && row.text)
-    .map(row => row.title === 'メモ' ? row.text : `${row.title}\n${row.text}`).join('\n\n'))
+  write('freeHistory', data.historyNotes)
+  write('freeNote', data.notes)
   return result
 }

@@ -63,16 +63,28 @@ function withSecondaryAbilities(data: SheetData): SheetData {
   return result
 }
 
-export function withDx3rdSheetData(data: SheetData): SheetData {
+function readMemos(data: SheetData) {
+  if (Array.isArray(data.noteSections) && data.noteSections.length) {
+    const notes = []
+    const history = []
+    for (const row of data.noteSections) {
+      if (row.title === '履歴' || row.title === '経歴メモ') history.push(row.text)
+      else notes.push([row.title === 'メモ' ? '' : row.title, row.text].filter(Boolean).join('\n'))
+    }
+    return { notes: notes.filter(Boolean).join('\n\n'), historyNotes: history.filter(Boolean).join('\n\n') }
+  }
   const legacyNote = [
     typeof data.personality === 'string' && data.personality.trim() ? `人物像\n${data.personality}` : '',
     typeof data.story === 'string' && data.story.trim() ? `ストーリー\n${data.story}` : '',
     data.notes,
   ].filter(Boolean).join('\n\n')
-  const noteSections = data.noteSections ?? [{ title: 'メモ', text: legacyNote }]
+  return { notes: legacyNote, historyNotes: data.historyNotes ?? '' }
+}
+
+export function withDx3rdSheetData(data: SheetData): SheetData {
   const calculated = withSecondaryAbilities(withSyndromeAbilities(data))
   return {
-    ...calculated, ...experienceTotals(calculated), ...lifePathErosion(data), noteSections,
+    ...calculated, ...experienceTotals(calculated), ...lifePathErosion(data), ...readMemos(data),
     creationRegulation: data.creationRegulation || 'フルスクラッチ',
   }
 }
@@ -90,6 +102,15 @@ export function initializeSecondaryAbilities(data: SheetData) {
 }
 
 export function updateDx3rdSheetData(data: SheetData, key: string, value: SheetData[string]) {
+  if (key === 'notes' || key === 'historyNotes') {
+    // 旧項目の内容は編集欄に統合済み。次の読込で重複させない。
+    Object.assign(data, readMemos(data))
+    delete data.noteSections
+    data.personality = ''
+    data.story = ''
+    data[key] = value
+    return
+  }
   const affectsSecondary = affectsAbilityTotals(key) || key === 'skills' || key === 'equipment'
     || inventoryKeys.some(inventoryKey => inventoryKey === key) || adjustmentKeys.includes(key)
   if (affectsSecondary) {

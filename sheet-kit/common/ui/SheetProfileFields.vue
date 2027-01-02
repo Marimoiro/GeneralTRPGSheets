@@ -10,7 +10,7 @@ const emit = defineEmits<{ change: [field: keyof SheetProfile, value: string] }>
 </script>
 
 <template>
-  <Section v-if="editing || profile?.title || profile?.playerName" title="シート情報" density="compact" hide-title>
+  <Section v-if="editing || profile?.title || profile?.playerName || $slots.actions" title="シート情報" density="compact" hide-title>
     <div v-if="editing" class="profile-fields">
       <label>{{ t('title', 'タイトル') }}
         <input :value="profile?.title ?? ''" required :maxlength="sheetProfileFieldLimit"
@@ -21,14 +21,19 @@ const emit = defineEmits<{ change: [field: keyof SheetProfile, value: string] }>
           @input="emit('change', 'playerName', ($event.target as HTMLInputElement).value)" />
       </label>
     </div>
-    <dl v-else class="profile-fields">
-      <div v-if="profile?.title"><dt>{{ t('title', 'タイトル') }}</dt><dd>{{ profile.title }}</dd></div>
-      <div v-if="profile?.playerName"><dt>{{ gm ? t('gm', 'GM名') : t('player', 'プレイヤー名') }}</dt><dd>{{ profile.playerName }}</dd></div>
-    </dl>
+    <div v-else class="profile-summary">
+      <dl class="profile-fields">
+        <div v-if="profile?.title"><dt>{{ t('title', 'タイトル') }}</dt><dd>{{ profile.title }}</dd></div>
+        <div v-if="profile?.playerName"><dt>{{ gm ? t('gm', 'GM名') : t('player', 'プレイヤー名') }}</dt><dd>{{ profile.playerName }}</dd></div>
+      </dl>
+      <slot name="actions" />
+    </div>
   </Section>
 </template>
 
 <style scoped>
+.profile-summary { display: flex; align-items: flex-start; gap: .5rem; }
+.profile-summary dl { flex: 1; min-width: 0; margin: 0; }
 .profile-fields { display: grid; gap: .625rem; }
 .profile-fields > label, .profile-fields > div { display: grid; gap: .25rem; color: var(--sheet-foreground); }
 .profile-fields dt, .profile-fields label { font-size: .875rem; font-weight: 650; }

@@ -389,4 +389,8 @@
         - { key: inventoryStockUsed, label: 常備化ポイント使用, shortLabel: 常備使用, input: number, colSpan: 4, readonly: true }
         - { key: stock, label: 常備化ポイント上限, shortLabel: 常備上限, input: number, colSpan: 4, readonly: true }
         - { key: inventoryExperience, label: 経験点, input: number, colSpan: 4, readonly: true }
-- { type: noteSections, key: noteSections }
+- type: slot
+  key: memoHistory
+  columns:
+    - { key: earned, label: 獲得経験点, input: number, width: 6rem, align: start }
+    - { key: spent, label: 使用経験点, input: number, width: 6rem, align: start }

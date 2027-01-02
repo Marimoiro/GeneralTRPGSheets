@@ -2,6 +2,17 @@ type: object
 required: [name, skills, weapons, equipment]
 additionalProperties: false
 properties:
+  historyNotes: { type: string }
+  history:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        date: { type: string }
+        detail: { type: string }
+        earned: { type: [integer, 'null'] }
+        spent: { type: [integer, 'null'] }
   name: { type: string, minLength: 1 }
   occupationFormula: { enum: [edu, str, con, siz, dex, app, int, pow] }
   nameReading: { type: string }

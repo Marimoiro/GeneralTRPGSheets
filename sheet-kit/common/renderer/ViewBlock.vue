@@ -16,7 +16,7 @@ import { useSystemText } from '../i18n'
 
 const systemText = useSystemText()
 
-const props = defineProps<{ node: ViewNode; data: SheetData; readonly: boolean }>()
+const props = defineProps<{ node: ViewNode; data: SheetData; readonly: boolean; compact?: boolean }>()
 const emit = defineEmits<{ change: [key: string, value: SheetData[string]] }>()
 const resolveTable = inject(tableRendererKey, () => undefined)
 const customTable = computed(() =>
@@ -57,6 +57,22 @@ function parameterValue(key: string) {
 function displayParameter(item: ParameterField) {
   return parameterText(props.data, item)
 }
+
+const sectionTitle = computed(() => {
+  const node = props.node
+  if (node.type !== 'section') return ''
+  const title = systemText(node.title, node.title)
+  if (!props.readonly) return title
+  const summary = node.children.flatMap(child =>
+    child.type === 'parameters' && child.inSectionTitle
+      ? child.fields.map(item => `${item.shortLabel ?? item.label} ${displayParameter(item)}`)
+      : [],
+  )
+  return summary.length ? `${title}（${summary.join('、')}）` : title
+})
+const sectionChildren = computed(() => props.node.type === 'section'
+  ? props.node.children.filter(child => !props.readonly || child.type !== 'parameters' || !child.inSectionTitle)
+  : [])
 
 function rowLabel(label: string, key?: string) {
   const value = key ? parameterValue(key) : null
@@ -143,9 +159,9 @@ function remove(index: number) {
   <component v-else-if="node.type === 'section'" :is="node.imageGallery && $slots.images ? ParameterLayout : 'div'"
     :class="{ contents: !node.imageGallery || !$slots.images }">
     <template #default>
-      <Section :title="systemText(node.title, node.title)" :collapsible="node.collapsible" :density="node.density">
-        <ViewBlock v-for="(child, index) in node.children" :key="index" :node="child" :data="data"
-          :readonly="readonly" @change="(key, next) => emit('change', key, next)">
+      <Section :title="sectionTitle" :help="node.help" :collapsible="node.collapsible" :collapsed="compact && node.collapseInCompact" :density="node.density">
+        <ViewBlock v-for="(child, index) in sectionChildren" :key="index" :node="child" :data="data"
+          :readonly="readonly" :compact="compact" @change="(key, next) => emit('change', key, next)">
           <template v-if="$slots.images && !node.imageGallery" #images><slot name="images" /></template>
         </ViewBlock>
       </Section>
@@ -154,14 +170,16 @@ function remove(index: number) {
   </component>
   <section v-else-if="'children' in node" :class="node.type === 'row' ? 'flex flex-wrap gap-3 [&>*]:min-w-36 [&>*]:flex-1' : 'grid gap-3'">
     <ViewBlock v-for="(child, index) in node.children" :key="index" :node="child" :data="data"
-      :readonly="readonly" @change="(key, next) => emit('change', key, next)">
+      :readonly="readonly" :compact="compact" @change="(key, next) => emit('change', key, next)">
       <template v-if="$slots.images" #images><slot name="images" /></template>
     </ViewBlock>
   </section>
   <SheetField v-else-if="node.type === 'field'" :label="node.label" :kind="node.input" :value="value"
     :readonly="readonly" @change="editField" />
+  <template v-else-if="node.type === 'table' && readonly && compact && node.compactView === 'hide'" />
   <component v-else-if="node.type === 'table' && node.presentation === 'sheet'" :is="customTable ?? ViewTable" :key="node.key"
-    :node="tableNode" v-bind="customTable ? { data } : {}" :rows="rows" :readonly="readonly" @change="emit('change', node.key, $event)" />
+    v-bind:totals-only="readonly && compact && node.compactView === 'totals'"
+    :node="tableNode" v-bind="customTable || node.subtotals?.includeTable ? { data } : {}" :rows="rows" :readonly="readonly" @change="emit('change', node.key, $event)" />
   <ViewSkillGrid v-else-if="node.type === 'skillGrid'" :node="node" :data="data" :rows="rows"
     :readonly="readonly" @change="emit('change', node.key, $event)" />
   <ViewNoteSections v-else-if="node.type === 'noteSections'" :rows="rows" :readonly="readonly"

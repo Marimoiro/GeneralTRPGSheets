@@ -7,6 +7,7 @@ import SheetLabel from './SheetLabel.vue'
 const props = withDefaults(defineProps<{
   title: string
   embedded?: boolean
+  footerOnly?: boolean
   striped?: boolean
   /** 表示順に並べた列定義。key でセルの値を参照します。 */
   columns: readonly SheetTableColumn[]
@@ -44,6 +45,7 @@ const slots = defineSlots<{
   'detail-trigger'?(props: { row: SheetTableRow; column: SheetTableColumn; value: Cell; expanded: boolean }): unknown
   /** 追加ボタンの隣に並べる操作。 */
   'add-actions'?(): unknown
+  footer?(): unknown
   /** 詳細行の内容。省略時は行の detail を表示します。 */
   detail?(props: { row: SheetTableRow; group: SheetTableGroup }): unknown
 }>()
@@ -159,7 +161,8 @@ function detailId(groupIndex: number, rowIndex: number) {
 </script>
 
 <template>
-  <section class="sheet-table" :class="{ 'sheet-table--embedded': embedded }" :aria-labelledby="tableId">
+  <slot v-if="footerOnly" name="footer" />
+  <section v-else class="sheet-table" :class="{ 'sheet-table--embedded': embedded }" :aria-labelledby="tableId">
     <h3 :id="tableId" :class="{ 'sr-only': embedded }">{{ title }}</h3>
     <p v-if="!visibleGroups.length" class="sheet-table__empty">項目なし</p>
     <div v-else class="sheet-table__scroll" tabindex="0" role="region" :aria-labelledby="tableId">
@@ -262,6 +265,7 @@ function detailId(groupIndex: number, rowIndex: number) {
         </tbody>
       </table>
     </div>
+    <slot name="footer" />
   </section>
 </template>
 

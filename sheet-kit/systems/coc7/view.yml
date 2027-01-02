@@ -65,4 +65,3 @@
     - { type: field, key: places, label: 意味のある場所, input: textarea }
     - { type: field, key: possessions, label: 大切な品, input: textarea }
     - { type: field, key: traits, label: 特徴, input: textarea }
-    - { type: field, key: notes, label: メモ, input: textarea }

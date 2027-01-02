@@ -2,7 +2,7 @@ import type { Blueprint, Sheet, SheetImage } from '@general-trpg-sheets/sheet-ki
 import { parseSheetProfile } from '@general-trpg-sheets/sheet-kit/profile'
 import { maxSheetFileBytes, maxSheetFileMiB } from '../sheetFileLimits'
 
-import { createCcfoliaToken, dx3rdRuntime } from '@general-trpg-sheets/sheet-kit/systems'
+import { createCcfoliaToken, dx3rdRuntime, hasTokenBuilder } from '@general-trpg-sheets/sheet-kit/systems'
 
 export { maxSheetFileBytes, maxSheetFileMiB }
 export type SheetValidators = ReadonlyMap<string, (sheet: Sheet) => string[]>
@@ -24,7 +24,7 @@ export type SheetFileFormat = typeof nativeFormat | typeof dx3rdFormat | typeof 
 
 export function sheetFileFormats(systemId: string, direction: 'import' | 'export' = 'import'): SheetFileFormat[] {
   const formats: SheetFileFormat[] = systemId === 'dx3rd' ? [nativeFormat, dx3rdFormat] : [nativeFormat]
-  if (direction === 'export' && ['dx3rd', 'coc6', 'coc7', 'cfsc'].includes(systemId)) formats.push(ccfoliaFormat)
+  if (direction === 'export' && (hasTokenBuilder(systemId) || ['dx3rd', 'coc6', 'coc7', 'cfsc'].includes(systemId))) formats.push(ccfoliaFormat)
   return formats
 }
 

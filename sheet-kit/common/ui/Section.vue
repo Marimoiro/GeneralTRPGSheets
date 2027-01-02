@@ -1,19 +1,24 @@
 <script setup lang="ts">
 import type { SectionDensity } from '../core/contracts'
+import SectionHelp from './SectionHelp.vue'
 
-defineProps<{ title: string; collapsible?: boolean; density?: SectionDensity; hideTitle?: boolean }>()
+defineProps<{ title: string; help?: string; collapsible?: boolean; collapsed?: boolean; density?: SectionDensity; hideTitle?: boolean }>()
 </script>
 
 <template>
   <component :is="collapsible ? 'details' : 'section'" class="sheet-section"
     :class="{ 'sheet-section--untitled': hideTitle && !collapsible }"
     :aria-label="hideTitle && !collapsible ? title : undefined"
-    :data-density="density ?? 'normal'" :open="collapsible || undefined">
+    :data-density="density ?? 'normal'" :open="(collapsible && !collapsed) || undefined">
     <summary v-if="collapsible" class="sheet-section__title">
       <h2>{{ title }}</h2>
+      <SectionHelp v-if="help" :title="title" :help="help" />
     </summary>
     <template v-else-if="!hideTitle">
-      <div v-if="$slots.heading" class="sheet-section__title"><slot name="heading" /></div>
+      <div v-if="$slots.heading || help" class="sheet-section__title">
+        <slot name="heading"><h2>{{ title }}</h2></slot>
+        <SectionHelp v-if="help" :title="title" :help="help" />
+      </div>
       <h2 v-else class="sheet-section__title">{{ title }}</h2>
     </template>
     <div class="sheet-section__content">
@@ -41,7 +46,8 @@ defineProps<{ title: string; collapsible?: boolean; density?: SectionDensity; hi
 }
 
 summary.sheet-section__title { cursor: pointer; }
-summary.sheet-section__title h2 { display: inline; font: inherit; }
+.sheet-section__title h2 { display: inline; font: inherit; }
+.sheet-section__title:has(.section-help) { position: relative; padding-inline-end: 2.25rem; }
 summary.sheet-section__title:focus-visible {
   outline: 2px solid var(--sheet-focus, #2563eb);
   outline-offset: -2px;

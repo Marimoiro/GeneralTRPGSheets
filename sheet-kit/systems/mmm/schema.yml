@@ -1,0 +1,244 @@
+type: object
+additionalProperties: false
+required: [name, classes, powers, equipment, items]
+properties:
+  name: { type: string, minLength: 1 }
+  reading: { type: string }
+  age: { type: string }
+  gender: { type: string }
+  race: { type: string }
+  job: { type: string }
+  origin: { type: string }
+  bodyMod: { type: [integer, 'null'] }
+  perceptionMod: { type: [integer, 'null'] }
+  willMod: { type: [integer, 'null'] }
+  sensitivityMod: { type: [integer, 'null'] }
+  societyMod: { type: [integer, 'null'] }
+  sewingMod: { type: [integer, 'null'] }
+  hitMod: { type: [integer, 'null'] }
+  dodgeMod: { type: [integer, 'null'] }
+  magicMod: { type: [integer, 'null'] }
+  resistMod: { type: [integer, 'null'] }
+  actionMod: { type: [integer, 'null'] }
+  hpMod: { type: [integer, 'null'] }
+  mpMod: { type: [integer, 'null'] }
+  movementMod: { type: [integer, 'null'] }
+  sprintMod: { type: [integer, 'null'] }
+  fundsMod: { type: [integer, 'null'] }
+  wealthMod: { type: [integer, 'null'] }
+  hp: { type: [integer, 'null'] }
+  mp: { type: [integer, 'null'] }
+  partnerChanges: { type: [integer, 'null'], minimum: 0 }
+  startingLevel: { type: integer, minimum: 3 }
+  linkLevelXp: { enum: [0, 1] }
+  earned: { type: [integer, 'null'] }
+  spent: { type: [integer, 'null'] }
+  notes: { type: string }
+  classes:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        body: { type: [integer, 'null'] }
+        perception: { type: [integer, 'null'] }
+        will: { type: [integer, 'null'] }
+        sensitivity: { type: [integer, 'null'] }
+        society: { type: [integer, 'null'] }
+        sewing: { type: [integer, 'null'] }
+        hit: { type: [integer, 'null'] }
+        dodge: { type: [integer, 'null'] }
+        magic: { type: [integer, 'null'] }
+        resist: { type: [integer, 'null'] }
+        action: { type: [integer, 'null'] }
+        endurance: { type: [integer, 'null'] }
+        spirit: { type: [integer, 'null'] }
+        damage: { type: [integer, 'null'] }
+        initial: { type: [integer, 'null'], minimum: 0, maximum: 3 }
+        growth: { type: [integer, 'null'], minimum: 0, maximum: 10 }
+      # 作成時Lvと成長Lvの合計はクラスごとに10まで。
+      allOf:
+        - if: { required: [initial], properties: { initial: { const: 1 } } }
+          then: { properties: { growth: { type: [integer, 'null'], maximum: 9 } } }
+        - if: { required: [initial], properties: { initial: { const: 2 } } }
+          then: { properties: { growth: { type: [integer, 'null'], maximum: 8 } } }
+        - if: { required: [initial], properties: { initial: { const: 3 } } }
+          then: { properties: { growth: { type: [integer, 'null'], maximum: 7 } } }
+  powers:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        autoClass: { type: string }
+        name: { type: string }
+        source: { type: string }
+        timing: { type: string }
+        target: { type: string }
+        range: { type: string }
+        cost: { type: string }
+        kind: { type: string }
+        check: { type: string }
+        difficulty: { type: string }
+        uses: { type: string }
+        page: { type: string }
+        detail: { type: string }
+        level: { type: [integer, 'null'] }
+  powerModifiers:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        hit: &modifier { type: [integer, 'null'] }
+        dodge: *modifier
+        magic: *modifier
+        resist: *modifier
+        action: *modifier
+        endurance: *modifier
+        spirit: *modifier
+        damage: *modifier
+        slash: *modifier
+        pierce: *modifier
+        blunt: *modifier
+        sorcery: *modifier
+        stitch: *modifier
+  equipment:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        slot: { type: string }
+        kind: { type: string }
+        equipped: { enum: [0, 1] }
+        attribute: { type: string }
+        range: { type: string }
+        points: { type: [integer, 'null'] }
+        endurance: { type: [integer, 'null'] }
+        spirit: { type: [integer, 'null'] }
+        damage: { type: [integer, 'null'] }
+        slash: { type: [integer, 'null'] }
+        pierce: { type: [integer, 'null'] }
+        blunt: { type: [integer, 'null'] }
+        sorcery: { type: [integer, 'null'] }
+        stitch: { type: [integer, 'null'] }
+        attack: { type: string }
+        detail: { type: string }
+        hit: { type: [integer, 'null'] }
+        dodge: { type: [integer, 'null'] }
+        magic: { type: [integer, 'null'] }
+        resist: { type: [integer, 'null'] }
+        action: { type: [integer, 'null'] }
+  items:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        kind: { type: string }
+        detail: { type: string }
+        points: { type: [integer, 'null'] }
+        price: { type: string }
+        quantity: { type: [integer, 'null'] }
+  circumstance: { type: string }
+  personality: { type: string }
+  movement: { type: [integer, 'null'] }
+  sprint: { type: [integer, 'null'] }
+  funds: { type: [integer, 'null'] }
+  wealth: { type: [integer, 'null'] }
+  enduranceMod: { type: [integer, 'null'] }
+  spiritMod: { type: [integer, 'null'] }
+  damageMod: { type: [integer, 'null'] }
+  hitPower: { type: [integer, 'null'] }
+  dodgePower: { type: [integer, 'null'] }
+  magicPower: { type: [integer, 'null'] }
+  resistPower: { type: [integer, 'null'] }
+  actionPower: { type: [integer, 'null'] }
+  endurancePower: { type: [integer, 'null'] }
+  spiritPower: { type: [integer, 'null'] }
+  damagePower: { type: [integer, 'null'] }
+  slashMod: { type: [integer, 'null'] }
+  pierceMod: { type: [integer, 'null'] }
+  bluntMod: { type: [integer, 'null'] }
+  sorceryMod: { type: [integer, 'null'] }
+  stitchMod: { type: [integer, 'null'] }
+  connections:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        fixed: { type: string }
+        lost: { type: string }
+        relation: { type: string }
+        detail: { type: string }
+  specials:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        cost: { type: string }
+        name: { type: string }
+        timing: { type: string }
+        target: { type: string }
+        uses: { type: string }
+        detail: { type: string }
+  plans:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        timing: { type: string }
+        check: { type: string }
+        target: { type: string }
+        range: { type: string }
+        cost: { type: string }
+        combo: { type: string }
+        command: { type: string }
+        result: { type: string }
+        detail: { type: string }
+  historyNotes: { type: string }
+  history:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        date: { type: string }
+        detail: { type: string }
+        earned: { type: [integer, 'null'] }
+        spent: { type: [integer, 'null'] }
+  birthplace: { type: string }
+  feature: { type: string }
+  eyes: { type: string }
+  hair: { type: string }
+  skin: { type: string }
+  build: { type: string }
+  height: { type: string }
+  weight: { type: string }
+  originEffect: { type: string }
+  circumstanceEffect: { type: string }
+  erosion: { type: [integer, 'null'] }
+  erosionMod: { type: [integer, 'null'] }
+  creationBonus: { enum: ['', body, perception, will, sensitivity, society, sewing] }
+  bodyAllocation: { type: [integer, 'null'] }
+  bodyGrowth: { type: [integer, 'null'] }
+  perceptionAllocation: { type: [integer, 'null'] }
+  perceptionGrowth: { type: [integer, 'null'] }
+  willAllocation: { type: [integer, 'null'] }
+  willGrowth: { type: [integer, 'null'] }
+  sensitivityAllocation: { type: [integer, 'null'] }
+  sensitivityGrowth: { type: [integer, 'null'] }
+  societyAllocation: { type: [integer, 'null'] }
+  societyGrowth: { type: [integer, 'null'] }
+  sewingAllocation: { type: [integer, 'null'] }
+  sewingGrowth: { type: [integer, 'null'] }

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, toRaw } from 'vue'
-import type { Cell, SheetTableRow, TableRow, TableView } from '../core/contracts'
+import type { Cell, SheetData, SheetTableRow, TableRow, TableView } from '../core/contracts'
 import CellInput from '../ui/CellInput.vue'
+import CheckField from '../ui/CheckField.vue'
 import AutoGrowInput from '../ui/AutoGrowInput.vue'
 import SheetTable from '../ui/SheetTable.vue'
 import SheetLabel from '../ui/SheetLabel.vue'
@@ -9,8 +10,10 @@ import StatusLabel from '../ui/StatusLabel.vue'
 
 const props = defineProps<{
   node: TableView
+  data?: SheetData
   rows: readonly TableRow[]
   readonly: boolean
+  totalsOnly?: boolean
   groupedRows?: readonly (readonly TableRow[])[]
   prepareGroup?: (head: TableRow, members: TableRow[]) => TableRow[]
   createRows?: (defaults: TableRow) => TableRow[]
@@ -46,6 +49,7 @@ const columns = computed(() => {
   const bonuses = new Set(props.node.columns.map(column => column.bonusKey))
   return props.node.columns.filter(column => column.key !== props.node.detailKey &&
     (!props.readonly || (column.key !== props.node.groupKey && !bonuses.has(column.key))))
+    .map(column => column.fillOnEdit && !props.readonly ? { ...column, fill: true } : column)
 })
 const detailTracks = computed(() => {
   const columns = props.node.detailColumns
@@ -64,6 +68,14 @@ function displayValue(value: Cell, labels?: Readonly<Record<string, string>>) {
   return typeof value === 'string' && labels && Object.hasOwn(labels, value) ? labels[value] : value
 }
 
+function cellSuggestions(row: SheetTableRow, key: string) {
+  const column = columnsByKey.value.get(key)
+  const config = column?.suggestionsByCell
+  const value = config && row.cells[config.key]
+  if (config && typeof value === 'string' && Object.hasOwn(config.values, value)) return config.values[value]
+  return column?.suggestions
+}
+
 function cellValue(row: SheetTableRow, key: string) {
   if (!cellEnabled(row.cells, key)) return null
   const column = columnsByKey.value.get(key)
@@ -78,6 +90,19 @@ function cellValue(row: SheetTableRow, key: string) {
   return props.resolveValue ? props.resolveValue(row.cells, key) : row.cells[key] ?? null
 }
 
+const subtotals = computed(() => {
+  const config = props.node.subtotals
+  if (!config) return []
+  const { activeKey, includeInactive, keys } = config
+  const other = config.includeTable && props.data?.[config.includeTable]
+  const all = Array.isArray(other) ? [...props.rows, ...other] : props.rows
+  const active = activeKey ? all.filter(row => row[activeKey] !== 0) : all
+  const fields = [...props.node.columns, ...(props.node.detailColumns ?? [])]
+  return keys.map(key => ({
+    key, label: fields.find(field => field.key === key)?.label ?? key,
+    value: (includeInactive?.includes(key) ? all : active).reduce((sum, row) => sum + Number(row[key] ?? 0), 0),
+  }))
+})
 const entries = computed(() => props.groupedRows ?? props.rows.map(row => [row]))
 const membersByHead = computed(() => new Map(entries.value.map(members => [members[0], members])))
 
@@ -175,18 +200,30 @@ function changeDetail(row: SheetTableRow, value: Cell) {
 </script>
 
 <template>
-  <SheetTable :title="node.label" :class="{ 'table-reading': readonly, 'table-compact': node.compact }" :embedded="node.embedded" :striped="node.striped" :columns="columns" :groups="groups" :row-actions="!readonly" :row-action-menu="node.rowActionMenu"
-    :can-add="canAdd" :add-label="node.addLabel" :row-label-key="node.rowLabelKey" :collapsible-details="readonly && (collapsibleDetails ?? true)" @add-row="addRow()" @remove-row="removeRow" @move-row="moveRow">
+  <SheetTable :title="node.label" :class="{ 'table-reading': readonly, 'table-compact': node.compact, 'dense-columns': node.denseColumns }" :embedded="node.embedded" :striped="node.striped" :columns="columns" :groups="groups" :row-actions="!readonly" :row-action-menu="node.rowActionMenu"
+    :footer-only="totalsOnly" :can-add="canAdd" :add-label="node.addLabel" :row-label-key="node.rowLabelKey" :collapsible-details="readonly && (collapsibleDetails ?? true)" @add-row="addRow()" @remove-row="removeRow" @move-row="moveRow">
+    <template v-if="subtotals.length" #footer>
+      <div class="table-subtotals" :class="{ 'table-subtotals--prominent': node.subtotals?.prominent }">
+        <strong>{{ node.subtotals?.label ?? '小計' }}</strong>
+        <span v-for="item in subtotals" :key="item.key">{{ item.label }} <b>{{ item.value }}</b></span>
+      </div>
+    </template>
     <template v-if="$slots['add-actions']" #add-actions>
       <slot name="add-actions" :add-row="addRow" />
     </template>
     <template #cell="{ row, column, value }">
-      <AutoGrowInput v-if="!readonly && columnsByKey.get(column.key)?.input === 'textarea'" class="table-note-input"
+      <template v-if="columnsByKey.get(column.key)?.toggle">
+        <span v-if="readonly">{{ (value ?? columnsByKey.get(column.key)?.defaultValue) === 1 ? '✓' : '—' }}</span>
+        <CheckField v-else :label="`${column.label} ${rowNumber(row)}行目`" :show-label="false"
+          :model-value="(value ?? columnsByKey.get(column.key)?.defaultValue) === 1"
+          @update:model-value="changeCell(row, column.key, Number($event))" />
+      </template>
+      <AutoGrowInput v-else-if="!readonly && columnsByKey.get(column.key)?.input === 'textarea'" class="table-note-input"
         caption="" :label="`${column.label} ${rowNumber(row)}行目`" :value="String(value ?? '')"
         @change="changeCell(row, column.key, $event)" />
       <CellInput v-else-if="!readonly" compact :kind="columnsByKey.get(column.key)?.input ?? 'text'"
-        :class="{ 'table-status-input': node.rowSurface?.key === column.key }"
-        :suggestions="columnsByKey.get(column.key)?.suggestions" :value-labels="columnsByKey.get(column.key)?.valueLabels"
+        :class="{ 'table-status-input': node.rowSurface?.key === column.key, 'align-start': column.align === 'start' }"
+        :suggestions="cellSuggestions(row, column.key)" :value-labels="columnsByKey.get(column.key)?.valueLabels"
         :style="column.fill ? { minInlineSize: columnsByKey.get(column.key)?.width } : { inlineSize: columnsByKey.get(column.key)?.width }"
         :select-options="columnsByKey.get(column.key)?.selectOptions" :disabled="cellEnabled(row.cells, column.key) ? undefined : true"
         :readonly="row.pinned && column.key === (node.rowLabelKey ?? columns[0]?.key) ? true : undefined"
@@ -235,7 +272,35 @@ function changeDetail(row: SheetTableRow, value: Cell) {
 </template>
 
 <style scoped>
+.table-subtotals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .875rem;
+  padding: .375rem .5rem;
+  background: var(--sheet-label);
+  border-top: 1px solid var(--sheet-divider);
+  font-variant-numeric: tabular-nums;
+}
+.table-subtotals span { white-space: nowrap; }
+.table-subtotals--prominent {
+  padding: .625rem;
+  font-size: .9375rem;
+  align-items: baseline;
+  background: var(--sheet-heading);
+}
+.table-subtotals--prominent :is(strong, b) { font-size: 1.0625rem; }
 .table-compact { --sheet-table-cell-padding: .25rem; --compact-select-width: none; }
+.dense-columns :deep(.sheet-table__scroll) { container-type: inline-size; }
+.dense-columns :deep(thead th), .dense-columns :deep(.sheet-table__item > td) {
+  padding-inline: 1px;
+  font-size: .75rem;
+}
+.dense-columns :deep(.compact-input) { font-size: .75rem; padding-inline: 0; }
+.dense-columns :deep(.sheet-table__detail > td > :is(.sheet-q-field, .table-note-text)) {
+  position: sticky;
+  inset-inline-start: .25rem;
+  max-inline-size: calc(100cqi - .625rem);
+}
 .table-compact :deep(.suggested-input) { container: suggestion / inline-size; }
 @container suggestion (max-width: 5.5rem) {
   .table-compact :deep(.suggested-input > input) { font-size: .75rem; padding-inline: 0; }
@@ -293,6 +358,7 @@ function changeDetail(row: SheetTableRow, value: Cell) {
 :deep(td.sheet-table__emphasized) {
   background: color-mix(in srgb, var(--highlight-surface, #ddf4e7) 74%, light-dark(#66c587, #398558));
 }
+:deep(.align-start.compact-input) { text-align: start; }
 :deep(td.sheet-table__emphasized .compact-input) { background: transparent; font-weight: inherit; }
 :deep(tr[data-surface] :is(.compact-input, .status-label, .q-field__control)) { background: transparent; }
 :deep(.table-status-input .suggestion-picker) {

@@ -25,7 +25,8 @@ describe('付属の Blueprint', () => {
     expect(validate({ ...sheet, data: { ...data, dates: [{ id: 'a', date: 'abc' }] } })).not.toEqual([])
   })
   it('別々のデータ構造を同じ入口から読み込む', () => {
-    expect(systems.map(system => system.id)).toEqual(['adventurer', 'cfsc', 'coc6', 'coc7', 'dx3rd', 'investigator', 'profile', 'session'])
+    expect(systems.map(system => system.id)).toEqual(expect.arrayContaining(['adventurer', 'cfsc', 'coc6', 'coc7', 'dx3rd', 'investigator', 'profile', 'session', 'srs']))
+    expect(new Set(systems.map(system => system.id)).size).toBe(systems.length)
     expect(systems.find(system => system.id === 'adventurer')?.initialData).toHaveProperty('skills')
     expect(systems.find(system => system.id === 'dx3rd')?.initialData).toHaveProperty('effects')
     expect(systems.find(system => system.id === 'investigator')?.initialData).toHaveProperty('clues')
@@ -144,17 +145,17 @@ describe('付属の Blueprint', () => {
     expect(legacy.lois.map(row => row.state)).toEqual(['ロイス', 'タイタス'])
   })
 
-  it('DX3rd は旧メモを引き継ぎ、編集後は保存したメモ一覧を表示する', () => {
+  it('DX3rd は旧メモを1欄にまとめ、編集後は旧項目を重複表示しない', () => {
     const system = systems.find(system => system.id === 'dx3rd')!
     const data = { ...system.initialData, personality: '人物紹介', story: '', notes: '自由記入の内容' }
-    expect(withDx3rdSheetData(data).noteSections).toEqual([
-      { title: 'メモ', text: '人物像\n人物紹介\n\n自由記入の内容' },
-    ])
+    expect(withDx3rdSheetData(data).notes).toBe('人物像\n人物紹介\n\n自由記入の内容')
 
     const edited = [{ title: 'セッション記録', text: '第一話\n第二話' }, { title: '次回', text: '' }]
     updateDx3rdSheetData(data, 'noteSections', edited)
+    expect(withDx3rdSheetData(data).notes).toBe('セッション記録\n第一話\n第二話\n\n次回')
+    updateDx3rdSheetData(data, 'notes', '編集後')
     expect(createValidator(system)({ systemId: system.id, blueprintVersion: system.version, data })).toEqual([])
-    expect(withDx3rdSheetData(data).noteSections).toEqual(edited)
+    expect(withDx3rdSheetData(data).notes).toBe('編集後')
   })
 
   it('DX3rd は覚醒・衝動とその他の修正を侵蝕率基本値に反映する', () => {

@@ -68,7 +68,7 @@ describe('ゆとシート DX3rd JSON', () => {
       lois1Name: '検証用ロイス', lois1Relation: 'D', lois1State: 'ロイス',
       memory1Relation: '家族', memory1Emo: '感謝', memory1Note: '備考',
       weapon1Name: '検証用装備', weapon1Stock: '2', weapon1Atk: 'Lv+3',
-      freeHistory: '履歴の記録',
+      freeNote: '設定の記録', freeHistory: '履歴の記録',
     }
     const imported = parseSheetFile(JSON.stringify(ytsheet), validators, blueprint)
     expect(imported).toMatchObject({
@@ -82,7 +82,7 @@ describe('ゆとシート DX3rd JSON', () => {
         combos: [{ condition: '100%未満', check: '7DX+3', critical: '8', attack: '14' }, { condition: '100%以上', check: '5DX+2' }],
         memories: [{ relationship: '家族', emotion: '感謝' }],
         weapons: [{ name: '検証用装備', stock: 2, attack: 'Lv+3' }],
-        noteSections: [{ title: '履歴', text: '履歴の記録' }],
+        notes: '設定の記録', historyNotes: '履歴の記録',
       },
     })
     expect(imported.data.skills).toEqual(expect.arrayContaining([
@@ -94,6 +94,7 @@ describe('ゆとシート DX3rd JSON', () => {
     const output = format.serialize(imported)
     expect(JSON.parse(output)).toMatchObject({
       characterName: '検証キャラクター', combo1Dice1: '7', combo1Fixed1: '3',
+      freeNote: '設定の記録', freeHistory: '履歴の記録',
       age: '外見は10代', height: '約160 cm', weight: '不明',
       combo1DiceAdd1: '7', comboNum: 1, effectNum: 1, skillInfoNum: 1, weaponNum: 1,
       effect1Type: 'easy', lois1Relation: 'Dロイス', weapon1Atk: 'Lv+3',
