@@ -5,7 +5,7 @@ export { dx3rdRuntime } from './runtime'
 export { createCcfoliaToken } from './ccfolia'
 export { createBlankSheet, prepareSheet } from './sheet-data'
 
-type Metadata = Pick<Blueprint, 'id' | 'name' | 'category' | 'version'> & { shortName?: string }
+type Metadata = Pick<Blueprint, 'id' | 'name' | 'category' | 'version'> & { shortName?: string; description?: string }
 export interface SystemAbout {
   description?: string
   edition?: string
