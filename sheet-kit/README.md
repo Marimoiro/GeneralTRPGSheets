@@ -4,6 +4,12 @@
 
 クラスと能力値の計算を含むシートには、[SRSひな形のコピー手順](systems/srs/README.md)があります。
 
+## 駒の出力
+
+各システムの `formats.ts` で対応形式を選び、`token.ts` で能力値や判定式を組み立てます。システムを開くと対応する定義だけが読み込まれます。新しい出力形式のために `systems/index.ts` を変更する必要はありません。
+
+ココフォリアのJSON生成・検証とユドナリウムのXML・ZIP生成は [common/formats](common/formats/) にあります。両方に対応する場合は [カオスフレアの定義](systems/cfsc/formats.ts) を参考に、同じ駒データの生成関数を渡してください。ユドナリウムにはBCDiceのシステムIDも指定します。
+
 ## サンプル一覧
 
 `systems/<システムID>/presets/` に対象システムと同じ版の `*.sheet.json` を置くと「サンプル一覧」が表示されます。`system.json` への登録は不要です。表示名には `data.name`、空の場合は `profile.title` を使います。ファイル名の辞書順で並ぶので、順番を指定するときは `01_traveler.sheet.json`、`02_witch.sheet.json` のように桁数をそろえます。配信用にファイル名は半角英数字・ハイフン・アンダースコアで付けてください。

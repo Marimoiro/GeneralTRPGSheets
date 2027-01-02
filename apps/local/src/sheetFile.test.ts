@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { strFromU8, unzipSync } from 'fflate'
 import { createValidator } from '@general-trpg-sheets/sheet-kit'
 import { systems } from './testSystems'
-import { assertCcfoliaToken } from '../../../sheet-kit/systems/ccfolia'
+import { assertCcfoliaToken } from '../../../sheet-kit/common/formats/ccfolia'
 import { parseSheetFile, serializeSheetFile, sheetFileFormats } from './sheetFile'
 
 const validators = new Map(systems.map(system => [system.id, createValidator(system)]))
@@ -9,9 +10,49 @@ const [system] = systems
 const sheet = { systemId: system.id, blueprintVersion: system.version, data: { ...system.initialData, name: '検証キャラクター' } }
 
 describe('シートファイル', () => {
+  it('ユドナリウム駒はカオスフレアの出力にだけ表示し、補正後の値とパレットをZIPに収める', async () => {
+    expect(systems.filter(s => sheetFileFormats(s.id, 'export').some(f => f.id === 'udonarium')).map(s => s.id)).toEqual(['cfsc'])
+    expect(sheetFileFormats('cfsc', 'import').map(f => f.id)).toEqual(['native'])
+    const format = sheetFileFormats('cfsc', 'export').find(f => 'archive' in f)!
+    const zip = await format.archive({
+      systemId: 'cfsc', blueprintVersion: 1,
+      data: {
+        name: 'A&B<聖戦士>', corona: '聖戦士', branches: [{ meme: 'フォーリナー', branch: '切り札' }],
+        bonus: 'society', equipment: [{ hp: 4, action: -2 }], hpMod: -1, actionMod: 1,
+        meleeOverride: 8, meleeGrowth: 2, meleeMod: -1, memo: '非公開メモ',
+      },
+    })
+    expect(zip.type).toBe('application/zip')
+    const files = unzipSync(new Uint8Array(await zip.arrayBuffer()))
+    expect(Object.keys(files)).toEqual(['data.xml'])
+    const xml = strFromU8(files['data.xml'])
+    expect(xml).toContain('A&amp;B&lt;聖戦士&gt;')
+    expect(xml).not.toContain('非公開メモ')
+    expect(xml).toContain('name="HP" type="numberResource" currentValue="19">19</data>')
+    expect(xml).toContain('name="LP" type="numberResource" currentValue="9">9</data>')
+    expect(xml).toContain('name="行動値">6</data>')
+    expect(xml).toContain('<chat-palette dicebot="ChaosFlare">CF+6 肉体')
+    expect(xml).toContain('CF+9 白兵値')
+  })
+
+  it('駒の画像は先頭の1枚だけをSHA-256の識別子で参照する', async () => {
+    const format = sheetFileFormats('cfsc', 'export').find(f => 'archive' in f)!
+    const zip = await format.archive({
+      systemId: 'cfsc', blueprintVersion: 1, data: { bodyOverride: 0, meleeOverride: 1, meleeMod: -3 },
+      images: [{ name: 'a', src: 'data:image/png;base64,YWJj' }, { name: 'b', src: 'data:image/jpeg;base64,ZA==' }],
+    })
+    const files = unzipSync(new Uint8Array(await zip.arrayBuffer()))
+    const id = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+    expect(Object.keys(files).sort()).toEqual([id + '.png', 'data.xml'])
+    expect(strFromU8(files[id + '.png'])).toBe('abc')
+    const xml = strFromU8(files['data.xml'])
+    expect(xml).toContain('type="image">' + id + '</data>')
+    expect(xml).toContain('CF+0 肉体\nCF-2 白兵値')
+  })
+
   it.each(['dx3rd', 'coc6', 'coc7', 'cfsc'])('%s のコピー用JSONが共通の駒スキーマを満たす', id => {
     const system = systems.find(entry => entry.id === id)!
-    const format = sheetFileFormats(id, 'export').find(item => item.id === 'ccfolia')!
+    const format = sheetFileFormats(id, 'export').filter(item => 'serialize' in item).find(item => item.id === 'ccfolia')!
     const json = format.serialize({ systemId: id, blueprintVersion: system.version, data: structuredClone(system.initialData) })
     expect(() => assertCcfoliaToken(JSON.parse(json))).not.toThrow()
   })
@@ -90,7 +131,7 @@ describe('ゆとシート DX3rd JSON', () => {
       { ability: '社会', name: '情報：UGN', level: 2, modifier: 0 },
     ]))
     expect(parseSheetFile(serializeSheetFile(imported), validators, blueprint)).toEqual(imported)
-    const format = sheetFileFormats(blueprint.id).find(item => item.id === 'ytsheet-dx3rd')!
+    const format = sheetFileFormats(blueprint.id).filter(item => 'serialize' in item).find(item => item.id === 'ytsheet-dx3rd')!
     const output = format.serialize(imported)
     expect(JSON.parse(output)).toMatchObject({
       characterName: '検証キャラクター', combo1Dice1: '7', combo1Fixed1: '3',
@@ -130,7 +171,7 @@ describe('ゆとシート DX3rd JSON', () => {
   })
 
   it('ココフォリア駒は書き出し専用で、CoCの現在値と最大値を分ける', () => {
-    const format = sheetFileFormats('coc7', 'export').find(item => item.id === 'ccfolia')!
+    const format = sheetFileFormats('coc7', 'export').filter(item => 'serialize' in item).find(item => item.id === 'ccfolia')!
     const token = JSON.parse(format.serialize({
       systemId: 'coc7', blueprintVersion: 1,
       data: { name: '探索者', con: 50, siz: 60, pow: 45, hpAdjustment: 2, currentHp: 0, currentSan: 37 },
@@ -144,7 +185,7 @@ describe('ゆとシート DX3rd JSON', () => {
   })
 
   it('カオスフレアの駒に補正後のHP・LP、行動値、能力値と判定を含める', () => {
-    const format = sheetFileFormats('cfsc', 'export').find(item => item.id === 'ccfolia')!
+    const format = sheetFileFormats('cfsc', 'export').filter(item => 'serialize' in item).find(item => item.id === 'ccfolia')!
     const token = JSON.parse(format.serialize({
       systemId: 'cfsc', blueprintVersion: 1,
       data: {
@@ -166,7 +207,7 @@ describe('ゆとシート DX3rd JSON', () => {
   })
 
   it('カオスフレアの未確定値を省き、0と負の補正値を保持する', () => {
-    const format = sheetFileFormats('cfsc', 'export').find(item => item.id === 'ccfolia')!
+    const format = sheetFileFormats('cfsc', 'export').filter(item => 'serialize' in item).find(item => item.id === 'ccfolia')!
     const token = JSON.parse(format.serialize({
       systemId: 'cfsc', blueprintVersion: 1,
       data: { bodyOverride: 0, meleeOverride: 1, meleeMod: -3 },
@@ -177,7 +218,7 @@ describe('ゆとシート DX3rd JSON', () => {
   })
 
   it('DX3rdのココフォリア駒に行動値、基本侵蝕率、技能判定を含める', () => {
-    const format = sheetFileFormats('dx3rd', 'export').find(item => item.id === 'ccfolia')!
+    const format = sheetFileFormats('dx3rd', 'export').filter(item => 'serialize' in item).find(item => item.id === 'ccfolia')!
     const token = JSON.parse(format.serialize({
       systemId: 'dx3rd', blueprintVersion: 1,
       data: {

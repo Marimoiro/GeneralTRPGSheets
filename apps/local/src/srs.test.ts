@@ -2,7 +2,6 @@ import { expect, it } from 'vitest'
 import { createValidator, type TableRow } from '@general-trpg-sheets/sheet-kit'
 import { createBlankSheet, prepareSheet, systems } from './testSystems'
 import { calculate, examples } from '../../../sheet-kit/systems/srs/rules'
-import { createCcfoliaToken } from '@general-trpg-sheets/sheet-kit/systems'
 import { sheetFileFormats } from './sheetFile'
 
 const system = systems.find(system => system.id === 'srs')!
@@ -38,8 +37,9 @@ it('パーソナリティ、行動プラン、成長履歴を保存して判定�
   expect(result.combat.find(stat => stat.key === 'damage')?.total).toBe(8)
   expect(result.resources).toMatchObject({ hp: 0, mp: 18 })
   expect(calculate({ ...sheet.data, hp: null, movement: 8 }).resources).toMatchObject({ hp: 30, sprint: 16 })
-  expect(sheetFileFormats('srs', 'export').some(f => f.id === 'ccfolia')).toBe(true)
-  expect(createCcfoliaToken(sheet).data.commands).toContain('2D6+6 先制攻撃')
+  const format = sheetFileFormats('srs', 'export').find(f => f.id === 'ccfolia')!
+  if (!('serialize' in format)) throw new Error('Expected JSON export')
+  expect(JSON.parse(format.serialize(sheet)).data.commands).toContain('2D6+6 先制攻撃')
 })
 
 it('SRSひな形は空のまま保存でき、作成時Lvに負数は使えない', () => {

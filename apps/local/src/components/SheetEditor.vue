@@ -116,33 +116,37 @@ function openTransfer(direction: 'import' | 'export') {
   transferDialog.value?.open(direction)
 }
 
-async function downloadJSON(formatId: string) {
+async function downloadSheet(formatId: string) {
   if (busy.value || copying.value || problems.value.length) return
   const format = formats.value.find(item => item.id === formatId)
   if (!format) return
-  let json: string
+  let output: string | Blob
+  transferError.value = ''
+  copying.value = true
   try {
-    json = format.serialize(props.sheet)
+    output = 'archive' in format ? await format.archive(props.sheet) : format.serialize(props.sheet)
   } catch (cause) {
     transferError.value = cause instanceof Error ? cause.message : 'シートを書き出せませんでした。'
     return
+  } finally {
+    copying.value = false
   }
-  if ('exportAction' in format) {
+  if ('exportAction' in format && format.exportAction && typeof output === 'string') {
     copying.value = true
     try {
-      await navigator.clipboard.writeText(json)
+      await navigator.clipboard.writeText(output)
       transferDialog.value?.close()
       status.value = 'コマをコピーしました'
     } catch {
-      exportText.value = json
+      exportText.value = output
       transferError.value = '自動でコピーできませんでした。JSONを選択してコピーしてください。'
     } finally {
       copying.value = false
     }
     return
   }
-  const blob = new Blob([json], { type: 'application/json' })
-  if (blob.size > maxSheetFileBytes) {
+  const blob = typeof output === 'string' ? new Blob([output], { type: 'application/json' }) : output
+  if (typeof output === 'string' && blob.size > maxSheetFileBytes) {
     transferError.value = `JSON に書き出せるサイズは ${maxSheetFileMiB} MiB までです。`
     return
   }
@@ -202,7 +206,7 @@ function updateProfile(field: keyof SheetProfile, value: string) {
     cancel-label="閉じる" confirm-label="JSONを書き出す" neutral @confirm="openTransfer('export')" />
   <SheetTransferDialog ref="transferDialog" :formats="formats" :error="transferError" :max-bytes="maxSheetFileBytes"
     :export-text="exportText" :exporting="copying"
-    @submit="importJSON" @download="downloadJSON" @input="transferError = ''; exportText = ''" />
+    @submit="importJSON" @download="downloadSheet" @input="transferError = ''; exportText = ''" />
   <ul v-if="problems.length" class="rounded-lg border border-(--status-accent) bg-(--overlay-surface) p-3 text-sm text-(--status-accent)" aria-label="スキーマエラー">
     <li v-for="problem in problems" :key="problem">{{ problem }}</li>
   </ul>

@@ -1,8 +1,7 @@
 import { parse } from 'yaml'
 import type { Blueprint, Sheet, SheetData, ViewNode } from '../common/core/contracts'
-import { cocEdition, cocRuntime, dx3rdRuntime, loadRuntime } from './runtime'
-export { dx3rdRuntime, hasTokenBuilder } from './runtime'
-export { createCcfoliaToken } from './ccfolia'
+import { configureBlueprint, loadRuntime } from './runtime'
+export { systemFormats, type ExternalFormat } from './runtime'
 export { createBlankSheet, prepareSheet } from './sheet-data'
 
 type Metadata = Pick<Blueprint, 'id' | 'name' | 'category' | 'version'> & {
@@ -81,13 +80,11 @@ export async function loadSystem(id: string): Promise<Blueprint> {
   }
   const initialData = initial as SheetData
   const withDefaults = (nodes: ViewNode[]) => Array.isArray(initialData.history) ? characterView(nodes) : nodes
-  const edition = cocEdition(id)
-  const dx = id === 'dx3rd' ? dx3rdRuntime() : undefined
-  return {
+  return configureBlueprint({
     ...meta,
-    initialData: edition ? { ...initialData, skills: cocRuntime().defaultSkills(edition) } : initialData,
+    initialData,
     schema,
-    editView: withDefaults(dx ? dx.configureSyndromeFields(dx.configureLifePathFields(editView as ViewNode[])) : editView),
+    editView: withDefaults(editView),
     displayView: withDefaults(displayView),
-  }
+  })
 }

@@ -2,30 +2,16 @@ import type { Blueprint, Sheet, SheetImage } from '@general-trpg-sheets/sheet-ki
 import { parseSheetProfile } from '@general-trpg-sheets/sheet-kit/profile'
 import { maxSheetFileBytes, maxSheetFileMiB } from '../sheetFileLimits'
 
-import { createCcfoliaToken, dx3rdRuntime, hasTokenBuilder } from '@general-trpg-sheets/sheet-kit/systems'
+import { systemFormats, type ExternalFormat } from '@general-trpg-sheets/sheet-kit/systems'
 
 export { maxSheetFileBytes, maxSheetFileMiB }
 export type SheetValidators = ReadonlyMap<string, (sheet: Sheet) => string[]>
 
 const nativeFormat = { id: 'native', label: 'このアプリのシート', suffix: '.sheet.json', serialize: serializeSheetFile } as const
-const dx3rdFormat = {
-  id: 'ytsheet-dx3rd', label: 'ゆとシートⅡ（DX3rd）', suffix: '.ytsheet.json',
-  exportNote: '画像やアプリ固有の項目は含まれません。完全なバックアップにはこのアプリの形式を選んでください。',
-  serialize: (sheet: Sheet) => JSON.stringify(dx3rdRuntime().exportYtSheetDx3rd(sheet), null, 2) + '\n',
-  parse: (source: Record<string, unknown>) => dx3rdRuntime().convertYtSheetDx3rd(source),
-} as const
-const ccfoliaFormat = {
-  id: 'ccfolia', label: 'ココフォリア駒', suffix: 'クリップボード',
-  exportAction: 'コピー',
-  exportNote: 'コピーしたデータをココフォリアの盤面に貼り付けます。立ち絵はココフォリア側で設定できます。',
-  serialize: (sheet: Sheet) => JSON.stringify(createCcfoliaToken(sheet)),
-} as const
-export type SheetFileFormat = typeof nativeFormat | typeof dx3rdFormat | typeof ccfoliaFormat
+export type SheetFileFormat = typeof nativeFormat | ExternalFormat
 
 export function sheetFileFormats(systemId: string, direction: 'import' | 'export' = 'import'): SheetFileFormat[] {
-  const formats: SheetFileFormat[] = systemId === 'dx3rd' ? [nativeFormat, dx3rdFormat] : [nativeFormat]
-  if (direction === 'export' && (hasTokenBuilder(systemId) || ['dx3rd', 'coc6', 'coc7', 'cfsc'].includes(systemId))) formats.push(ccfoliaFormat)
-  return formats
+  return [nativeFormat, ...systemFormats(systemId).filter(format => direction === 'export' || 'parse' in format)]
 }
 
 export function checkSheet(value: unknown, validators: SheetValidators): Sheet {
@@ -68,7 +54,7 @@ export function parseSheetFile(text: string, validators: SheetValidators, target
   catch { throw new Error('JSON ファイルの形式が正しくありません。') }
   const externalFormat = target && sheetFileFormats(target.id).find(candidate => candidate.id !== 'native' &&
     (format === undefined || format === candidate.id))
-  if (target && externalFormat && 'parse' in externalFormat && decoded && typeof decoded === 'object' &&
+  if (target && externalFormat && 'parse' in externalFormat && externalFormat.parse && decoded && typeof decoded === 'object' &&
       !Array.isArray(decoded) && !Object.hasOwn(decoded, 'systemId')) {
     const source = decoded as Record<string, unknown>
     const data = externalFormat.parse(source)
