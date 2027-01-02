@@ -16,13 +16,13 @@
     "./quasar.css": "./common/ui/quasar-sheet.css"
   },
   "dependencies": {
-    "ajv": "^8.17.1",
+    "ajv": "^8.21.0",
     "fflate": "^0.8.4",
-    "quasar": "^2.36.0",
+    "quasar": "^2.37.0",
     "vue-i18n": "^11.7.3",
     "yaml": "^2.9.1"
   },
   "peerDependencies": {
-    "vue": "^3.5.0"
+    "vue": "^3.5.48"
   }
 }
